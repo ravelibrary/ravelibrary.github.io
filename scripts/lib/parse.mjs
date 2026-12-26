@@ -36,6 +36,7 @@ const NOT_NAMES = new Set(('livepa|liveset|live set|moving|jam|spezial|special|f
   'cricketer reunions|xx xx|pure energy|red race|good times|tall trees|vice versa|essential platinum|palm beach|mint warehouse|wigan tonight|limite local|hr-xxl nightgroove|boat city|' +
   'retro celebration|logical progression|dance factory|scouse house|sanctary|i love mondays|hook torrevieja|echoes club|daylight robbery productions|mond und sterne|wired records|der letzte tag|kick off|' +
   'never ending story|front room|uc|mag hq|midnight|sa|sb|sc|sd|td|liveact|live act|yacht|drive|beachcomber|princesa|borken|viva house tv|ostgut ton|ultra music|tomorrowland|viva swiss|quarta puntata|quinta puntata|double druid|sonne|sic|sic n mix|snmp|le|tapes|original|better|front|revival|peppermill|chromapark|wnur|event bath hall|real good stuff|vhs|style|lier|destelbergen|affligem|' +
+  'footage|sky lab one|skylab one|cultural vibes|donington park|castle donington|stereo remastered|un-edited|eden doncaster|independance day|independence day|circa early|circa|location|neck chicken|re record|connexion|sky blue connexion|classical|baby crasher|possibly|' +
   'is outta control|bouncy makina|bouncy techno|ne makina|ravetapes uk|danger shu records|abschlusskundgebung|q-dance|brabanthallen|white label|very rare|rare|hardhouse|rave tapes|full set|part one|part two').split('|'));
 
 const WEAK = new Set(('space dream rush fade finn ace storm styles scott marcus ell joker marley junior smiley madness reality haze rage fats ' +
@@ -43,6 +44,16 @@ const WEAK = new Set(('space dream rush fade finn ace storm styles scott marcus 
   'nemesis elliot spinner expression irwin welly bowa fallout goldie sasha fergie zinc pooch devotion dair moose foxy terrorist flux det ' +
   'ruff odyssey conrad kaos obie hectic dynamite navigator lenni trigga fearless paulo simz noya sy ss dna fabio brisk druid seduction ' +
   'scorpio warlock phantasy junior hooley holty kashi hazard friction fluid excel tango mongoose bailey alchemist darwin energy ufo profile probe optical frisky escape swift digital static massive freestyle shocker presha jet steal felon rhymes tempo phantom biggie octane mayhem blacka funsta rudd sugars supa pascal wildchild marky heist baron twista moonie stylus sappo luna slam surgeon digweed tiesto gemini judge sparks creed neat viper wiley tempa kurt melvin dolphin cally choony sides illusion attack crossfade destiny scotty rapture flame frenzy karma fever eclipse compulsion adrenalin connie stamina nosferatu').split(' '));
+
+// DJ Unknown is a real DJ, the other half of Sy & Unknown, who played these nights from 1996 on. Everywhere else the word means that
+// nobody knows who, where or when it was.
+const WITH_SY = /\bsy\b['’]?\s*(?:&|and|n|\+|\/|,|-|b2b|vs?\.?)?\s*(?:dj )?unknown\b|\bunknown\b\s*(?:&|and|n|\+|\/|b2b|vs?\.?)\s*(?:dj )?sy\b/i;
+const NOT_HIM = /\b(?:date|year|month|event|venue|location|party|artist|actually|possibly|great|mc'?s?|&|and|feat\.?|w\/)[ :]*unknown (?=mc)|\b(?:date|year|month|event|venue|location|party|artist|actually|possibly|great|mc'?s?)[ :]*unknown\b|\bunknown\b[ -]*(?:djs?|mcs?|artists?|dates?|year|month|events?|venue|location|party|place|float|set|mix|tape|pack|side|part|track|title|name|error|cover|source|rave|club|recording|station|\?)|\(unknown\)|\bunknown\?/ig;
+const HIS_NIGHTS = new Set(('dizstruxshon uprising dekadance tfi retrospekt northern-upraw revolution bangin resolution tli doncaster-warehouse phuture-beatz hardvibez fantasy-island ' +
+  'hardcore-heaven slammin-vinyl westfest htid dreamscape helter-skelter vibealite uproar hysteria pleasuredome united-dance raver-baby hullabaloo adrenalin best-of-british future-dance ' +
+  'ravers-reunited dance-paradise pandemonium club-kinetic').split(' '));
+const isUnknown = (title, ids, year, no) => WITH_SY.test(title) || (/\bunknown\b/i.test(title.replace(NOT_HIM, ' ')) && (year ? year >= 1996 && year <= 2016 : true)
+  && ids.some((id) => HIS_NIGHTS.has(id) && (year || id !== 'dreamscape' || no >= 22)));
 
 // Names that are also first names or surnames. "Paul" is DJ Paul only when he stands on his own: "Paul Holden" and "Kid Paul"
 // are other people.
@@ -74,7 +85,9 @@ const PLACES = new Set(('sunderland newcastle doncaster leeds sheffield scarboro
   'brasil brazil united-states st-truiden sint-truiden saint-trond siegessäule wuppertal würzburg nürnberg hannover bremen mainz saarbrücken lodz krakow wroclaw bratislava ljubljana zagreb belgrade bucharest athens istanbul moskau kiev riga tallinn vilnius lloret-de-mar pas-de-la-casa ' +
   'mexborough henry\'s-mexborough henrys-mexborough donington donnington castle-donington castle-donnington oval-space tobacco-dock camden-palace brixton-academy bagleys-warehouse stratford-rex').split(' '));
 
-const edCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bB2b\b/g, 'B2B').replace(/\bNye\b/g, 'NYE').replace(/(\d)(St|Nd|Rd|Th)\b/g, (m, d, o) => d + o.toLowerCase());
+const ROMAN = { I: 1, V: 5, X: 10 };
+const fromRoman = (t) => { let n = 0, top = 0; for (const c of [...t].reverse()) { const v = ROMAN[c]; n += v < top ? -v : v; top = Math.max(top, v); } return n; };
+const edCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bB2b\b/g, 'B2B').replace(/\bNye\b/g, 'NYE').replace(/(\d)(St|Nd|Rd|Th)\b/g, (m, d, o) => d + o.toLowerCase()).replace(/(['’])S\b/g, '$1s');
 
 // These have a DJ's name in them but aren't people: "Old Skool Till I Die", "Heaven & Hell", "In Full Effect", "Sides A+B".
 const NOT_PEOPLE = /\b(?:(?:till?|'til|until) (?:i|we|they)|never) die\b|\bheaven (?:&|and|n) hell\b|\bin full effect\b|\bs[aã]o paulo\b|\bfade out\b|\bsides?\s*\(?\s*a\s*(?:\+|&|and|\/)\s*b\b\s*\)?|\b(?:resident )?djs? team\b|\bglobal dj broadcast\b|\blive[ -](?:sat|cable|dab|web|line)\b|\bnemesis (?:uk )?productions\b|\bone in the jungle\b|\bamsterdam dance event\b|\br\.? ?i\.? ?p\b\.?|(?<!\bdj )\besp(?: promotions?)?\b|\(?made with spreaker\)?|\boperation hardcore\b|\bnorth ?-?east(?:ern)? makina\b|\(?\bthanks? to [^()]{3,60}\)?|\(cheers [^()]{3,80}\)|\ba?\s?mid-?summers? night'?s?(?: dream)?\b/ig;
@@ -128,10 +141,17 @@ function yearFrom(y) {
 }
 const pad = (n) => String(n).padStart(2, '0');
 
+// "88-98", "1995 - 2005", "1989 to 1995", "93/95": somebody's history mix, or a box of tapes, and not a night in the first of those
+// years. They are rubbed out before looking for a year, leaving as much space as they took up.
+const SPANS = /(?<![\d./-])'?((?:19|20)\d\d|[5-9]\d)(\s*(?:[-–—/+&]|to|till?|until|al?|and|y|bis|tot)\s*)'?((?:19|20)\d\d|\d\d)(?!\d|[-–./]\d)/gi;
+const noSpans = (t) => t.replace(SPANS, (x, a, sep, b) => {
+  const y = a.length === 4 ? +a : 1900 + +a, z = b.length === 4 ? +b : +b > 12 ? 1900 + +b : 0; // "1998-05" is a month
+  return z - y >= 2 && z - y <= 45 && (b.length === 4 || !/\s/.test(sep) || /to/i.test(sep)) ? ' '.repeat(x.length) : x;
+});
 export function parseDate(t) {
   let m;
   // 1996-12-14
-  if ((m = /(?<!\d)(19[89]\d|20[0-2]\d)[-./](\d{1,2})[-./](\d{1,2})(?!\d)/.exec(t))) {
+  if ((m = /(?<!\d)(19[89]\d|20[0-2]\d)[-–./](\d{1,2})[-–./](\d{1,2})(?!\d)/.exec(t))) {
     const [y, mo, d] = [+m[1], +m[2], +m[3]];
     if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y <= THIS_YEAR) return { date: `${y}-${pad(mo)}-${pad(d)}`, year: y, span: [m.index, m.index + m[0].length] };
   }
@@ -176,13 +196,14 @@ export function parseDate(t) {
     const y = yearFrom(m[1]);
     if (y) return { date: null, year: y, span: [m.index, m.index + m[0].length] };
   }
+  t = noSpans(t);
   // 1995
-  if ((m = /(?<![\d.\-/])(19(?:8[7-9]|9\d)|20[0-2]\d)(?![\d.\-/]\d|\d)/.exec(t))) {
+  if ((m = /(?<![\d.\-/]|\bback to )(19(?:8[7-9]|9\d)|20[0-2]\d)(?![\d./]\d|-(?:0?\d|1[0-2])(?!\d)|\d|\+|(?<=0)[´'’`]?s\b)/i.exec(t))) {
     const y = yearFrom(m[1]);
     if (y) return { date: null, year: y, span: [m.index, m.index + m[0].length] };
   }
   // Energy 97, Peace Fest 92 (two-digit years only from the nineties, so edition numbers are left alone)
-  if ((m = /[A-Za-z]{3,}\s+'?(8[89]|9\d)(?![\d.])\b/.exec(t))) {
+  if ((m = /(?<!\b(?:back to|the|project|studio|class of|volume|vol|part|side|cd|no|number|fm|channel|track|episode|area|route)\s+'?)(?<=[A-Za-z]{3}\s+'?)(8[89]|9\d)(?![\d.]|(?<=0)[´'’`]?s\b)\b/i.exec(t))) {
     return { date: null, year: 1900 + +m[1], span: null };
   }
   return { date: null, year: null, span: null };
@@ -220,6 +241,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     dict.set(v, base);
     if (/^dj /.test(v) && !dict.has(v.slice(3))) dict.set(v.slice(3), base);
   }
+  for (const v of ['unknown', 'dj unknown', 'dj-unknown']) dict.delete(v); // see isUnknown
   // "Kenny Sharp" is also written "Kenny-Sharp" and "Kennysharp".
   for (const [v, base] of [...dict]) if (/[ -]/.test(v)) for (const gap of [' ', '-', '']) {
     const w = v.replace(/ - |[ -]/g, gap);
@@ -506,7 +528,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const lastHit = hits[hits.length - 1];
     const after = title.slice(lastHit.t);
     let editionNo = null;
-    const num = /^ (\d{1,3})(?=$|[ ,'"(-])(?![ ]?[./,-][ ]?\d)/.exec(after);
+    const num = /^ (\d{1,3})(?=$|[ ,'"(-]|\.{2}|…)(?![ ]?[./,-][ ]?\d)/.exec(after);
     if (num && +num[1] > 0 && +num[1] < 200 && !(date.span && lastHit.t + 1 >= date.span[0] && lastHit.t + 1 < date.span[1]) && !/^ \d{1,2} \d{1,2} \d{2}/.test(after)) {
       editionNo = num[1]; work = work.replace(new RegExp(`\\| *${num[1]}\\b`), ' | ');
     }
@@ -518,11 +540,14 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
         edition = m[1].trim(); work = work.replace(yr ? yr[1] : edition, ' | ');
       }
     }
-    // "Dekadance VI": a series numbered in Roman numerals.
+    // "Dekadance VI", "Dreamscape XIV": a series numbered in Roman numerals, written here as 6 and 14 like everybody else's.
     const romanHit = hits.find((h) => h.e.roman);
     if (romanHit && !editionNo) {
-      const r = /^ ((?=[IVX])X{0,3}(?:IX|IV|V?I{0,3}))(?= |$)/.exec(title.slice(romanHit.t).toUpperCase());
-      if (r && r[1]) { editionNo = r[1]; work = work.replace(new RegExp(`\\| *${r[1]}\\b`, 'i'), ' | '); }
+      const r = /^ ((?=[IVX])X{0,3}(?:IX|IV|V?I{0,4}))(?=[ .,:;~"'()-]|$)/.exec(title.slice(romanHit.t).toUpperCase());
+      if (r && r[1] && !(r[1] === 'V' && hits.length > 1)) { // "Dreamscape v Helter Skelter"
+        editionNo = String(fromRoman(r[1])); work = work.replace(new RegExp(`\\| *${r[1]}\\b`, 'i'), ' | ');
+        if (edition && edition.toUpperCase().replace(/[^A-Z]/g, '') === r[1]) edition = null;
+      }
     }
     if (editionNo) edition = edition ? `${editionNo}: ${edition}` : editionNo;
     if (!edition && date.keep) edition = date.keep;
@@ -601,7 +626,17 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       if (![d.dj, d.mc].some((n) => n && (out.dj.has(n) || out.mc.has(n)))) { out[d.mc && !d.dj ? 'mc' : 'dj'].add(d.dj || d.mc); out.said.set(d.dj || d.mc, m); }
       return m;
     });
+    if (/\bunknown\b/i.test(title) && isUnknown(title, accepted.map((h) => h.e.id), date.year, +editionNo || 0)) { out.dj.add('DJ Unknown'); if (!/dj unknown/i.test(title)) out.said.set('DJ Unknown', 'Unknown'); }
+    if (/\bjam mc'?s\b/i.test(title)) out.dj.add('Jam MCs'); // a pair of DJs, for all their name says
     for (const n of out.dj) if (out.mc.has(n)) { const d = dict.get(n.toLowerCase()); if (d && d.mc && !d.dj) out.dj.delete(n); else out.mc.delete(n); }
+
+    // "Kaos @ Helter Skelter": a name that opens the title, isn't called an MC and has no DJ beside it is the DJ, even when we know an MC
+    // of that name. In the north east the MCs top the bill, so there it stays an MC.
+    if (!out.dj.size && out.mc.size && !accepted.some((h) => h.e.group === 'northeast')) {
+      const first = /^\W*(?:\d{4}[-.]\d\d[-.]\d\d\W+)?([^@~|()[\]"“,&+]{2,24}?)\s*(?:[@~|("“]|-|\bat\b|\blive\b|\bw\/)/i.exec(title)?.[1]?.trim().toLowerCase();
+      const n = first && !/\bmcs?\b/.test(first) && [...out.mc].find((m) => (out.said.get(m) || m).toLowerCase() === first);
+      if (n) { out.mc.delete(n); out.dj.add(n); }
+    }
 
     // Some names mean somebody else at certain nights: "Paulo" on an Uprising tape is Paul O.
     for (const [n, x] of Object.entries(artistsDoc.atEvents || {})) if (out.dj.has(n) && !(date.year > 2014) && accepted.some((h) => x.events.includes(h.e.id))) { out.dj.delete(n); out.dj.add(x.name); }
@@ -616,7 +651,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       + (date.date && date.date.length === 10 ? 1 : date.year ? 0.5 : 0) + (out.dj.size || out.mc.size ? 1 : 0)
       + (SIDE.test(title) && accepted.some((h) => !h.e.ambiguous) ? 0.5 : 0); // "Side A" says it is off a tape
     // With no date to go on: somebody we know at a rave night ("Clarkee at Dreamscape 11", "Mickey Finn @ One Nation"), or a numbered tape.
-    const weHold = [...out.dj, ...out.mc].some((n) => dict.has(n.toLowerCase())), rave = !['house', 'festival', 'europe'].includes(primary.group);
+    const weHold = [...out.dj, ...out.mc].some((n) => dict.has(n.toLowerCase()) || n === 'DJ Unknown'), rave = !['house', 'festival', 'europe'].includes(primary.group);
     if (!date.year && accepted.some((h) => !h.weak) && ((weHold && (rave || /@|\blive\b|\bat\b/i.test(title))) || (editionNo && !primary.ambiguous))) score += 0.5;
     if (date.year && accepted.some((h) => !h.weak) && !out.dj.size && !out.mc.size && /\b(?:cd|tape|disc|side) ?(?:\d|[ab]\b)/i.test(title)) score += 1; // "Maximes Nov 2003 Tape 1"
     // "Somebody @ Quest 1994", or a title that opens with the event and gives the night, is clear enough even if the event's name is an everyday word.
