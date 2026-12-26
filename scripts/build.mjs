@@ -57,7 +57,7 @@ function addFrom(platform, key, it, extra = {}) {
   const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
   const s = {
     id: shortId(platform, key), platform, key, title: it.n.trim(), uploader: it.u || '', duration: it.l || 0,
-    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || it.fn || '', ...base, ...extra,
+    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || it.fn || it.z || '', ...base, ...extra,
   };
   if (s.date && !s.year) s.year = +s.date.slice(0, 4);
   const o = overrides[s.id];
@@ -85,6 +85,20 @@ const pagesFor = [];
     if (platform === 'archive') continue; // the Internet Archive is read directly
     const user = platform === 'mixcloud' ? key.split('/')[1] : platform === 'soundcloud' ? key.split('/')[0] : '';
     addFrom(platform, key, { n: nice.title, u: user, f: it.f, dead: it.dead }, { page: it.pg, ...(nice.venue ? { venue: nice.venue } : {}), ...(nice.city ? { city: nice.city } : {}) });
+  }
+}
+
+// Hobby sites play from their own pages. Where we hold that DJ at that night already, the site is a spare link;
+// only what we lack is listed as a set.
+{
+  const byNight = new Map();
+  for (const s of sets) if (!s.autoName && s.events[0] !== 'other') for (const d of s.djs) { const k = s.events[0] + '|' + d.toLowerCase(); if (!byNight.has(k)) byNight.set(k, []); byNight.get(k).push(s); }
+  const number = (e) => /^(\d{1,3})(?=:|$)/.exec(e || '')?.[1] || '';
+  for (const [key, it] of Object.entries(readRaw('sites'))) {
+    const r = parser.parse({ title: it.n, uploader: '', tags: [] });
+    if (!r) continue;
+    const held = r.djs.flatMap((d) => byNight.get(r.events[0] + '|' + d.toLowerCase()) || []).find((s) => (!r.year || !s.year || s.year === r.year) && (!number(r.edition) || !number(s.edition) || number(r.edition) === number(s.edition)));
+    if (held) { if (!(held.alt || []).some((a) => a[0] === 'w')) held.alt = [...(held.alt || []), ['w', key]]; stats.spare = (stats.spare || 0) + 1; } else addFrom('web', key, it);
   }
 }
 
@@ -205,13 +219,13 @@ const drop = new Set();
 for (const group of groups.values()) {
   if (group.length < 2) continue;
   // Between copies of the same tape, one that keeps playing with the phone locked comes before a YouTube video.
-  const video = (x) => (x.platform === 'youtube' ? 2 : x.platform === 'archive' ? 1 : 0);
+  const video = (x) => (x.platform === 'web' ? 3 : x.platform === 'youtube' ? 2 : x.platform === 'archive' ? 1 : 0);
   group.sort((a, b) => (video(a) - video(b)) || (b.trusted - a.trusted) || (b.confidence - a.confidence) || (b.duration - a.duration) || (b.plays - a.plays));
   const [best, ...rest] = group;
   // Only merge copies of about the same length, so side A and side B of a tape stay separate.
   const same = rest.filter((r) => !best.duration || !r.duration || Math.abs(r.duration - best.duration) < Math.max(240, best.duration * 0.08));
   if (!same.length) continue;
-  best.alt = same.map((r) => [r.platform[0], r.key]);
+  best.alt = [...(best.alt || []), ...same.map((r) => [r.platform[0], r.key]), ...same.flatMap((r) => r.alt || [])];
   for (const r of same) { drop.add(r); if (!best.mcs.length && r.mcs.length) best.mcs = r.mcs; if (!best.page && r.page) best.page = r.page; }
   stats.merged += same.length;
 }
