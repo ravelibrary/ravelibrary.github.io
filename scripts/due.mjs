@@ -4,7 +4,7 @@
 
 import { readJson, writeJson } from './lib/io.mjs';
 
-const EVERY = { manual: 4, archive: 22, odysee: 22, hearthis: 22, mixesdb: 70 }; // hours
+const EVERY = { manual: 4, archive: 22, odysee: 22, hearthis: 22, podcasts: 94, mixesdb: 70 }; // hours
 const now = Date.now();
 const reset = new Date(now); reset.setUTCHours(8, 5, 0, 0); // YouTube's daily allowance comes back at 08:00 UTC
 if (reset > now) reset.setUTCDate(reset.getUTCDate() - 1);
