@@ -7,8 +7,9 @@ export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcl
 export const siteName = (set) => (set.platform === 'web' ? set.key.split('/')[0] : PLATFORM_NAME[set.platform]);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// ready turns true once the full list is open. Until then only the front page's numbers are known.
-export const lib = { ready: false, front: null, from: null, wanted: [], sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
+// ready turns true once the first part of the list is open, and full once all of it is. Before that only the front page's
+// numbers are known. stuck means the second part couldn't be fetched.
+export const lib = { ready: false, full: false, stuck: false, front: null, from: null, wanted: [], sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
 
 // Sets by DJ, by MC and by night, each worked out the first time it is needed.
 let made = {};
@@ -60,12 +61,14 @@ export function headline(set) {
 }
 
 // ---------- Opening the library ----------
-// The front page's numbers come first, in a tiny file. The full list follows, and a copy of it stays on the phone, so next
-// time the library opens at once, signal or no signal. If there is a newer list it is fetched quietly and swapped in.
+// The front page's numbers come first, in a tiny file. The list follows in two parts: "Your scene" and the biggest names, then
+// all the rest. A copy of it stays on the phone, so next time the library opens at once, signal or no signal. If there is a
+// newer list it is fetched quietly and swapped in.
 
 const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 const box = async () => { try { return await caches.open('rl-data'); } catch { return null; } }; // some private windows don't allow it
-const LIST = 'data/lib.json';
+const LIST = 'data/lib.json', REST = 'data/rest.json';
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 function setFront(front) {
   lib.front = front;
@@ -85,35 +88,57 @@ function setTapes(from) {
     if (typeof v !== 'number') for (const i of v) evs[i - 1].sets.push(from.sets[n]);
     else if (v) evs[v - 1].sets.push(from.sets[n]);
   }
-  lib.ready = true;
-  warmUp(from);
+  lib.ready = true; lib.full = from.full;
+  if (from.full) warmUp(from);
 }
 
-const read = (bytes) => unpack(JSON.parse(new TextDecoder().decode(bytes)));
+const parse = (bytes) => JSON.parse(new TextDecoder().decode(bytes));
+
+// The newest list this phone has kept in full, if there is one.
 async function fromPhone() {
-  try { const b = await box(); const key = (await b.keys()).pop(); return key ? read(await (await b.match(key)).arrayBuffer()) : null; } catch { return null; }
+  try {
+    const b = await box(), urls = (await b.keys()).map((r) => r.url);
+    const read = async (url) => parse(await (await b.match(url)).arrayBuffer());
+    for (const url of urls.filter((u) => u.includes(LIST)).reverse()) {
+      const first = await read(url), other = urls.find((u) => u.endsWith(`${REST}?v=${first.v}`));
+      if (first.layout === LAYOUT && (!first.more || other)) return { first, rest: () => read(other) };
+    }
+  } catch { /* nothing kept, or it can't be read */ }
+  return null;
+}
+async function keep(v, first, rest) {
+  try {
+    const b = await box(), had = await b.keys(), now = [];
+    // The first part goes in last, so finding it there means the second is there too.
+    for (const [at, bytes] of [[REST, rest], [LIST, first]]) if (bytes) { now.push(`${at}?v=${v}`); await b.put(now[now.length - 1], new Response(bytes, { headers: { 'content-type': 'application/json' } })); }
+    for (const old of had) if (!now.some((at) => old.url.endsWith(at))) await b.delete(old);
+  } catch { /* no room: it is fetched again next time */ }
 }
 
-async function fromSite(front, progress) {
-  const res = await fetch(`${LIST}?v=${front.v}`);
-  if (!res.ok) throw new Error('list ' + res.status);
-  let bytes;
-  if (progress && front.size && res.body?.getReader) {
-    const reader = res.body.getReader(), parts = []; let got = 0;
-    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; progress(Math.min(1, got / front.size)); }
-    bytes = new Uint8Array(got); let at = 0;
-    for (const x of parts) { bytes.set(x, at); at += x.length; }
-  } else bytes = await res.arrayBuffer();
-  const from = read(bytes);
-  setTimeout(() => keep(from.v, bytes), 2500); // once the page has settled
-  return from;
+async function fetchPart(url, tell) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url + ' ' + res.status);
+  if (!tell || !res.body?.getReader) return new Uint8Array(await res.arrayBuffer());
+  const reader = res.body.getReader(), got = []; let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; got.push(value); n += value.length; tell(n); }
+  const bytes = new Uint8Array(n); let at = 0;
+  for (const x of got) { bytes.set(x, at); at += x.length; }
+  return bytes;
 }
-async function keep(v, bytes) {
-  try {
-    const b = await box(), had = await b.keys(), at = `${LIST}?v=${v}`;
-    await b.put(at, new Response(bytes, { headers: { 'content-type': 'application/json' } }));
-    for (const old of had) if (!old.url.endsWith(at)) await b.delete(old);
-  } catch { /* no room: it is fetched again next time */ }
+// soon() is given the first part as soon as it is in, while the second is still on its way.
+async function fromSite(front, { progress, soon, tries = 3 } = {}) {
+  const tell = progress && ((before) => (n) => progress(Math.min(1, (before + n) / (front.size + front.rest || 1))));
+  const a = await fetchPart(`${LIST}?v=${front.v}`, tell?.(0)), first = parse(a);
+  if (!first.more) { const from = unpack(first); setTimeout(() => keep(first.v, a), 2500); return from; }
+  soon?.(unpack(first));
+  let b, rest;
+  for (let wait = 1500; !b; wait *= 2) try { b = await fetchPart(`${REST}?v=${first.v}`, tell?.(front.size)); } catch (err) { if (wait > 30000) throw err; await pause(wait); }
+  rest = parse(b);
+  // A new list was published in between, so the two parts don't belong together. Start again with the new one.
+  if (rest?.v !== first.v && tries) { await pause(1500); return fromSite(await get('data/home.json'), { progress, soon, tries: tries - 1 }); }
+  const from = unpack(first, rest);
+  setTimeout(() => keep(first.v, a, b), 2500); // once the page has settled
+  return from;
 }
 
 // Original flyers and the wanted list. The library opens without waiting for them.
@@ -125,23 +150,32 @@ async function extras() {
   if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
 }
 
-// show() is called when there is something new to put on screen: 'front' for the front page's numbers, 'list' for the full
-// list, 'newer' when a later list has replaced the one the phone had kept, and 'extras' for the flyers and the wanted list.
-// progress() says how much of the list has arrived.
+// show() is called when there is something new to put on screen: 'front' for the front page's numbers, 'list' for the first
+// part of the list, 'rest' for all of it, 'newer' when a later list has replaced the one the phone had kept, 'stuck' if the
+// second part never came, and 'extras' for the flyers and the wanted list. progress() says how much of the list has arrived.
 export async function openLibrary({ show, progress }) {
   extras().then(() => show('extras'));
   const site = get('data/home.json').then((f) => (f.layout === LAYOUT ? f : null)).catch(() => null);
   site.then((f) => { if (f && !lib.ready) { setFront(f); show('front'); } });
   const kept = await fromPhone();
-  if (kept) { setTapes(kept); show('list'); }
-  const front = await site;
-  if (!front && !kept) throw new Error('no signal');
-  if (kept && (!front || front.v === kept.v)) return;
+  if (kept) try {
+    setTapes(unpack(kept.first)); show('list');
+    if (!lib.full) { await pause(0); setTapes(unpack(kept.first, await kept.rest())); show('rest'); }
+  } catch { /* the kept copy is damaged: fetch it all again */ }
+  const front = await site, had = lib.full;
+  if (!front && !lib.ready) throw new Error('no signal');
+  if (had && (!front || front.v === lib.from.v)) return;
   try {
-    const from = await fromSite(front, kept ? null : progress);
-    lib.front = front; setTapes(from);
-  } catch (err) { if (kept) return; throw err; } // the kept list does until next time
-  show(kept ? 'newer' : 'list');
+    if (!front) throw new Error('no signal');
+    const from = await fromSite(front, had ? {} : { progress, soon: (first) => { setTapes(first); show('list'); } });
+    if (front.v === from.v) lib.front = front;
+    setTapes(from);
+  } catch (err) {
+    if (had) return; // the kept list does until next time
+    if (!lib.ready) throw err;
+    lib.stuck = true; return show('stuck');
+  }
+  show(had ? 'newer' : 'rest');
 }
 
 // Looks for a newer list there and then. True if there was one.
@@ -149,7 +183,8 @@ export async function checkForUpdates() {
   const front = await get('data/home.json');
   if (front.v === lib.from?.v) { lib.generated = front.generated; return false; }
   const from = await fromSite(front);
-  lib.front = front; setTapes(from); await extras();
+  if (front.v === from.v) lib.front = front;
+  setTapes(from); await extras();
   return true;
 }
 
