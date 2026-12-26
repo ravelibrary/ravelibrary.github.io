@@ -49,10 +49,6 @@ Only `url` is needed. Anything else you give wins over what the upload title say
 
 YouTube needs a free API key. Add it under Settings, Secrets and variables, Actions, as `YT_API_KEY`. Without it the finder skips YouTube.
 
-## Playing with the phone locked
-
-`#/locked` checks the phone it is opened on and says what to change. It is the page to send somebody whose music stops. YouTube always stops when a phone locks, so there is a switch that hides it.
-
 ## Flyers, posters and logos
 
 These belong to the promoters and artists who made them. The app shows the cover image that comes with each upload and links out to flyer archives. It does not copy flyers or logos into this repo.
