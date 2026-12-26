@@ -11,18 +11,25 @@ git config user.email "actions@users.noreply.github.com"
 
 save() {
   # The finished list is made fresh each time the app is published, so it isn't kept in the history.
-  [ -d data/raw/mixcloud ] && git rm -q --cached --ignore-unmatch data/sets.json data/version.json data/summary.json data/state.json
+  # These have to leave the folder too, or git won't bring in what the other searches have saved.
+  if [ -d data/raw/mixcloud ]; then
+    git rm -q -f --ignore-unmatch data/sets.json data/version.json data/summary.json
+    rm -f data/sets.json data/version.json data/summary.json
+    # The old shared notes can go once every source has notes of its own.
+    if [ -f data/state/mixcloud.json ] && [ -f data/state/youtube.json ]; then git rm -q -f --ignore-unmatch data/state.json; rm -f data/state.json; fi
+  fi
   git add -A data/raw data/state
   for f in flyers suggested wanted inbox; do if [ -f "data/$f.json" ]; then git add "data/$f.json"; fi; done
   if git diff --cached --quiet; then echo "Nothing new to save."; return 0; fi
   git commit -qm "$LANE: what the search found, $(date -u '+%d %b %H:%M')"
   for try in 1 2 3 4 5 6 7 8; do
-    if git pull -q --rebase origin main && git push -q origin HEAD:main; then
+    # Each source only writes its own files, so if two versions ever clash the one just found is the right one.
+    if git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main; then
       gh workflow run deploy.yml --ref main || echo "Saved, but publishing has to wait for the next change."
       return 0
     fi
     git rebase --abort 2>/dev/null
-    sleep $(( RANDOM % 20 + 5 ))
+    sleep $(( RANDOM % ${RETRY:-20} + ${RETRY:-20} / 4 ))
   done
   echo "Could not save this round."; return 1
 }
