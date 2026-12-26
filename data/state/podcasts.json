@@ -409,12 +409,6 @@
    "2026-12-26",
    1
   ],
-  "229166": [
-   "https://historyofhousemusic.org/feed/podcast/",
-   "History of House Music Podcast",
-   "2026-12-26",
-   1
-  ],
   "235080": [
    "https://feeds.soundcloud.com/users/soundcloud:users:942695/sounds.rss",
    "VanceLand",
@@ -533,7 +527,7 @@
    "http://www.coldwiredmusic.com/coldwiredmusic/podcast.xml",
    "Coldwired Podcast",
    "2026-12-26",
-   12
+   1
   ],
   "317466": [
    "https://djshani.podomatic.com/rss2.xml",
@@ -886,12 +880,6 @@
   "516284": [
    "https://remixhub.com/1200.xml",
    "Dennis Blaze",
-   "2026-12-26",
-   1
-  ],
-  "517506": [
-   "https://www.kongkretebass.com/podcasts/kongkast.xml",
-   "Kongkast - Drum and Bass / Bass Music Podcast",
    "2026-12-26",
    1
   ],
@@ -1313,7 +1301,7 @@
    "https://djalexiak.de/alexiak.xml",
    "Alexia K. Live Shows",
    "2026-12-26",
-   1
+   11
   ],
   "802007": [
    "https://feeds.soundcloud.com/users/soundcloud:users:1452676/sounds.rss",
@@ -6545,7 +6533,7 @@
    "https://feeds.soundcloud.com/users/soundcloud:users:101452673/sounds.rss",
    "Jockster",
    "2026-12-26",
-   165
+   163
   ],
   "6697675": [
    "https://feeds.soundcloud.com/users/soundcloud:users:81482933/sounds.rss",
@@ -8755,6 +8743,16 @@
  "rules": 4,
  "runs": [
   {
+   "started": "2026-12-26T19:20:03.740Z",
+   "requests": 1611,
+   "added": {
+    "tracks": 700,
+    "podcasts": 84
+   },
+   "notes": [],
+   "finished": "2026-12-26T19:40:55.572Z"
+  },
+  {
    "started": "2026-12-26T18:55:55.705Z",
    "requests": 9994,
    "added": {
@@ -8818,5 +8816,6 @@
    "finished": "2026-12-26T16:15:08.613Z"
   }
  ],
- "v": 3
+ "v": 3,
+ "tunes": 1
 }
