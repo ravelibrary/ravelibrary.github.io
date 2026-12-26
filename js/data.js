@@ -9,7 +9,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 // ready turns true once the first part of the list is open, and full once all of it is. Before that only the front page's
 // numbers are known. stuck means the second part couldn't be fetched.
-export const lib = { ready: false, full: false, stuck: false, front: null, from: null, wanted: [], sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
+export const lib = { ready: false, full: false, stuck: false, front: null, from: null, wanted: [], crates: [], sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
 
 // Sets by DJ, by MC and by night, each worked out the first time it is needed.
 let made = {};
@@ -141,14 +141,19 @@ async function fromSite(front, { progress, soon, tries = 3 } = {}) {
   return from;
 }
 
-// Original flyers and the wanted list. The library opens without waiting for them.
+// Original flyers, the wanted list and the crates. The library opens without waiting for them.
 let flyers = [];
 Object.defineProperty(lib, 'flyers', { get: () => flyers.filter((f) => f.f && lib.eventById.has(f.e)) });
 async function extras() {
-  const [a, b] = await Promise.all(['flyers', 'wanted'].map((f) => get(`data/${f}.json`).catch(() => null)));
+  const [a, b, c] = await Promise.all(['flyers', 'wanted', 'crates'].map((f) => get(`data/${f}.json`).catch(() => null)));
   if (a) flyers = a;
+  if (c) lib.crates = c.map((x) => ({ by: '', e: [], s: '', ...x }));
   if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
 }
+
+// A crate is somebody's whole collection on SoundCloud, played through SoundCloud's own player with its own list. SoundCloud
+// doesn't let apps copy its lists, so what is inside stays there. This is a crate dressed as a set, for the player.
+export const crateSet = (c) => ({ crate: true, id: 'crate-' + c.u, platform: 'soundcloud', key: c.u, title: c.t, line: c.by === c.t ? 'A crate on SoundCloud' : c.by, url: linkFor('soundcloud', c.u), events: c.e, djs: [], mcs: [], genres: [], edition: '', date: '', year: null, when: 0, duration: 0, embed: '', conf: 1 });
 
 // show() is called when there is something new to put on screen: 'front' for the front page's numbers, 'list' for the first
 // part of the list, 'rest' for all of it, 'newer' when a later list has replaced the one the phone had kept, 'stuck' if the
