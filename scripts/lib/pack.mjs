@@ -14,7 +14,7 @@ const SOONEST = ['yorkshire', 'northeast', 'hardcore', 'early']; // the kinds of
 const table = () => { const list = []; const ix = new Map(); return { list, id: (v) => { if (!ix.has(v)) { ix.set(v, list.length); list.push(v); } return ix.get(v); } }; };
 const tidy = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const staysOn = (s) => !['youtube', 'odysee', 'web'].includes(s.platform) && !(s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key));
-export const playsHere = (s) => staysOn(s) && s.platform === 'archive' && !!(s.embed || s.key.includes('/'));
+export const playsHere = (s) => s.platform === 'podcast' || (staysOn(s) && s.platform === 'archive' && !!(s.embed || s.key.includes('/')));
 
 export function pack(all, more) {
   const { generated, events, groups } = more;
