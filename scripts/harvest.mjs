@@ -15,11 +15,12 @@ import { recordings } from './lib/archive.mjs';
 import { readMixesdb, layOut } from './lib/mixesdb.mjs';
 import { readSites, readPointers } from './lib/sites.mjs';
 import { linkInfo } from './lib/links.mjs';
+import { notShow, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf } from './lib/podcasts.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytfresh', 'ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytfresh', 'ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], podcasts: ['podcasts'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -433,7 +434,7 @@ async function hearthis() {
     const order = [...eventsDoc.events].sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
     for (const e of order) for (const term of (e.search || [e.name]).slice(0, e.core ? 6 : 2)) await search(term, e.core ? 10 : 4, 6);
     log('HearThis: reading accounts');
-    for (const user of new Set([...(sources.hearthis?.accounts || []), ...Object.keys(raw).map((k) => k.split('/')[0])])) {
+    for (const user of new Set([...(sources.hearthis?.accounts || []), ...Object.keys(raw).map((k) => k.split('/')[0]), ...(state.podcasts.hearthis || [])])) {
       if (state.hearthis.read[user] >= RULES) continue;
       await pages(`https://api-v2.hearthis.at/${encodeURIComponent(user)}/?type=tracks`, 50);
       state.hearthis.read[user] = RULES;
@@ -950,6 +951,89 @@ async function odysee() {
   summary.added.odysee = added;
 }
 
+// ---------- Podcasts ----------
+
+async function podcasts() {
+  const raw = readRaw('podcasts');
+  const notes = (state.podcasts ??= {}); notes.queue ??= []; notes.good ??= {}; notes.hearthis ??= [];
+  const known = new Set([...artists.djs, ...artists.mcs].map((n) => n.toLowerCase()));
+  const heard = new Set(Object.values(raw).map((x) => x.a.split('?')[0]));
+  const left = new Map(), why = {}; // feeds still to read, and what was wrong with the recordings that can't be played
+  let added = 0, read = 0, stopped = null;
+  const miss = (reason) => { why[reason] = (why[reason] || 0) + 1; };
+  // A set at one of our events, or by somebody we know, and not just a show with a familiar word in its name.
+  const worth = (title, who) => { if (!parser.mightMatch(title, who)) return false; const r = parser.parse({ title, uploader: who, tags: [] }); return Boolean(r?.confidence && ((r.year && r.year <= 2012) || [...r.djs, ...r.mcs].some((n) => known.has(n.toLowerCase())))); };
+
+  const one = async ([id, url, title]) => {
+    const { status, text } = await fetchFeed(url, UA);
+    summary.requests++; budget--;
+    if (!text) return status;
+    const feed = readFeed(text), name = feed.name || title, who = notShow(name), fresh = [];
+    let had = 0;
+    for (const it of feed.items) {
+      if (it.length && it.length < 900) continue;
+      const n = [it.title, it.note.length <= 140 ? `${it.title} - ${it.note}` : ''].find((t) => t && worth(t, who));
+      if (!n) continue;
+      had++;
+      const key = id + '/' + crypto.createHash('sha1').update(it.mark).digest('base64url').slice(0, 8), at = it.url.replace(/^https?:\/\//i, '');
+      if (raw[key] || heard.has(at.split('?')[0])) continue;
+      heard.add(at.split('?')[0]);
+      fresh.push([key, { n, u: name, a: at, l: it.length, c: it.day, z: it.page, f: today }]);
+    }
+    // Every new one is tried first, because plenty of old podcasts have outlived their recordings.
+    for (const [key, x] of fresh) {
+      const t = await plays('https://' + x.a, UA); summary.requests++;
+      if (t.ok) { raw[key] = x; added++; } else miss(`${siteOf('https://' + x.a)} ${t.status || t.why}`);
+      await sleep(120);
+    }
+    if (had) notes.good[id] = [url, name, today, had]; else delete notes.good[id];
+    read++;
+    return status;
+  };
+
+  try {
+    if (!(notes.scanned > daysAgo(28)) || notes.rules !== RULES) {
+      const again = notes.scanned && notes.rules === RULES ? Date.parse(notes.scanned) / 1000 - 3 * 86400 : 0; // after the first time, only the ones with something new
+      const rate = rater([...artists.djs, ...artists.mcs], parser.names);
+      const list = await likelyFeeds({ rate, since: again, ua: UA, log });
+      // HearThis has a search of its own, which goes at the pace it asks for, so its podcasts are only a list of accounts to look at.
+      notes.hearthis = [...new Set([...notes.hearthis, ...list.map((f) => /^https?:\/\/(?:www\.)?hearthis\.at\/(?!set\/)([^/]+)\//i.exec(f[1])?.[1]).filter(Boolean)])];
+      notes.queue = list.filter((f) => siteOf(f[1]) !== 'hearthis.at').map((f) => f.join('\t')); notes.scanned = today; notes.rules = RULES;
+    }
+    for (const [id, url, title] of notes.queue.map((f) => f.split('\t'))) left.set(+id, [+id, url, title]);
+    for (const [id, [url, name, day]] of Object.entries(notes.good)) if (!(day > daysAgo(10)) && !left.has(+id)) left.set(+id, [+id, url, name]);
+    const sites = new Map();
+    for (const f of left.values()) { const k = siteOf(f[1]); if (!sites.has(k)) sites.set(k, { name: k, list: [], busy: 0, refused: 0, until: 0 }); sites.get(k).list.push(f); }
+    log(`Podcasts: ${left.size} to read, on ${sites.size} sites`);
+    let ring = [...sites.values()], at = 0;
+    const next = () => { for (let n = 0; n < ring.length; n++) { const s = ring[(at + n) % ring.length]; if (s.list.length && s.busy < 3 && s.until < Date.now()) { at = (at + n + 1) % ring.length; s.busy++; return s; } } return null; };
+    const tell = setInterval(() => { ring = ring.filter((s) => s.list.length || s.busy); log(`  ${read} read, ${left.size} to go, ${added} new`); }, 300000);
+    await Promise.all(Array.from({ length: 45 }, async () => {
+      while (!stopped) {
+        if (budget <= 0 || Date.now() > deadline - 60000) { unfinished = true; stopped = 'time is up'; break; }
+        const s = next();
+        if (!s) { if (![...sites.values()].some((x) => x.list.length)) break; await sleep(400); continue; }
+        const f = s.list.shift(); let status = 0;
+        try { status = await one(f); } catch { /* not answering, or nothing that can be read: tried again next month */ }
+        s.busy--;
+        if (status === 429 || status === 403 || status >= 500) {
+          s.until = Date.now() + (status === 429 ? 60000 : 5000);
+          if (status === 429 && !f[3]) { s.list.push([...f.slice(0, 3), 1]); continue; }
+          if (++s.refused >= 25) { log(`  ${s.name} keeps answering ${status}, so leaving its other ${s.list.length}`); for (const x of s.list.splice(0)) left.delete(x[0]); }
+        } else s.refused = 0;
+        left.delete(f[0]);
+        await sleep(200);
+      }
+    }));
+    clearInterval(tell);
+  } catch (err) { halted('Podcasts', err); }
+  notes.queue = [...left.values()].map((f) => f.slice(0, 3).join('\t'));
+  const cant = Object.entries(why).sort((a, b) => b[1] - a[1]);
+  log(`Podcasts: ${read} read, ${added} new sets, ${notes.queue.length} still to read${cant.length ? '. Could not play: ' + cant.slice(0, 25).map(([k, n]) => `${k} (${n})`).join(', ') : ''}`);
+  writeRaw('podcasts', raw);
+  summary.added.podcasts = added;
+}
+
 // ---------- Links added by hand (data/manual.json) ----------
 
 // People send links, requests and corrections from the app without needing an account. They are pinned to a
@@ -1032,7 +1116,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { board, sites, pointers, flyers, mixcloud, hearthis, odysee, archive, youtube, ytfresh, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
+const jobs = { board, sites, pointers, flyers, mixcloud, hearthis, odysee, podcasts, archive, youtube, ytfresh, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
