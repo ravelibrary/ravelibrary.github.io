@@ -20,7 +20,7 @@ export function packPage(post) {
     const line = label && label.length < 90 ? label : file;
     const side = /side ([ab12])/i.exec(line)?.[1] || '';
     const who = line.replace(/^(?:tape|cd|disc) ?\d+\s*/i, '').replace(/\(?\bside [ab12]\b\)?/i, '').replace(/^[\s:.-]+|[\s:.-]+$/g, '') || file;
-    out.push({ key: m[2].replace(/^https?:\/\/(?:www\.)?/, ''), n: who + ' @ ' + name + (side ? ' Side ' + side.toUpperCase() : ''), u: 'Rave Tape Packs', z: post.link, p: picture });
+    out.push({ key: m[2].replace(/^https?:\/\/(?:www\.)?/, ''), n: (/^(?:dj|mc)\b/i.test(who) ? '' : 'DJ ') + who + ' @ ' + name + (side ? ' Side ' + side.toUpperCase() : ''), u: 'Rave Tape Packs', z: post.link, p: picture });
     label = '';
   }
   return out;
