@@ -16,11 +16,12 @@ export function packPage(post) {
   let label = '';
   for (const m of body.matchAll(/<p[^>]*>([\s\S]*?)<\/p>|<audio[^>]*\ssrc="([^"]+\.mp3)"/gi)) {
     if (m[2] === undefined) { const t = plain(m[1]); if (t && !/^(?:year|mcs?|mp3s?|fresh rips?)\b/i.test(t)) label = t; continue; }
-    const file = decodeURIComponent(m[2].split('/').pop()).replace(/\.mp3$/i, '').replace(/_/g, ' ');
+    const src = m[2].replace(/&#0?38;|&amp;/g, '&');
+    const file = decodeURIComponent(src.split('/').pop()).replace(/\.mp3$/i, '').replace(/_/g, ' ');
     const line = label && label.length < 90 ? label : file;
     const side = /side ([ab12])/i.exec(line)?.[1] || '';
     const who = line.replace(/^(?:tape|cd|disc) ?\d+\s*/i, '').replace(/\(?\bside [ab12]\b\)?/i, '').replace(/^[\s:.-]+|[\s:.-]+$/g, '') || file;
-    out.push({ key: m[2].replace(/^https?:\/\/(?:www\.)?/, ''), n: (/^(?:dj|mc)\b/i.test(who) ? '' : 'DJ ') + who + ' @ ' + name + (side ? ' Side ' + side.toUpperCase() : ''), u: 'Rave Tape Packs', z: post.link, p: picture });
+    out.push({ key: src.replace(/^https?:\/\/(?:www\.)?/, ''), n: (/^(?:dj|mc)\b/i.test(who) ? '' : 'DJ ') + who + ' @ ' + name + (side ? ' Side ' + side.toUpperCase() : ''), u: 'Rave Tape Packs', z: post.link, p: picture });
     label = '';
   }
   return out;
