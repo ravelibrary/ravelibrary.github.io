@@ -199,7 +199,7 @@ async function mixcloud() {
     });
   };
   const people = async () => {
-    const words = [...(C.peopleTerms || []).map((t) => [t, 3, 100]), ...eventsDoc.events.filter((e) => !e.ambiguous).map((e) => [e.name, 1, 30]), ...[...artists.djs.map(dj), ...artists.mcs.map((n) => (/^mc /i.test(n) ? n : 'MC ' + n))].map((n) => [n, 1, 6])];
+    const words = [...(C.peopleTerms || []).map((t) => [t, 3, 100]), ...eventsDoc.events.filter((e) => !e.ambiguous).map((e) => [e.name, 1, 30]), ...[...artists.djs.map(dj), ...artists.mcs.map((n) => (/^mc /i.test(n) ? n : 'MC ' + n)), ...(artists.alsoSearch || [])].map((n) => [n, 1, 6])];
     log(`Mixcloud: looking for accounts by ${words.length} names`);
     await together(words, async ([t, pages, each]) => {
       const k = 'u:' + t.toLowerCase();
@@ -278,6 +278,7 @@ async function mixcloud() {
     log('Mixcloud: searching by DJ and MC');
     await together(artists.djs, async (n) => { if (await search(dj(n), 6, 30) >= 200) S.busy = [...new Set([...(S.busy || []), n])]; });
     await together(artists.mcs, (n) => search(/^mc /i.test(n) ? n : 'MC ' + n, 6, 30));
+    await together(artists.alsoSearch || [], (n) => search(n, 6, 30));
     const years = Array.from({ length: 18 }, (_, i) => 1990 + i);
     await together((S.busy || []).flatMap((n) => years.map((y) => `${n} ${y}`)), (term) => search(term, 2, 60));
 
@@ -474,7 +475,7 @@ async function archive() {
     for (const q of A.queries || []) await find(`(${q}) AND mediatype:(audio OR movies)`);
     for (const c of A.collections || []) await find(`collection:(${c}) AND mediatype:(audio OR movies)`);
     for (const e of eventsDoc.events) await find(`title:("${e.name.replace(/^The /, '')}") AND mediatype:(audio OR movies)`);
-    const names = [...artists.djs, ...artists.mcs.filter((n) => n.length > 5)].map((n) => n.replace(/[^\w ]+/g, ' ').trim()).filter((n) => n.length > 3);
+    const names = [...artists.djs, ...artists.mcs.filter((n) => n.length > 5), ...(artists.alsoSearch || [])].map((n) => n.replace(/[^\w ]+/g, ' ').trim()).filter((n) => n.length > 3);
     for (let i = 0; i < names.length; i += 12) await find(`mediatype:(audio OR movies) AND title:(${names.slice(i, i + 12).map((n) => `"${/ |^dj/i.test(n) || n.length > 7 ? n : 'dj ' + n}"`).join(' OR ')})`);
     log(`Internet Archive: opening ${list.size} items`);
     let n = 0;
