@@ -19,7 +19,7 @@ import { linkInfo } from './lib/links.mjs';
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytfresh', 'ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -701,6 +701,38 @@ async function ytchannels() {
 
 // Playlists that ravers have already put together. Finding them costs 100 units a search, but reading
 // one costs a single unit for 50 videos, and they lead to channels we have not met.
+// Works round everything we list from YouTube, so that titles are kept right and videos that have gone, or can't be played
+// here any more, stop showing. Fifty can be looked up for the price of one, so all of them are seen about once a week.
+async function ytfresh() {
+  const key = process.env.YT_API_KEY;
+  if (!key) return;
+  const raw = readRaw('youtube'), ids = Object.keys(raw).sort(), many = Math.min(ids.length, sources.youtube.freshPerRun || 2500);
+  let at = state.youtube.fresh || 0, gone = 0, back = 0, done = 0;
+  try {
+    for (; done < many; done += 50) {
+      const some = Array.from({ length: Math.min(50, many - done) }, (_, i) => ids[(at + i) % ids.length]);
+      const v = await get(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,status&id=${some.join(',')}&key=${key}`, { tries: 1 });
+      if (!Array.isArray(v?.items)) break;
+      const found = new Map(v.items.map((x) => [x.id, x]));
+      if (found.size < some.length * 0.6) { summary.notes.push(`YouTube knew only ${found.size} of ${some.length}, so nothing was marked as gone`); break; }
+      for (const id of some) {
+        const x = found.get(id), old = raw[id];
+        if (!x || x.status?.embeddable === false) { if (!old.dead) { old.dead = today; gone++; } continue; }
+        if (old.dead) back++;
+        const { dead, ...kept } = old;
+        raw[id] = { ...kept, ...ytItem(x, kept) };
+      }
+      at = (at + some.length) % ids.length;
+      await sleep(120);
+    }
+  } catch (err) {
+    summary.notes.push('YouTube check stopped early: ' + err.message.replace(key, 'KEY'));
+  }
+  state.youtube.fresh = at;
+  log(`YouTube: looked again at ${done}, ${gone} gone, ${back} back`);
+  writeRaw('youtube', raw);
+}
+
 // YouTube links that other rave sites point to (see "pointers"). Fifty can be looked up for the price of one.
 async function ytlinks() {
   const key = process.env.YT_API_KEY;
@@ -1000,7 +1032,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { board, sites, pointers, flyers, mixcloud, hearthis, odysee, archive, youtube, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
+const jobs = { board, sites, pointers, flyers, mixcloud, hearthis, odysee, archive, youtube, ytfresh, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
