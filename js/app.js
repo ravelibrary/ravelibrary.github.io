@@ -620,7 +620,7 @@ function lockedPage() {
     <section><h2>If it still stops</h2><ul class="steps plain">
       <li>Press play on the lock screen. If that does nothing, unlock the phone and press play in the app.</li>
       ${phone ? remedies() : '<li>Close any other tabs that are playing something, then turn the phone off and on again.</li>'}
-    </ul>${phone ? `<p>If it’s only Mixcloud that stops, get its free app and turn this on. <a href="${MIXAPP}" target="_blank" rel="noopener">Get the app</a></p>${mixSwitch()}` : ''}<p class="quiet">Queued sets from the Internet Archive follow on by themselves with the phone locked. The rest wait until you unlock it.</p></section>
+    </ul>${store.setting('mixapp') ? mixSwitch() : ''}<p class="quiet">Queued sets from the Internet Archive follow on by themselves with the phone locked. The rest wait until you unlock it.</p></section>
     <div class="hero-actions"><button class="btn" data-action="share-locked">${icon('share')}Send this page to a friend</button></div>`;
 }
 
@@ -653,11 +653,9 @@ function testBox() {
   const again = '<button class="btn" data-action="lock-test">Test again</button>';
   if (a && m) return `<h2>This phone is fine</h2><p>Both kinds of set kept playing with it locked. If one stops on you, it was a YouTube one.</p><div class="hero-actions">${store.setting('lock') ? '' : '<button class="btn primary" data-action="setting-lock">Hide YouTube sets</button>'}${again}</div>`;
   if (a) return `<h2>Mixcloud stops on this phone</h2><p>It stopped ${secs(test.mixcloud.moved)} after you locked it. Sets from the Internet Archive keep playing.</p>
-    <p>Mixcloud’s own app is free and keeps playing with the phone locked.</p>
-    <ol class="steps"><li><a href="${MIXAPP}" target="_blank" rel="noopener">Get the Mixcloud app</a></li><li>Turn this on:</li></ol>
-    ${mixSwitch()}
-    <div class="hero-actions">${again}</div>
-    <p>Don’t want the app? <button class="link" data-action="only-here">Only show the ${num(lib.front.total.sureHere || 0)} sets that keep playing here</button></p>`;
+    <div class="hero-actions"><button class="btn primary" data-action="only-here">Only show the ${num(lib.front.total.sureHere || 0)} that keep playing</button>${again}</div>
+    <p>Want the Mixcloud ones too? <a href="${MIXAPP}" target="_blank" rel="noopener">Get Mixcloud’s own free app</a> and turn this on. They then open in there instead of here.</p>
+    ${mixSwitch()}`;
   return `<h2>${trouble ? 'It stopped when the phone locked' : m ? 'Internet Archive sets stop on this phone' : 'Everything stops on this phone'}</h2><p>${m ? `It stopped ${secs(test.archive.moved)} after you locked it. Mixcloud sets keep playing.` : test.mixcloud ? `The first stopped after ${secs(test.archive.moved)} and the second after ${secs(test.mixcloud.moved)}.` : `It stopped after ${secs(test.archive.moved)}.`}</p>
     ${trouble ? `<p>${esc(where)}, and that’s why.</p><div class="hero-actions"><a class="btn primary" href="${esc(wayOut())}">Open in ${right}</a>${again}</div>` : `<p>${m ? 'Try the test again. If it’s the same, the signal may be dropping when the phone locks.' : `It should work in ${esc(where.replace(/^You’re in /, ''))}, so something on the phone is stopping it. Try the list below, one thing at a time, and test again after each.`}</p><div class="hero-actions">${again}</div>`}`;
 }
