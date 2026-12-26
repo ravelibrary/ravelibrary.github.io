@@ -2,7 +2,7 @@ name: Find new sets
 
 on:
   schedule:
-    - cron: '23 9,16,23 * * *'   # three times a day; the first is after the YouTube allowance resets at 08:00 UTC
+    - cron: '23 9,13,17,21 * * *'   # four times a day; the first is after the YouTube allowance resets at 08:00 UTC
   workflow_dispatch:
     inputs:
       only:
@@ -13,6 +13,10 @@ on:
         description: 'Most requests to make'
         required: false
         default: '16000'
+      minutes:
+        description: 'Longest time to search for, in minutes'
+        required: false
+        default: '160'
       full:
         description: 'Crawl uploaders from the very start'
         type: boolean
@@ -44,7 +48,7 @@ jobs:
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: |
-          ARGS="--budget ${{ inputs.budget || '16000' }}"
+          ARGS="--budget ${{ inputs.budget || '16000' }} --minutes ${{ inputs.minutes || '160' }}"
           if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
           if [ "${{ inputs.full }}" = "true" ]; then ARGS="$ARGS --full"; fi
           node scripts/harvest.mjs $ARGS
