@@ -332,6 +332,8 @@ textarea { resize: vertical; }
 .check.is-ok > .ic { color: var(--cyan); }
 #test > .steps, #test > .link, #test > .tip, #test > p + p { margin-top: 12px; }
 #test > .hero-actions + p { margin-top: 16px; }
+#test > .option, .plain ~ .option { margin-top: 12px; max-width: 640px; }
+.plain ~ p { margin-top: 14px; }
 .btn[disabled] { opacity: 0.55; cursor: default; }
 .marks { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 14px 0; max-width: 66ch; }
 .marks dt { font: 600 17px/1.4 var(--tight); white-space: nowrap; }
