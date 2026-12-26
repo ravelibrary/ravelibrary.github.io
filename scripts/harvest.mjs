@@ -586,11 +586,20 @@ async function ytchannels() {
     let read = 0;
     for (const ch of todo) {
       if (units >= cap) break;
-      let token = '', pages = 0, finished = false;
+      let token = '', pages = 0, finished = false, total = 0, got = 0;
+      const plain = []; // titles that name no event, kept back until we know what sort of channel this is
       while (units < cap && pages < 60) {
         const p = await get(`${api}playlistItems?part=snippet&maxResults=50&playlistId=UU${ch.slice(2)}${token ? '&pageToken=' + token : ''}&key=${key}`, { tries: 1 }); units++; pages++;
         if (!p) { finished = true; break; }
-        const ids = (p.items || []).filter((x) => x.snippet?.resourceId?.videoId && !raw[x.snippet.resourceId.videoId] && parser.mightMatch(x.snippet.title, x.snippet.channelTitle)).map((x) => x.snippet.resourceId.videoId);
+        const ids = [];
+        for (const x of p.items || []) {
+          const id = x.snippet?.resourceId?.videoId;
+          if (!id) continue;
+          total++;
+          if (raw[id]) got++;
+          else if (parser.mightMatch(x.snippet.title, x.snippet.channelTitle)) { got++; ids.push(id); }
+          else if (parser.tape(x.snippet.title)) plain.push(id);
+        }
         if (ids.length) {
           const v = await get(`${api}videos?part=snippet,contentDetails,statistics,status&id=${ids.join(',')}&key=${key}`, { tries: 1 }); units++;
           for (const x of v?.items || []) {
@@ -604,6 +613,16 @@ async function ytchannels() {
         token = p.nextPageToken || '';
         if (!token) { finished = true; break; }
         await sleep(120);
+      }
+      // A channel that is mostly rave tapes gets the benefit of the doubt on the plainly labelled ones.
+      if (finished && got >= 8 && got >= total * 0.4) for (let i = 0; i < plain.length && units < cap; i += 50) {
+        const v = await get(`${api}videos?part=snippet,contentDetails,statistics,status&id=${plain.slice(i, i + 50).join(',')}&key=${key}`, { tries: 1 }); units++;
+        for (const x of v?.items || []) {
+          const l = isoSeconds(x.contentDetails?.duration);
+          if (x.status?.embeddable === false || (l && l < 900)) continue;
+          if (!raw[x.id]) added++;
+          raw[x.id] = { ...ytItem(x, raw[x.id]), k: 1 };
+        }
       }
       if (finished || pages >= 60) { state.youtube.channels[ch] = today; state.youtube.rules[ch] = RULES; }
       read++;
