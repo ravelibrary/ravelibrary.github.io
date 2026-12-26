@@ -45,8 +45,12 @@ const summary = { started: new Date().toISOString(), requests: 0, added: {}, not
 
 class Stop extends Error {}
 
+const quietUntil = {}; // sites that asked us to slow down, and until when. Everything waits, not just the one that was told.
+
 async function get(url, { tries = 4, timeout = 30000, text = false } = {}) {
+  const host = new URL(url).host;
   for (let attempt = 1; attempt <= tries; attempt++) {
+    while (quietUntil[host] > Date.now()) await sleep(quietUntil[host] - Date.now() + 100);
     if (budget <= 0 || Date.now() > deadline) { unfinished = true; throw new Stop('request budget or time used up'); }
     budget--; summary.requests++;
     let res;
@@ -59,13 +63,31 @@ async function get(url, { tries = 4, timeout = 30000, text = false } = {}) {
     if (res.status === 404) return null;
     if (res.status === 429 || res.status === 403 || res.status >= 500) {
       const wait = Math.min(+(res.headers.get('retry-after') || 0) * 1000 || 15000 * attempt, 120000);
-      log(`  ${res.status} from ${new URL(url).host}, waiting ${Math.round(wait / 1000)}s`);
-      if (attempt === tries) throw new Stop(`${new URL(url).host} keeps answering ${res.status}`);
-      await sleep(wait); continue;
+      log(`  ${res.status} from ${host}, waiting ${Math.round(wait / 1000)}s`);
+      if (attempt === tries) throw new Stop(`${host} keeps answering ${res.status}`);
+      quietUntil[host] = Math.max(quietUntil[host] || 0, Date.now() + wait);
+      continue;
     }
     if (!res.ok) throw new Error(`${res.status} for ${url}`);
     return text ? res.text() : res.json();
   }
+}
+
+// Works through a list a few at a time. One slip (a dropped connection, say) is skipped; if a site has to be
+// left alone or time is up, the others finish what they are on and stop too.
+async function together(list, job, hands = 3) {
+  let i = 0, stopped = null, slips = 0;
+  await Promise.all(Array.from({ length: hands }, async () => {
+    while (i < list.length && !stopped) {
+      const x = list[i++];
+      try { await job(x); slips = 0; } catch (err) {
+        if (err instanceof Stop) stopped ??= err;
+        else if (++slips >= 6) stopped ??= new Stop(err.message);
+        else log('  skipped one: ' + err.message);
+      }
+    }
+  }));
+  if (stopped) throw stopped;
 }
 
 // ---------- Mixcloud ----------
@@ -83,7 +105,7 @@ async function mixcloud() {
   S.tapes ??= {}; S.maybe ??= {}; S.probed ??= {}; S.followed ??= {};                    // tape collections, accounts to look at, looked at, trails followed
   S.searched = Array.isArray(S.searched) || !S.searched ? {} : S.searched;
   const keepAll = new Set((C.keepAll || []).map((u) => u.toLowerCase()));
-  let added = 0, since = 0, refused = 0;
+  let added = 0, written = Date.now(), refused = 0;
 
   // "loose" is for accounts that are plainly collections of old tapes, where "Excel side A 1994" is enough.
   const keep = (x, force = false, loose = false) => {
@@ -95,7 +117,7 @@ async function mixcloud() {
     raw[x.key] = { ...mcItem(x), f: old?.f || today, ...(sure ? {} : { k: 1 }), ...(old?.dead ? { dead: old.dead } : {}) };
     return true;
   };
-  const save = (now) => { if (!now && ++since % 25) return; writeRaw('mixcloud', raw); saveState(); };
+  const save = (now) => { if (!now && Date.now() - written < 120000) return; writeRaw('mixcloud', raw); saveState(); written = Date.now(); };
   const suggest = (user, votes) => { if (user) S.maybe[user] = (S.maybe[user] || 0) + votes; };
 
   // Reads one account, newest upload first. A probe gives up after the first page if nothing there is ours.
@@ -164,7 +186,7 @@ async function mixcloud() {
     for (const it of Object.values(raw)) counts[it.u] = (counts[it.u] || 0) + 1;
     const guides = Object.entries(counts).filter(([u, n]) => u && n >= 20).sort((a, b) => b[1] - a[1]).map(([u]) => u).filter((u) => !(S.followed[u] > daysAgo(60)));
     log(`Mixcloud: following the trail from ${guides.length} collector(s)`);
-    for (const user of guides) {
+    await together(guides, async (user) => {
       let url = `https://api.mixcloud.com/${encodeURIComponent(user)}/following/?limit=100`;
       for (let page = 0; url && page < 20; page++) {
         const res = await get(url, { tries: 2 });
@@ -174,13 +196,14 @@ async function mixcloud() {
         await sleep(200);
       }
       S.followed[user] = today; save();
-    }
+    });
   };
   const people = async () => {
     const words = [...(C.peopleTerms || []).map((t) => [t, 3, 100]), ...eventsDoc.events.filter((e) => !e.ambiguous).map((e) => [e.name, 1, 30]), ...[...artists.djs.map(dj), ...artists.mcs.map((n) => (/^mc /i.test(n) ? n : 'MC ' + n))].map((n) => [n, 1, 6])];
-    for (const [t, pages, each] of words) {
+    log(`Mixcloud: looking for accounts by ${words.length} names`);
+    await together(words, async ([t, pages, each]) => {
       const k = 'u:' + t.toLowerCase();
-      if (S.searched[k] > daysAgo(45)) continue;
+      if (S.searched[k] > daysAgo(45)) return;
       for (let page = 0; page < pages; page++) {
         const res = await get(`https://api.mixcloud.com/search/?q=${encodeURIComponent(t)}&type=user&limit=${each}&offset=${page * each}`);
         if (!res?.data?.length) break;
@@ -189,12 +212,13 @@ async function mixcloud() {
         await sleep(200);
       }
       S.searched[k] = today; save(); await sleep(200);
-    }
+    });
   };
   const tags = async () => {
-    for (const t of C.tags || []) for (const [path, most, days] of [[`tag/${t}/new`, 25, 5], [`discover/${t}/popular`, 10, 30]]) {
+    log(`Mixcloud: reading ${(C.tags || []).length} tags`);
+    await together((C.tags || []).flatMap((t) => [[`tag/${t}/new`, 25, 5], [`discover/${t}/popular`, 10, 30]]), async ([path, most, days]) => {
       const k = 't:' + path;
-      if (S.searched[k] > daysAgo(days)) continue;
+      if (S.searched[k] > daysAgo(days)) return;
       let url = `https://api.mixcloud.com/${path}/?limit=100`;
       for (let page = 0; url && page < most; page++) {
         const res = await get(url, { tries: 2 });
@@ -204,7 +228,7 @@ async function mixcloud() {
         await sleep(200);
       }
       S.searched[k] = today; save(); await sleep(200);
-    }
+    });
   };
   const probeAll = async (most) => {
     for (const k of Object.keys(readRaw('mixesdb'))) if (k.startsWith('mixcloud:/')) suggest(k.split('/')[1], 3);
@@ -212,10 +236,10 @@ async function mixcloud() {
     const list = Object.entries(S.maybe).filter(([u]) => !S.probed[u] && !skip.has(u.toLowerCase())).sort((a, b) => b[1] - a[1]).map(([u]) => u);
     log(`Mixcloud: ${list.length} account(s) to look at, ${Math.min(most, list.length)} now`);
     let good = 0;
-    for (const user of list.slice(0, most)) {
+    await together(list.slice(0, most), async (user) => {
       if (await crawl(user, true)) { S.discovered.push(user); good++; } else S.probed[user] = today;
       delete S.maybe[user]; save(); await sleep(200);
-    }
+    });
     log(`  ${good} of them have sets for us`);
   };
   // Anyone who has uploaded a set we want probably has more, so their whole list is read.
@@ -228,33 +252,34 @@ async function mixcloud() {
     const known = new Set([...C.uploaders, ...S.discovered].map((u) => u.toLowerCase()));
     const fresh = Object.entries(counts).filter(([u, n]) => u && n >= sources.mixcloud.autoTrustAt && !known.has(u.toLowerCase())).sort((a, b) => b[1] - a[1]).map(([u]) => u);
     log(`Mixcloud: ${fresh.length} more uploader(s) to read`);
-    for (const user of fresh.slice(0, 2500)) { await crawl(user); S.discovered.push(user); save(); }
+    await together(fresh.slice(0, 2500), async (user) => { await crawl(user); S.discovered.push(user); save(); });
   };
 
   try {
     log('Mixcloud: the wanted list');
     for (const t of wantedTerms()) await search(t, 2, 1);
     log('Mixcloud: archive uploaders');
-    for (const user of sources.mixcloud.uploaders) { await crawl(user); save(); }
+    await together(sources.mixcloud.uploaders, async (user) => { await crawl(user); save(); });
     await newUploaders();
     // Then the ones due another look, those with the most for us first.
     const size = {};
     for (const it of Object.values(raw)) size[it.u] = (size[it.u] || 0) + 1;
     const due = [...S.discovered].filter((u) => !(S.readAt[u] > daysAgo(7)) || (S.rules[u] || 1) < RULES).sort((a, b) => (size[b] || 0) - (size[a] || 0));
     log(`Mixcloud: ${due.length} account(s) due another look`);
-    for (const user of due) { await crawl(user); save(); }
+    await together(due, async (user) => { await crawl(user); save(); });
     await trail(); await people(); await tags();
     await probeAll(3000);
 
     log('Mixcloud: searching by event');
     const order = [...eventsDoc.events].sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
-    for (const e of order) for (const term of e.search || [e.name]) await search(term, e.core ? sources.mixcloud.searchPages : Math.max(1, Math.floor(sources.mixcloud.searchPages / 2)), 6);
+    await together(order.flatMap((e) => (e.search || [e.name]).map((term) => [e, term])), ([e, term]) => search(term, e.core ? sources.mixcloud.searchPages : Math.max(1, Math.floor(sources.mixcloud.searchPages / 2)), 6));
 
     // Every DJ and MC we know, and for the busy ones each of the rave years.
     log('Mixcloud: searching by DJ and MC');
-    for (const n of artists.djs) if (await search(dj(n), 6, 30) >= 200) state.mixcloud.busy = [...new Set([...(state.mixcloud.busy || []), n])];
-    for (const n of artists.mcs) await search(/^mc /i.test(n) ? n : 'MC ' + n, 6, 30);
-    for (const n of state.mixcloud.busy || []) for (let y = 1990; y <= 2007; y++) await search(`${n} ${y}`, 2, 60);
+    await together(artists.djs, async (n) => { if (await search(dj(n), 6, 30) >= 200) S.busy = [...new Set([...(S.busy || []), n])]; });
+    await together(artists.mcs, (n) => search(/^mc /i.test(n) ? n : 'MC ' + n, 6, 30));
+    const years = Array.from({ length: 18 }, (_, i) => 1990 + i);
+    await together((S.busy || []).flatMap((n) => years.map((y) => `${n} ${y}`)), (term) => search(term, 2, 60));
 
     // Deeper searches: each event with each year it ran and with the DJs and MCs heard there.
     // A search already made in the last 30 days is skipped, so this spreads over several runs.
@@ -271,9 +296,9 @@ async function mixcloud() {
     }
     const cutoff = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
     const top = (map, min, max) => [...map.entries()].filter(([, n]) => n >= min).sort((x, y) => y[1] - x[1]).slice(0, max).map(([k]) => k);
-    for (const e of order) {
+    await together(order, async (e) => {
       const f = facts[e.id];
-      if (!f) continue;
+      if (!f) return;
       const base = (e.search && e.search[0]) || e.name;
       const terms = [
         ...top(f.years, e.core ? 1 : 3, e.core ? 40 : 8).map((y) => `${e.name} ${y}`),
@@ -294,7 +319,7 @@ async function mixcloud() {
         await sleep(300);
       }
       save();
-    }
+    });
 
     await newUploaders();
     await probeAll(Infinity);
