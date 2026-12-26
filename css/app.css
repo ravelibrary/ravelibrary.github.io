@@ -305,6 +305,7 @@ section > .option { border: 1px solid var(--line); border-radius: 4px; margin: 1
 /* ---------- Forms ---------- */
 
 .form { display: grid; gap: 12px; max-width: 560px; }
+.quiet + .form { margin-top: 14px; }
 .form label { display: grid; gap: 5px; color: var(--mute); font-size: 14.5px; }
 input[type='text'], input[type='url'], input:not([type]), textarea, .form select, .sheet-find input, .note textarea {
   width: 100%; background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 11px 12px; font-size: 16px; color: var(--text);
@@ -325,11 +326,10 @@ textarea { resize: vertical; }
 
 /* ---------- Wanted ---------- */
 
-.wants { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-bottom: 34px; }
+.wants { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin: 18px 0 34px; }
 .wants li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 16px 16px 24px; border: 1px solid var(--line); border-radius: 4px; background: linear-gradient(var(--c1), var(--c2)) 0 0 / 8px 100% no-repeat; }
 .wants h2 { font: 700 25px/1.05 var(--tight); margin: 0; }
 .wants time { margin-left: 9px; color: var(--mute); }
-.wants .btn { margin-top: auto; }
 .wants .quiet { margin: 0 0 8px; }
 
 /* ---------- Player dock ---------- */
