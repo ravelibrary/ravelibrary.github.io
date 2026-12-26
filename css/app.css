@@ -129,7 +129,7 @@ section > p + p { margin-top: 10px; }
 .search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 17px; padding: 9px 0; }
 .search input::placeholder { color: var(--mute); }
 .search.slim { margin-top: 16px; padding: 3px 12px; }
-.page-head + .search { margin-top: 16px; }
+.page-head + .search, .page-head + .rows { margin-top: 16px; }
 
 .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .btn {
@@ -354,6 +354,12 @@ textarea { resize: vertical; }
 .wants time { margin-left: 9px; color: var(--mute); }
 .wants .quiet { margin: 0 0 8px; }
 
+.crate-line { margin: 18px 0 0; }
+.crate-line:empty { display: none; }
+.crate-line a { display: inline-flex; align-items: center; gap: 8px; }
+.crate-line .ic { width: 22px; height: 22px; }
+.row[data-crate] .art .ic { width: 30px; height: 30px; }
+
 /* ---------- Player dock ---------- */
 
 .dock { position: fixed; inset: auto 0 calc(var(--nav-h) + var(--safe-b)) 0; z-index: 40; background: #0d0a1a; border-top: 3px solid; border-image: linear-gradient(90deg, var(--c1), var(--c2)) 1; }
@@ -377,10 +383,17 @@ body.has-dock:has(.dock-video):has(.dock-tip) { --dock-h: calc(110px + min(56.25
 .dock-tip { margin: 0; padding: 7px 14px; font-size: 14.5px; line-height: 1.35; color: var(--ink); background: var(--hi); }
 .dock-tip a, .dock-tip button { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .dock-video .dock-frame { aspect-ratio: 16 / 9; max-height: 34dvh; margin: 0 auto; }
+.dock-crate .dock-frame { height: min(46dvh, 400px); background: #f2f2f2; }
+.dock-crate.is-small .dock-frame { height: 120px; }
+body.has-dock:has(.dock-crate) { --dock-h: calc(56px + min(46dvh, 400px)); }
+body.has-dock:has(.dock-crate.is-small) { --dock-h: 180px; }
+.dock-crate a.dock-title { color: inherit; text-decoration: none; }
 @media (min-width: 900px) {
   .dock { inset: auto 0 0 216px; }
   .dock-video { inset: auto 18px 18px auto; width: 460px; border: 1px solid var(--line); border-top: 3px solid; border-image: none; border-top-color: var(--c1); border-radius: 6px; overflow: hidden; }
   body.has-dock:has(.dock-video) { --dock-h: 0px; }
+  .dock-crate { inset: auto 18px 18px auto; width: 460px; border: 1px solid var(--line); border-top: 3px solid; border-image: none; border-top-color: var(--c1); border-radius: 6px; overflow: hidden; }
+  body.has-dock:has(.dock-crate), body.has-dock:has(.dock-crate.is-small) { --dock-h: 0px; }
 }
 
 #toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--dock-h) + var(--safe-b) + 14px); transform: translateX(-50%); z-index: 80; background: var(--text); color: var(--ink); padding: 10px 16px; border-radius: 4px; font-weight: 500; max-width: calc(100vw - 28px); text-align: center; }
