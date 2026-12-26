@@ -9,7 +9,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 // ready turns true once the first part of the list is open, and full once all of it is. Before that only the front page's
 // numbers are known. stuck means the second part couldn't be fetched.
-export const lib = { ready: false, full: false, stuck: false, front: null, from: null, wanted: [], crates: [], sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
+export const lib = { ready: false, full: false, stuck: false, front: null, from: null, songs: null, wanted: [], crates: [], sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
 
 // Sets by DJ, by MC and by night, each worked out the first time it is needed.
 let made = {};
@@ -64,6 +64,8 @@ export function headline(set) {
 // newer list it is fetched quietly and swapped in.
 
 const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
+// The front page's numbers. They also say where the track lists are and which list of sets they go with (js/songs.js).
+const getFront = () => get('data/home.json').then((f) => { if (f.layout === LAYOUT) lib.songs = f.songs || null; return f; });
 const box = async () => { try { return await caches.open('rl-data'); } catch { return null; } }; // some private windows don't allow it
 const LIST = 'data/lib.json', REST = 'data/rest.json';
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -133,32 +135,28 @@ async function fromSite(front, { progress, soon, tries = 3 } = {}) {
   for (let wait = 1500; !b; wait *= 2) try { b = await fetchPart(`${REST}?v=${first.v}`, tell?.(front.size)); } catch (err) { if (wait > 30000) throw err; await pause(wait); }
   rest = parse(b);
   // A new list was published in between, so the two parts don't belong together. Start again with the new one.
-  if (rest?.v !== first.v && tries) { await pause(1500); return fromSite(await get('data/home.json'), { progress, soon, tries: tries - 1 }); }
+  if (rest?.v !== first.v && tries) { await pause(1500); return fromSite(await getFront(), { progress, soon, tries: tries - 1 }); }
   const from = unpack(first, rest);
   setTimeout(() => keep(first.v, a, b), 2500); // once the page has settled
   return from;
 }
 
-// Original flyers, the wanted list and the crates. The library opens without waiting for them.
+// Original flyers, the wanted list and links to the big collections on SoundCloud. The library opens without waiting for them.
 let flyers = [];
 Object.defineProperty(lib, 'flyers', { get: () => flyers.filter((f) => f.f && lib.eventById.has(f.e)) });
 async function extras() {
   const [a, b, c] = await Promise.all(['flyers', 'wanted', 'crates'].map((f) => get(`data/${f}.json`).catch(() => null)));
   if (a) flyers = a;
-  if (c) lib.crates = c.map((x) => ({ by: '', e: [], s: '', ...x }));
+  if (c) lib.crates = c;
   if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
 }
-
-// A crate is somebody's whole collection on SoundCloud, played through SoundCloud's own player with its own list. SoundCloud
-// doesn't let apps copy its lists, so what is inside stays there. This is a crate dressed as a set, for the player.
-export const crateSet = (c) => ({ crate: true, id: 'crate-' + c.u, platform: 'soundcloud', key: c.u, title: c.t, line: c.by === c.t ? 'A crate on SoundCloud' : c.by, url: linkFor('soundcloud', c.u), events: c.e, djs: [], mcs: [], genres: [], edition: '', date: '', year: null, when: 0, duration: 0, embed: '', conf: 1 });
 
 // show() is called when there is something new to put on screen: 'front' for the front page's numbers, 'list' for the first
 // part of the list, 'rest' for all of it, 'newer' when a later list has replaced the one the phone had kept, 'stuck' if the
 // second part never came, and 'extras' for the flyers and the wanted list. progress() says how much of the list has arrived.
 export async function openLibrary({ show, progress }) {
   extras().then(() => show('extras'));
-  const site = get('data/home.json').then((f) => (f.layout === LAYOUT ? f : null)).catch(() => null);
+  const site = getFront().then((f) => (f.layout === LAYOUT ? f : null)).catch(() => null);
   site.then((f) => { if (f && !lib.ready) { setFront(f); show('front'); } });
   const kept = await fromPhone();
   if (kept) try {
@@ -183,7 +181,7 @@ export async function openLibrary({ show, progress }) {
 
 // Looks for a newer list there and then. True if there was one.
 export async function checkForUpdates() {
-  const front = await get('data/home.json');
+  const front = await getFront();
   if (front.v === lib.from?.v) { lib.generated = front.generated; return false; }
   const from = await fromSite(front);
   if (front.v === from.v) lib.front = front;
