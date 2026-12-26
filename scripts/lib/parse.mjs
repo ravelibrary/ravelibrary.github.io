@@ -70,7 +70,12 @@ export function parseDate(t) {
     if (y && +m[1] >= 1 && +m[1] <= 31) return { date: `${y}-${pad(mo)}-${pad(+m[1])}`, year: y, span: [m.index, m.index + m[0].length] };
   }
   // June 20th, 2015
-  if ((m = new RegExp(`${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})(?!\\d)`, 'i').exec(t))) {
+  if ((m = new RegExp(`${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?[.,]?\\s+(\\d{4})(?!\\d)`, 'i').exec(t))) {
+    const y = yearFrom(m[3]); const mo = MONTHS[m[1].slice(0, 3).toLowerCase()];
+    if (y && +m[2] >= 1 && +m[2] <= 31) return { date: `${y}-${pad(mo)}-${pad(+m[2])}`, year: y, span: [m.index, m.index + m[0].length] };
+  }
+  // March 20 99, Oct 7th '95
+  if ((m = new RegExp(`\\b${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?[.,]?\\s+'?((?:8[89]|9\\d|0\\d))(?![\\d.:])`, 'i').exec(t))) {
     const y = yearFrom(m[3]); const mo = MONTHS[m[1].slice(0, 3).toLowerCase()];
     if (y && +m[2] >= 1 && +m[2] <= 31) return { date: `${y}-${pad(mo)}-${pad(+m[2])}`, year: y, span: [m.index, m.index + m[0].length] };
   }
