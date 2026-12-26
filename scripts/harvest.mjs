@@ -16,6 +16,8 @@ import { readMixesdb, layOut } from './lib/mixesdb.mjs';
 import { readSites, readPointers } from './lib/sites.mjs';
 import { linkInfo } from './lib/links.mjs';
 import { readTracks } from './lib/tracks.mjs';
+import { unpack } from '../js/tapes.js';
+import { keyOf } from './lib/songs.mjs';
 import { notShow, wasOut, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf, spelt } from './lib/podcasts.mjs';
 
 const args = process.argv.slice(2);
@@ -404,19 +406,32 @@ const listsOf = (lane) => (lists[lane] ??= readRaw('tracks-' + lane));
 const noteTracks = (lane, key, text) => { const found = readTracks(text, lookingOut); listsOf(lane)[key] = found.length ? found : 0; if (found.length) summary.added.tracks = (summary.added.tracks || 0) + 1; };
 const saveTracks = () => { for (const [lane, all] of Object.entries(lists)) writeRaw('tracks-' + lane, all); };
 
-// The Internet Archive gives what was written about forty recordings at a time. Only items that hold a single recording are asked
-// about, because then the words are about that one.
+// Most of what turns up is never shown, so only what the library holds at the moment is asked about. The site itself says what that is.
+let held = null;
+async function inLibrary(platform) {
+  if (!held) {
+    const at = 'https://ravelibrary.github.io/data/', first = await get(at + 'lib.json', { timeout: 180000 }), rest = first?.more ? await get(at + 'rest.json', { timeout: 180000 }) : null;
+    held = new Map();
+    for (const s of unpack(first, rest?.v === first.v ? rest : undefined).sets) { if (!held.has(s.platform)) held.set(s.platform, new Set()); held.get(s.platform).add(s.key); }
+  }
+  return held.get(platform) || new Set();
+}
+
+// The Internet Archive gives what was written about several recordings at a time, as long as the question isn't too long. Only items
+// that hold a single recording are asked about, because then the words are about that one.
 async function archivetracks() {
   const had = listsOf('archive');
-  const todo = Object.entries(readRaw('archive')).filter(([k, it]) => !k.includes('/') && !it.multi && !it.dead && !(k in had) && parser.mightMatch(it.n, it.u)).map(([k]) => k);
-  log(`Internet Archive: looking for track lists with ${todo.length} recordings`);
   try {
-    for (let i = 0; i < todo.length; i += 40) {
-      const some = todo.slice(i, i + 40);
-      const res = await get(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(`identifier:(${some.map((id) => `"${id}"`).join(' OR ')})`)}&fl[]=identifier&fl[]=description&rows=60&output=json`);
+    const todo = [...await inLibrary('archive')].filter((k) => !k.includes('/') && !(k in had));
+    log(`Internet Archive: looking for track lists with ${todo.length} recordings`);
+    while (todo.length) {
+      const some = []; let size = 0;
+      while (todo.length && some.length < 40 && size + todo[0].length < 1300) { size += todo[0].length + 14; some.push(todo.shift()); }
+      if (!some.length) { todo.shift(); continue; }
+      let res = null;
+      try { res = await get(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(`identifier:(${some.map((id) => `"${id}"`).join(' OR ')})`)}&fl[]=identifier&fl[]=description&rows=60&output=json`); } catch (err) { if (!/^400 /.test(err.message)) throw err; }
       const said = new Map((res?.response?.docs || []).map((d) => [d.identifier, [d.description || ''].flat().join('\n')]));
       for (const id of some) noteTracks('archive', id, said.get(id));
-      if (i % 2000 === 0) saveTracks();
       await sleep(400);
     }
   } catch (err) { halted('Internet Archive track lists', err); }
@@ -428,9 +443,9 @@ async function yttracks() {
   if (!key) return;
   const S = state.youtube;
   if (!(S.tunes > daysAgo(28))) { for (const id of Object.keys(had)) delete had[id]; S.tunes = today; } // YouTube wants what it says asked for afresh every month
-  const todo = Object.keys(readRaw('youtube')).filter((id) => !(id in had));
-  log(`YouTube: looking for track lists with ${todo.length} videos`);
   try {
+    const todo = [...await inLibrary('youtube')].filter((id) => !(id in had));
+    log(`YouTube: looking for track lists with ${todo.length} videos`);
     for (let i = 0; i < todo.length; i += 50) {
       const some = todo.slice(i, i + 50);
       const v = await get(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${some.join(',')}&key=${key}`, { tries: 1 });
@@ -498,7 +513,7 @@ async function hearthis() {
     await nights(false);
     log('HearThis: searching by DJ');
     for (const n of artists.djs) await search(n.includes(' ') ? n : 'DJ ' + n, 3, 30);
-    const todo = Object.keys(raw).filter((k) => !(k in listsOf('hearthis')));
+    const todo = [...await inLibrary('hearthis')].filter((k) => !(k in listsOf('hearthis')));
     log(`HearThis: looking for track lists with ${Math.min(todo.length, 300)} of ${todo.length} recordings`);
     for (const key of todo.slice(0, 300)) { const x = await ask(`https://api-v2.hearthis.at/${key.split('/').map(encodeURIComponent).join('/')}/`); noteTracks('hearthis', key, [x].flat()[0]?.description); await sleep(pause); }
   } catch (err) {
@@ -1121,7 +1136,8 @@ async function board() {
   const sent = readJson('data/suggested.json', []), wanted = readJson('data/wanted.json', []), inbox = readJson('data/inbox.json', []);
   const people = (text, list) => { const r = parser.parse({ title: `${list === 'mc' ? 'MC' : 'DJ'} ${text.replace(/^\s*(?:dj|mc)\s+/i, '')} 1995-01-01`, uploader: '', tags: [], keepAll: true }); const all = new Map([...artists.djs, ...artists.mcs].map((n) => [n.toLowerCase(), n])); return [...new Set([...(r?.djs || []), ...(r?.mcs || [])].map((n) => all.get(n.toLowerCase())).filter(Boolean))]; };
   const eventOf = (text) => { const t = String(text || '').trim().toLowerCase(); return t ? (eventsDoc.events.find((e) => e.name.toLowerCase() === t) || eventsDoc.events.find((e) => e.match.some((m) => new RegExp(m, 'i').test(t))))?.id || '' : ''; };
-  let links = 0, asks = 0, fixes = 0;
+  const byHand = readJson('data/tracks.json', {});
+  let links = 0, asks = 0, fixes = 0, tunes = 0, known;
   for (const line of (page || '').split('\n')) {
     let m, b;
     try { m = JSON.parse(line); b = JSON.parse(m.message); } catch { continue; }
@@ -1138,12 +1154,20 @@ async function board() {
       const same = (x) => x.event === about.event && (x.date || x.year || '') === (about.date || about.year || '') && [...x.djs, ...x.mcs].join() === [...about.djs, ...about.mcs].join();
       if ((about.djs.length || about.mcs.length) && (about.event || d.year) && !wanted.some(same) && wanted.length < 400) { wanted.push({ id: 'w' + m.id, ...about, at: today }); asks++; }
       else inbox.unshift({ at: today, kind: 'want', ...b });
+    } else if (b.kind === 'tunes') {
+      // Tunes that are in somebody else's track list already can go in by themselves. Anything new waits to be looked at first.
+      if (!/^[myashop]:[^\s<>"]{3,400}$/.test(b.of || '')) continue;
+      known ??= new Set(['archive', 'youtube', 'podcasts', 'hearthis', 'odysee'].flatMap((l) => Object.values(readRaw('tracks-' + l))).filter(Boolean).flat().filter((x) => x[1]).map((x) => keyOf(x[1], x[2])));
+      const all = readTracks('Track list\n' + b.tunes, lookingOut), sure = all.filter((x) => known.has(keyOf(x[1], x[2])));
+      if (sure.length >= 3 && sure.length >= (byHand[b.of]?.length || 0)) { byHand[b.of] = sure; tunes++; }
+      if (sure.length < 3 || sure.length < all.length) inbox.unshift({ at: today, ...b });
     } else if (b.kind === 'report' || b.kind === 'lock') { inbox.unshift({ at: today, ...b }); fixes++; }
   }
   if (sent.length) writeJson('data/suggested.json', sent);
   if (wanted.length) writeJson('data/wanted.json', wanted);
   if (inbox.length) writeJson('data/inbox.json', inbox.slice(0, 500));
-  log(`Noticeboard: ${links} link(s), ${asks} request(s), ${fixes} correction(s)`);
+  if (tunes) writeJson('data/tracks.json', byHand);
+  log(`Noticeboard: ${links} link(s), ${asks} request(s), ${tunes} track list(s), ${fixes} correction(s)`);
   summary.added.board = links;
 }
 
