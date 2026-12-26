@@ -1,6 +1,6 @@
 import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, linkFor, idOf, fold, staysOn, isFilm, playsHere, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
 import { store } from './store.js';
-import { player } from './player.js';
+import { player, elsewhere } from './player.js';
 import { pin } from './board.js';
 import { phone, iphone, trouble, where, right, wayOut, about } from './phone.js';
 import { esc, icon, toast, openSheet, closeSheet, sheetOpen, shareOrCopy } from './ui.js';
@@ -119,7 +119,7 @@ function setRow(set, { showEvent = true, inNight = false } = {}) {
   if (set.arena) meta.push(`<span>${esc(set.arena)}</span>`);
   if (set.part) meta.push(`<span>${esc(set.part)}</span>`);
   if (set.duration) meta.push(`<span>${fmtLength(set.duration)}</span>`);
-  if (set.platform === 'web') meta.push(`<span>Plays on ${esc(siteName(set))}</span>`);
+  if (elsewhere(set)) meta.push(`<span>${set.platform === 'web' ? 'Plays on' : 'Opens in'} ${esc(siteName(set))}</span>`);
   else if (phone && !staysOn(set)) meta.push('<span>Stops when locked</span>');
   return `<li class="row${playing ? ' is-current' : ''}${store.wasPlayed(set.id) ? ' was-played' : ''}" style="${eventStyle(set)}" data-set="${set.id}" data-ev="${inNight ? 2 : showEvent ? 1 : 0}">
     <button class="row-main" data-action="play" data-id="${set.id}" aria-label="Play ${esc(headline(set))}, ${esc(eventLine(set))} ${esc(fmtDate(set))}">
@@ -594,7 +594,7 @@ function lockedPage() {
     <section><h2>If it still stops</h2><ul class="steps plain">
       <li>Press play on the lock screen. If that does nothing, unlock the phone and press play in the app.</li>
       ${phone ? remedies() : '<li>Close any other tabs that are playing something, then turn the phone off and on again.</li>'}
-    </ul><p class="quiet">Queued sets from the Internet Archive follow on by themselves with the phone locked. The rest wait until you unlock it.</p></section>
+    </ul>${phone ? `<p>If it’s only Mixcloud that stops, get its free app and turn this on. <a href="${MIXAPP}" target="_blank" rel="noopener">Get the app</a></p>${mixSwitch()}` : ''}<p class="quiet">Queued sets from the Internet Archive follow on by themselves with the phone locked. The rest wait until you unlock it.</p></section>
     <div class="hero-actions"><button class="btn" data-action="share-locked">${icon('share')}Send this page to a friend</button></div>`;
 }
 
@@ -626,9 +626,12 @@ function testBox() {
   const a = kept(test.archive), m = kept(test.mixcloud);
   const again = '<button class="btn" data-action="lock-test">Test again</button>';
   if (a && m) return `<h2>This phone is fine</h2><p>Both kinds of set kept playing with it locked. If one stops on you, it was a YouTube one.</p><div class="hero-actions">${store.setting('lock') ? '' : '<button class="btn primary" data-action="setting-lock">Hide YouTube sets</button>'}${again}</div>`;
-  if (a) return `<h2>Mixcloud stops on this phone</h2><p>It stopped ${secs(test.mixcloud.moved)} after you locked it. Sets from the Internet Archive keep playing, and there are ${num(lib.front.total.sureHere || 0)} of those.</p>
-    <div class="hero-actions"><button class="btn primary" data-action="only-here">Only show sets that keep playing</button>${again}</div>
-    <p>For the rest, get the free Mixcloud app. Tap the arrow on the player here and the set opens in it, and that keeps playing with the phone locked.</p>`;
+  if (a) return `<h2>Mixcloud stops on this phone</h2><p>It stopped ${secs(test.mixcloud.moved)} after you locked it. Sets from the Internet Archive keep playing.</p>
+    <p>Mixcloud’s own app is free and keeps playing with the phone locked.</p>
+    <ol class="steps"><li><a href="${MIXAPP}" target="_blank" rel="noopener">Get the Mixcloud app</a></li><li>Turn this on:</li></ol>
+    ${mixSwitch()}
+    <div class="hero-actions">${again}</div>
+    <p>Don’t want the app? <button class="link" data-action="only-here">Only show the ${num(lib.front.total.sureHere || 0)} sets that keep playing here</button></p>`;
   return `<h2>${trouble ? 'It stopped when the phone locked' : m ? 'Internet Archive sets stop on this phone' : 'Everything stops on this phone'}</h2><p>${m ? `It stopped ${secs(test.archive.moved)} after you locked it. Mixcloud sets keep playing.` : test.mixcloud ? `The first stopped after ${secs(test.archive.moved)} and the second after ${secs(test.mixcloud.moved)}.` : `It stopped after ${secs(test.archive.moved)}.`}</p>
     ${trouble ? `<p>${esc(where)}, and that’s why.</p><div class="hero-actions"><a class="btn primary" href="${esc(wayOut())}">Open in ${right}</a>${again}</div>` : `<p>${m ? 'Try the test again. If it’s the same, the signal may be dropping when the phone locks.' : `It should work in ${esc(where.replace(/^You’re in /, ''))}, so something on the phone is stopping it. Try the list below, one thing at a time, and test again after each.`}</p><div class="hero-actions">${again}</div>`}`;
 }
@@ -638,7 +641,7 @@ function testStep(step) {
   const pool = lib.sets.filter((s) => s.conf === 2 && s.duration > 2400 && (step === 'archive' ? playsHere(s) : s.platform === 'mixcloud') && lib.eventById.get(s.events[0])?.core);
   const set = pool[Math.floor(Math.random() * pool.length)]; if (!set) return toast('No sets yet');
   test = step === 'archive' ? { step, id: set.id } : { ...test, step, id: set.id, note: '' };
-  player.play(set); drawTest();
+  player.play(set, true); drawTest();
   view.querySelector('#test')?.scrollIntoView({ block: 'start' });
 }
 
@@ -661,6 +664,13 @@ document.addEventListener('player:away', (ev) => {
   if (ok || moved < 15) addOne(`lock-${set.platform}-${iphone ? 'iphone' : 'android'}-${ok ? 'kept' : 'cut'}`);
   if (!ok && moved < 15) player.say('That stopped when your phone locked. <a href="#/locked">Find out why</a>');
 });
+
+// For phones that stop Mixcloud's player when they lock. Its own app is free and carries on, and Mixcloud links open in it.
+const MIXAPP = iphone ? 'https://apps.apple.com/app/id401206431' : 'https://play.google.com/store/apps/details?id=com.mixcloud.player';
+const mixSwitch = () => {
+  const on = !!store.setting('mixapp');
+  return `<button class="option${on ? ' is-on' : ''}" data-action="setting-mixapp" aria-pressed="${on}"><span>Open Mixcloud sets in the Mixcloud app<small>It keeps playing with the phone locked</small></span>${icon('check')}</button>`;
+};
 
 // The line above the player when a set is going to stop.
 player.tipFor = (set, soundOnly) => {
@@ -864,8 +874,8 @@ const actions = {
   'share-page'() { shareOrCopy({ title: 'Rave Library', text: view.querySelector('h1')?.textContent.trim(), url: location.href }); },
   lucky() { whenReady(() => { const pool = visible().filter((s) => s.platform !== 'web'); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); }); },
   'play-night'(el) {
-    const sets = applyFilters({ unsure: true, sort: 'az' }, (lib.nights.get(el.dataset.night) || []).filter((s) => s.platform !== 'web' && shown(s)));
-    if (!sets.length) return;
+    const sets = applyFilters({ unsure: true, sort: 'az' }, (lib.nights.get(el.dataset.night) || []).filter((s) => !elsewhere(s) && shown(s)));
+    if (!sets.length) return toast('These open in Mixcloud one at a time. Tap one below.');
     store.clearQueue(); sets.slice(1).forEach((s) => store.enqueue(s.id));
     player.play(sets[0]); refreshRows(sets[0].id); toast(`Playing ${plural(sets.length, 'set')} in order`);
   },
@@ -880,6 +890,7 @@ const actions = {
   'toggle-lock'(el) { const on = !el.classList.contains('is-on'); el.classList.toggle('is-on', on); store.set('lock', on); updateFilters({ lock: false }); },
   'setting-lock'() { const on = !store.setting('lock'); store.set('lock', on); const y = window.scrollY; lastHash = ''; route(); window.scrollTo(0, y); toast(on ? 'YouTube sets are hidden' : 'Showing every set again'); },
   'only-here'() { store.set('lock', 'here'); lastHash = ''; route(); toast('Only showing sets that keep playing on this phone'); },
+  'setting-mixapp'() { const on = !store.setting('mixapp'); store.set('mixapp', on); if (on && store.setting('lock') === 'here') store.set('lock', true); const y = window.scrollY, t = test; lastHash = ''; route(); test = t; drawTest(); window.scrollTo(0, y); toast(on ? 'Mixcloud sets now open in the Mixcloud app' : 'Mixcloud sets play here again'); },
   'lock-test'() { testStep('archive'); },
   'lock-quit'() { test = null; player.stop(); drawTest(); },
   'just-sound'() { player.justSound(); },
