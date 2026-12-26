@@ -171,7 +171,13 @@
  },
  {
   "url": "https://soundcloud.com/abbottz/dj-slipmatt-16-6-2001mp3",
-  "title": "DJ Slipmatt @ Dizstruxshon Doncaster Dome 16-6-2001"
+  "title": "Slipmatt @ Dizstruxshon, The Dome, Doncaster 16-6-2001",
+  "event": "dizstruxshon",
+  "djs": [
+   "Slipmatt"
+  ],
+  "date": "2001-06-16",
+  "mins": 38
  },
  {
   "url": "https://soundcloud.com/andyfreestyle/andy-freestyle-mc-dowling-dizstruxshon-30th-birthday"
@@ -267,7 +273,19 @@
  },
  {
   "url": "https://soundcloud.com/reaper-style/dj-sy-mc-marcus-mc-ell-uprising-vs-hardcore-heaven",
-  "event": "uprising"
+  "event": [
+   "uprising",
+   "hardcore-heaven"
+  ],
+  "title": "DJ Sy w/ MCs Marcus & Ell @ Uprising vs Hardcore Heaven",
+  "djs": [
+   "Sy"
+  ],
+  "mcs": [
+   "Marcus",
+   "Ell"
+  ],
+  "mins": 39
  },
  {
   "url": "https://soundcloud.com/dxmedia/uprising-dj-topgroove-mc-jd-walker-marcus-ell-side-a-1997",
@@ -737,5 +755,310 @@
    "Topgroove"
   ],
   "date": "1997-01-31"
+ },
+ {
+  "url": "https://soundcloud.com/northern-upraw/dj-skandal-mc-tmc-northern-upraw-300814-sc1a",
+  "title": "Skandal w/ MC TMC @ Northern Upraw 30-8-2014",
+  "event": "northern-upraw",
+  "djs": [
+   "Skandal"
+  ],
+  "mcs": [
+   "TMC"
+  ],
+  "date": "2014-08-30",
+  "part": "7 minute sample"
+ },
+ {
+  "url": "https://soundcloud.com/northern-upraw/pykee-vs-rampage-mc-tmc-northern-upraw-300814-sc2a",
+  "title": "Pykee vs Rampage w/ MC TMC @ Northern Upraw 30-8-2014",
+  "event": "northern-upraw",
+  "djs": [
+   "Pykee",
+   "Rampage"
+  ],
+  "mcs": [
+   "TMC"
+  ],
+  "date": "2014-08-30",
+  "part": "7 minute sample",
+  "genres": [
+   "Hardcore"
+  ]
+ },
+ {
+  "url": "https://soundcloud.com/northern-upraw/james-avon-mc-steal-northern-upraw-300814-sc3a",
+  "title": "James Avon w/ MC Steal @ Northern Upraw 30-8-2014",
+  "event": "northern-upraw",
+  "djs": [
+   "James Avon"
+  ],
+  "mcs": [
+   "Steal"
+  ],
+  "date": "2014-08-30",
+  "part": "7 minute sample"
+ },
+ {
+  "url": "https://soundcloud.com/northern-upraw/sicknarf-mc-sniper-northern-upraw-300814-sc4a",
+  "title": "Sicknarf w/ MC Sniper @ Northern Upraw 30-8-2014",
+  "event": "northern-upraw",
+  "djs": [
+   "Sicknarf"
+  ],
+  "mcs": [
+   "Sniper"
+  ],
+  "date": "2014-08-30",
+  "part": "7 minute sample"
+ },
+ {
+  "url": "https://soundcloud.com/northern-upraw/dj-scott-mc-robbie-e-northern-upraw-300814-sc5a",
+  "title": "DJ Scott w/ MC Robbie E @ Northern Upraw 30-8-2014",
+  "event": "northern-upraw",
+  "djs": [
+   "Scott"
+  ],
+  "mcs": [
+   "Robbie E"
+  ],
+  "date": "2014-08-30",
+  "part": "7 minute sample"
+ },
+ {
+  "url": "https://soundcloud.com/northern-upraw/dj-rescue-mc-keyes-northern-upraw-300814-sc6a",
+  "title": "Rescue w/ MC Keyes @ Northern Upraw 30-8-2014",
+  "event": "northern-upraw",
+  "djs": [
+   "Rescue"
+  ],
+  "mcs": [
+   "Keyes"
+  ],
+  "date": "2014-08-30",
+  "part": "7 minute sample"
+ },
+ {
+  "url": "https://soundcloud.com/northern-upraw/dj-kurt-mc-korkie-northern-upraw-300814-sc7a",
+  "title": "Kurt w/ MC Korkie @ Northern Upraw 30-8-2014",
+  "event": "northern-upraw",
+  "djs": [
+   "Kurt"
+  ],
+  "mcs": [
+   "Korkie"
+  ],
+  "date": "2014-08-30",
+  "part": "7 minute sample"
+ },
+ {
+  "url": "https://soundcloud.com/northern-upraw/tdx-b2b-bouncy-b-b2b-mart-rob-b2b-tomo-mc-acid-northern-upraw-300814-sc8a",
+  "title": "TDX b2b Bouncy B b2b Mart Rob b2b Tomo w/ MC Acid @ Northern Upraw 30-8-2014",
+  "event": "northern-upraw",
+  "djs": [
+   "TDX",
+   "Bouncy B",
+   "Mart Rob",
+   "Tomo"
+  ],
+  "mcs": [
+   "Acid"
+  ],
+  "date": "2014-08-30",
+  "part": "7 minute sample"
+ },
+ {
+  "url": "https://soundcloud.com/abbottz/dizstruxshon-front-room-vibes",
+  "title": "Dizstruxshon Front Room Vibes",
+  "event": "dizstruxshon",
+  "djs": [],
+  "mins": 58
+ },
+ {
+  "url": "https://soundcloud.com/marsden88/dj-mellow-d-no-mans-land-mcs-jd-marcus-b2b",
+  "title": "DJ Mellow D w/ MCs JD Walker & Marcus @ No Mans Land",
+  "djs": [
+   "Mellow D"
+  ],
+  "mcs": [
+   "JD Walker",
+   "Marcus"
+  ],
+  "mins": 66
+ },
+ {
+  "url": "https://soundcloud.com/marsden88/gollum-28-2-98",
+  "title": "DJ Gollum @ Uprising 28-2-1998",
+  "event": "uprising",
+  "djs": [
+   "DJ Gollum"
+  ],
+  "date": "1998-02-28",
+  "mins": 42
+ },
+ {
+  "url": "https://soundcloud.com/marsden88/uprising-210297-dj-m-zone-mc-jd-walker",
+  "title": "M-Zone w/ MC JD Walker @ Uprising 21-2-1997",
+  "event": "uprising",
+  "djs": [
+   "M-Zone"
+  ],
+  "mcs": [
+   "JD Walker"
+  ],
+  "date": "1997-02-21",
+  "mins": 20
+ },
+ {
+  "url": "https://soundcloud.com/uploadthetapes/ratty-ramjack-fantazia-nye-92-93",
+  "title": "Ratty & Ramjack @ Fantazia Takes You Into 1993, Littlecote House 31-12-1992",
+  "event": "fantazia",
+  "djs": [
+   "Ratty",
+   "Ramjack"
+  ],
+  "date": "1992-12-31",
+  "edition": "Takes You Into 1993",
+  "mins": 70
+ },
+ {
+  "url": "https://soundcloud.com/uploadthetapes/dj-sy-dreamscape-10-with-mcs-mad-p-robbie-dee-conrad-ribbs",
+  "title": "DJ Sy w/ MCs Mad P, Robbie Dee, Conrad & Ribbz @ Dreamscape 10 8-4-1994",
+  "event": "dreamscape",
+  "djs": [
+   "Sy"
+  ],
+  "mcs": [
+   "Mad P",
+   "Robbie Dee",
+   "Conrad",
+   "Ribbz"
+  ],
+  "date": "1994-04-08",
+  "edition": "10",
+  "mins": 51
+ },
+ {
+  "url": "https://soundcloud.com/uploadthetapes/top-buzz-dance-trance-the-never-ending-story",
+  "title": "Top Buzz @ Dance Trance, The Never Ending Story 12-2-1994",
+  "event": "dance-trance",
+  "djs": [
+   "Top Buzz"
+  ],
+  "date": "1994-02-12",
+  "edition": "The Never Ending Story",
+  "mins": 60
+ },
+ {
+  "url": "https://soundcloud.com/reaper-style/dizstruxshon-howden-dj-excel-mc-j-d-walker-10-11-95-side-a-b",
+  "title": "DJ Excel w/ MC JD Walker @ Dizstruxshon, Howden 10-11-1995",
+  "event": "dizstruxshon",
+  "djs": [
+   "Excel"
+  ],
+  "mcs": [
+   "JD Walker"
+  ],
+  "date": "1995-11-10",
+  "city": "Howden",
+  "mins": 59
+ },
+ {
+  "url": "https://soundcloud.com/reaper-style/stu-allan-uprising-21st-dec-1995-side-a-mcs-natz-ell",
+  "title": "Stu Allan w/ MCs Natz & Ell @ Uprising 21-12-1995 (Side A)",
+  "event": "uprising",
+  "djs": [
+   "Stu Allan"
+  ],
+  "mcs": [
+   "Natz",
+   "Ell"
+  ],
+  "date": "1995-12-21",
+  "part": "Side A",
+  "mins": 44
+ },
+ {
+  "url": "https://soundcloud.com/reaper-style/dj-demand-mc-jd-walker-jax-robbie-e",
+  "title": "DJ Demand w/ MCs JD Walker, Jax & Robbie E (night not known)",
+  "event": "other",
+  "djs": [
+   "Demand"
+  ],
+  "mcs": [
+   "JD Walker",
+   "Jax",
+   "Robbie E"
+  ],
+  "mins": 58
+ },
+ {
+  "url": "https://soundcloud.com/reaper-style/dj-alchemist-uprising-07-02-97",
+  "title": "DJ Alchemist @ Uprising 7-2-1997",
+  "event": "uprising",
+  "djs": [
+   "Alchemist"
+  ],
+  "date": "1997-02-07",
+  "mins": 40
+ },
+ {
+  "url": "https://soundcloud.com/reaper-style/mcs-natzpowerjd-walkermzone-natz",
+  "title": "M-Zone w/ MCs Natz, Power & JD Walker (night not known)",
+  "event": "other",
+  "djs": [
+   "M-Zone"
+  ],
+  "mcs": [
+   "Natz",
+   "Power",
+   "JD Walker"
+  ],
+  "mins": 59
+ },
+ {
+  "url": "https://soundcloud.com/reaper-style/dj-kenny-sharp-mc-domer-impact",
+  "title": "Kenny Sharp w/ MC Domer @ Impact",
+  "djs": [
+   "Kenny Sharp"
+  ],
+  "mcs": [
+   "Domer"
+  ],
+  "mins": 50
+ },
+ {
+  "url": "https://soundcloud.com/phatmedia_uk/big-bad-head-raindance-new-1",
+  "title": "Top Buzz @ Big Bad Head & Raindance, New Year's Eve 31-12-1991 (Side A)",
+  "event": "raindance",
+  "djs": [
+   "Top Buzz"
+  ],
+  "date": "1991-12-31",
+  "edition": "New Year's Eve",
+  "part": "Side A",
+  "mins": 46
+ },
+ {
+  "url": "https://soundcloud.com/phatmedia_uk/big-bad-head-raindance-new",
+  "title": "Top Buzz @ Big Bad Head & Raindance, New Year's Eve 31-12-1991 (Side B)",
+  "event": "raindance",
+  "djs": [
+   "Top Buzz"
+  ],
+  "date": "1991-12-31",
+  "edition": "New Year's Eve",
+  "part": "Side B",
+  "mins": 44
+ },
+ {
+  "url": "https://soundcloud.com/phatmedia_uk/battle-of-the-djs-phase-1",
+  "title": "Carl Cox @ Battle of the DJ's Phase 1, Bournemouth 1989",
+  "djs": [
+   "Carl Cox"
+  ],
+  "date": "1989",
+  "city": "Bournemouth",
+  "mins": 41
  }
 ]
