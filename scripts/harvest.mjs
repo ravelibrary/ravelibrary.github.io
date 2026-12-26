@@ -438,6 +438,7 @@ async function archive() {
     log('Internet Archive: searching');
     for (const k of Object.keys(readRaw('mixesdb'))) if (k.startsWith('archive:')) list.add(k.slice(8).split('/')[0]);
     for (const u of A.uploaders || []) await find(`uploader:(${u}) AND mediatype:(audio OR movies)`, true);
+    for (const q of A.queries || []) await find(`(${q}) AND mediatype:(audio OR movies)`);
     for (const c of A.collections || []) await find(`collection:(${c}) AND mediatype:(audio OR movies)`);
     for (const e of eventsDoc.events) await find(`title:("${e.name.replace(/^The /, '')}") AND mediatype:(audio OR movies)`);
     const names = [...artists.djs, ...artists.mcs.filter((n) => n.length > 5)].map((n) => n.replace(/[^\w ]+/g, ' ').trim()).filter((n) => n.length > 3);
