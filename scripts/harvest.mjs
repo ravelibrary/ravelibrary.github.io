@@ -281,7 +281,16 @@ async function archive() {
   const packs = new Set(A.items || []);
   const list = new Set(A.items || []); // items to open, collections first
 
-  const find = async (q) => {
+  // Plenty of things share a name with a rave. Only open the ones that also name a DJ or MC we know,
+  // carry a date from the rave years, or say in so many words that they are rave recordings.
+  const known = new RegExp('\\b(?:' + [...artists.djs, ...artists.mcs].filter((n) => n.length > 4).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'i');
+  const worth = (t) => {
+    if (/\b(?:podcast|episode|sermon|soundtrack|ost|gameplay|audiobook|discography|album|single|ep)\b/i.test(t)) return false;
+    if (parser.liveSet(t, '')) return true;
+    const y = parseDate(t).year;
+    return known.test(t) || (y >= 1988 && y <= 2012 && /@|\blive\b|rave|hardcore|jungle|tape|\bdj\b/i.test(t)) || /tape ?pack|rave (?:tape|set|mix)/i.test(t);
+  };
+  const find = async (q, trusted = false) => {
     for (let page = 1; page <= 5; page++) {
       const res = await get(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=downloads&rows=${A.rows}&page=${page}&output=json`);
       const docs = res?.response?.docs || [];
@@ -291,7 +300,7 @@ async function archive() {
         if (!raw[d.identifier]) added++;
         const old = raw[d.identifier] || {};
         raw[d.identifier] = { ...old, n: title, u: creator || '', pc: d.downloads || 0, f: old.f || today };
-        list.add(d.identifier);
+        if (trusted || worth(title.replace(/_/g, ' '))) list.add(d.identifier);
       }
       if (docs.length < A.rows) break;
       await sleep(400);
@@ -322,7 +331,7 @@ async function archive() {
         added++;
       }
       seenTitles.set(t, r.length);
-      raw[r.key] = { n: r.title, u: label, l: r.length, ...(r.venue ? { v: r.venue } : {}), ka: 1, f: raw[r.key]?.f || today };
+      raw[r.key] = { n: r.title, u: label, l: r.length, ...(r.venue ? { v: r.venue } : {}), ...(packs.has(id) ? { ka: 1 } : {}), f: raw[r.key]?.f || today };
     }
     log(`  ${id}: ${wanted.length} of ${all.length} recordings`);
   };
@@ -330,15 +339,24 @@ async function archive() {
   try {
     log('Internet Archive: tape collections');
     for (const id of A.items || []) { await open(id); save(); await sleep(300); }
+    if (flag('packs')) throw new Stop('collections only, as asked');
     log('Internet Archive: searching');
-    for (const u of A.uploaders || []) await find(`uploader:(${u}) AND mediatype:(audio)`);
+    for (const u of A.uploaders || []) await find(`uploader:(${u}) AND mediatype:(audio)`, true);
     for (const c of A.collections || []) await find(`collection:(${c}) AND mediatype:(audio)`);
     for (const e of eventsDoc.events) await find(`title:("${e.name.replace(/^The /, '')}") AND mediatype:(audio)`);
     const names = [...artists.djs, ...artists.mcs.filter((n) => n.length > 5)].map((n) => n.replace(/[^\w ]+/g, ' ').trim()).filter((n) => n.length > 3);
     for (let i = 0; i < names.length; i += 12) await find(`mediatype:(audio) AND title:(${names.slice(i, i + 12).map((n) => `"${/ |^dj/i.test(n) || n.length > 7 ? n : 'dj ' + n}"`).join(' OR ')})`);
     log(`Internet Archive: opening ${list.size} items`);
     let n = 0;
-    for (const id of list) { if (state.archive.opened[id] >= RULES) continue; await open(id).catch((err) => { if (err instanceof Stop) throw err; }); if (++n % 100 === 0) save(); await sleep(150); }
+    const waiting = [...list].filter((id) => !(state.archive.opened[id] >= RULES));
+    const worker = async () => {
+      while (waiting.length) {
+        await open(waiting.shift()).catch((err) => { if (err instanceof Stop) { waiting.length = 0; throw err; } });
+        if (++n % 200 === 0) save();
+        await sleep(200);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
   } catch (err) {
     if (!(err instanceof Stop)) throw err;
     summary.notes.push('Internet Archive stopped early: ' + err.message);
