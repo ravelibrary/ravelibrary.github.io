@@ -12,7 +12,7 @@ on:
       budget:
         description: 'Most requests to make'
         required: false
-        default: '6000'
+        default: '10000'
       full:
         description: 'Crawl uploaders from the very start'
         type: boolean
@@ -44,7 +44,7 @@ jobs:
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: |
-          ARGS="--budget ${{ inputs.budget || '6000' }}"
+          ARGS="--budget ${{ inputs.budget || '10000' }}"
           if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
           if [ "${{ inputs.full }}" = "true" ]; then ARGS="$ARGS --full"; fi
           node scripts/harvest.mjs $ARGS
