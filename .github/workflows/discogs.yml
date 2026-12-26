@@ -1,0 +1,33 @@
+name: Read the Discogs list
+
+# Discogs gives its whole release list away each month as public domain. This finds the rave recordings people have
+# attached to releases there, and the running order of every tape pack.
+
+on:
+  schedule:
+    - cron: '41 3 4 * *'   # the new list comes out on the 1st
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: discogs
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read it and keep what is ours
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/discogs.sh
