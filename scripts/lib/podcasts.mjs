@@ -118,6 +118,7 @@ export function readFeed(xml) {
     const at = Date.parse(inside(x, 'pubDate')), page = inside(x, 'link');
     items.push({
       title: (inside(x, 'title') || inside(x, 'itunes:title')).replace(/\s+/g, ' '), note: (inside(x, 'itunes:subtitle') || inside(x, 'description') || inside(x, 'itunes:summary')).split('\n').map((l) => l.trim()).find(Boolean) || '',
+      about: ['content:encoded', 'description', 'itunes:summary'].map((tag) => inside(x, tag)).sort((a, b) => b.length - a.length)[0],
       url: file[0].replace(/\s/g, '%20'), length: seconds(inside(x, 'itunes:duration')), day: at > 0 ? new Date(at).toISOString().slice(0, 10) : '', page: /^https?:/i.test(page) ? page : '', mark: inside(x, 'guid') || file[0],
     });
   }
