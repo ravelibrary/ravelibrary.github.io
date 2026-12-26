@@ -18,7 +18,7 @@ import { linkInfo } from './lib/links.mjs';
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytchannels', 'ytplaylists', 'youtube'], hearthis: ['hearthis'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -596,6 +596,20 @@ async function ytplaylists() {
   state.youtube.playlists ??= {}; state.youtube.plTerms ??= {};
   const terms = ['old skool rave sets', 'rave tape pack', 'happy hardcore live sets 90s', 'jungle tape packs', 'bouncy techno sets', 'makina mc sets', 'hardcore rave tapes 1992', 'oldskool hardcore rave tapes', 'drum and bass tape packs', 'uk hardcore live sets', 'hard house live sets', 'trance classics live sets', 'hacienda live sets', 'old skool scottish rave', ...eventsDoc.events.map((e) => (e.search && e.search[0]) || e.name)];
   try {
+    // Playlists picked by hand are read in full every day, and everything in them is kept.
+    for (const id of sources.youtube.playlists || []) {
+      let token = '';
+      for (let page = 0; page < 40; page++) {
+        const p = await get(`${api}playlistItems?part=snippet&maxResults=50&playlistId=${id}${token ? '&pageToken=' + token : ''}&key=${key}`, { tries: 1 }); units++;
+        const ids = (p?.items || []).map((v) => v.snippet?.resourceId?.videoId).filter((v) => v && !raw[v]?.pin);
+        if (ids.length) {
+          const v = await get(`${api}videos?part=snippet,contentDetails,statistics,status&id=${ids.join(',')}&key=${key}`, { tries: 1 }); units++;
+          for (const y of v?.items || []) if (y.status?.embeddable !== false && isoSeconds(y.contentDetails?.duration) >= 120) { if (!raw[y.id]) added++; raw[y.id] = { ...ytItem(y, raw[y.id]), pin: 1 }; }
+        }
+        token = p?.nextPageToken || '';
+        if (!token) break;
+      }
+    }
     for (const term of terms) {
       if (units >= cap) break;
       if (state.youtube.plTerms[term]) continue;
