@@ -306,6 +306,17 @@ function flyerLinks(query) {
   </div>`;
 }
 
+// Scans of the original flyers, shown from the Internet Archive where they are kept.
+const scan = (p) => 'https://archive.org/download/' + p.split('/').map(encodeURIComponent).join('/');
+function flyerWall(list, named = false) {
+  if (!list.length) return '';
+  return `<div class="wall flyers">${list.map((f) => {
+    const e = lib.eventById.get(f.e);
+    const when = f.d ? fmtNight(f.d.length === 4 ? '' : f.d) || f.d : '';
+    return `<a class="tile" href="${esc(scan(f.f))}" target="_blank" rel="noopener" style="--c1:${e.colors[0]};--c2:${e.colors[1]}"><img src="${esc(scan(f.f))}" alt="${esc(e.name)} flyer${when ? ', ' + esc(when) : ''}" loading="lazy" decoding="async" onerror="this.closest('.tile').remove()"><span>${named ? `<strong>${esc(e.name)}</strong>` : ''}<time>${esc(when || 'Flyer')}</time></span></a>${f.b && !named ? `<a class="tile" href="${esc(scan(f.b))}" target="_blank" rel="noopener"><img src="${esc(scan(f.b))}" alt="Back of the flyer" loading="lazy" decoding="async" onerror="this.closest('.tile').remove()"><span><time>Back</time></span></a>` : ''}`;
+  }).join('')}</div><p class="quiet">Scans kept by the Internet Archive. Flyers belong to the promoters and artists who made them.</p>`;
+}
+
 function nightsOf(e) {
   const nights = new Map();
   for (const s of e.sets) if (s.date.length === 10 && (store.setting('unsure') || s.conf > 0)) { if (!nights.has(s.date)) nights.set(s.date, []); nights.get(s.date).push(s); }
@@ -353,7 +364,7 @@ function eventPage(parts, params) {
     renderList(target.querySelector('#all'), applyFilters({ unsure: store.setting('unsure') }, e.sets), { showEvent: false });
   } else if (tab === 'djs') target.innerHTML = people('dj');
   else if (tab === 'mcs') target.innerHTML = people('mc') || empty('No MCs named', 'None of the uploads for this event name an MC.');
-  else if (tab === 'flyers') target.innerHTML = `<p class="quiet">Flyers belong to the promoters and artists who made them, so they open on the archive that holds them.</p>${flyerLinks(e.name.replace(/^The /, '') + ' rave')}<p class="more"><a href="#/flyers?e=${e.id}">Cover art from the uploads</a></p>`;
+  else if (tab === 'flyers') target.innerHTML = `${flyerWall(lib.flyers.filter((f) => f.e === e.id))}<h2>Look for more</h2>${flyerLinks(e.name.replace(/^The /, '') + ' rave')}<p class="more"><a href="#/flyers?e=${e.id}">Cover art from the uploads</a></p>`;
   else {
     const undated = sets.filter((s) => s.date.length !== 10);
     target.innerHTML = (nights.length ? `<div class="nights">${nights.map(([d, ss]) => nightCard(e, d, ss)).join('')}</div>` : '') +
@@ -379,6 +390,7 @@ function nightPage(parts) {
       <button class="btn primary" data-action="play-night" data-night="${e.id}/${date}">${icon('play')}Play the night</button>
       <button class="btn" data-action="share-page">${icon('share')}Share</button>
     </div>
+    ${(() => { const own = lib.flyers.filter((f) => f.e === e.id && (f.d === date || (f.d.length === 7 && date.startsWith(f.d)))); return own.length ? `<section><h2>The flyer</h2>${flyerWall(own)}</section>` : ''; })()}
     <section><h2>Find the flyer</h2>${flyerLinks(`${e.name.replace(/^The /, '')} ${edition} ${fmtNight(date)}`)}</section>
     <section><h2>The tape pack</h2><div id="results"></div></section>`;
   renderList(view.querySelector('#results'), applyFilters({ unsure: true, sort: 'az' }, sets), { inNight: true });
@@ -431,8 +443,10 @@ function flyersPage(parts, params) {
   }
   tiles.sort((a, b) => a.date.localeCompare(b.date));
   const evs = lib.events.filter((e) => e.sets.length).sort((a, b) => b.sets.length - a.sets.length);
-  view.innerHTML = `${pageHead('Flyers and artwork', 'Cover art from the uploads, one per night. Tap one to open its tape pack. For original flyers, each event and night page links to the flyer archives.')}
+  const originals = lib.flyers.filter((f) => !pick || f.e === pick);
+  view.innerHTML = `${pageHead('Flyers and artwork', 'Original flyers first, then cover art from the uploads, one per night. Tap a cover to open its tape pack.')}
     <div class="facets"><a class="chip${pick ? '' : ' is-on'}" href="#/flyers">All events</a>${evs.slice(0, 40).map((e) => `<a class="chip${pick === e.id ? ' is-on' : ''}" href="#/flyers?e=${e.id}">${esc(e.name)}</a>`).join('')}</div>
+    ${originals.length ? `<section><h2>Original flyers</h2>${flyerWall(originals, true)}</section><h2>Cover art</h2>` : ''}
     ${tiles.length ? `<div class="wall" id="wall"></div><div class="sentinel"></div>` : empty('No artwork yet', 'Artwork appears here once dated sets have been found.')}`;
   const wall = view.querySelector('#wall'); if (!wall) return;
   let shown = 0;
@@ -484,7 +498,7 @@ function helpPage(parts, params) {
         <div><h3>iPhone or iPad</h3><ol class="steps"><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Choose Add to Home Screen.</li><li>Switch off Open as Web App, if you see it, then tap Add.</li></ol></div>
         <div><h3>Android</h3><ol class="steps"><li>Open this page in Chrome.</li><li>Tap the three dots.</li><li>Choose Install app, or Add to Home screen.</li></ol></div>
       </div>
-      <p class="quiet">Keeping the music going with the phone locked: on iPhone it only works when the app opens in Safari, which is why step 4 matters. YouTube sets always stop when the phone locks unless you have YouTube Premium.</p></section>
+      <p class="quiet">Keeping the music going with the phone locked: on iPhone it only works when the app opens in Safari, which is why step 4 matters. YouTube sets always stop when the phone locks unless you have YouTube Premium. Internet Archive sets use the phone’s own player, so they show on the lock screen.</p></section>
     <section id="suggest"><h2>Suggest a set</h2><p class="quiet">Found a recording that is not in here? Fill this in and send it to Will. Nothing is added until he has checked it.</p>
       <form class="form" data-action="suggest">
         <label>Link to the set<input name="url" type="url" required placeholder="Mixcloud, YouTube, SoundCloud or archive.org link" inputmode="url"></label>
@@ -496,7 +510,7 @@ function helpPage(parts, params) {
         <div class="hero-actions"><button class="btn primary" type="submit">${icon('share')}Send to Will</button><button class="btn" type="button" data-action="suggest-github">Add on GitHub</button></div>
       </form></section>
     <section><h2>How it works</h2>
-      <p>Once a week a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive and YouTube for recordings from these events. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
+      <p>Three times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive and YouTube for recordings from these events. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
       <p>Old tapes are labelled by hand, so some details will be wrong or missing. Each set carries one of three marks.</p>
       <dl class="marks"><dt>Full details</dt><dd>The upload names the event, the DJ and the date.</dd><dt>Partial</dt><dd>The event is clear but something is missing, usually the date.</dd><dt>Unsure match</dt><dd>It might not be from the event at all. These are hidden unless you switch them on.</dd></dl>
       <button class="option${store.setting('unsure') ? ' is-on' : ''}" data-action="setting-unsure" aria-pressed="${!!store.setting('unsure')}"><span>Show unsure matches everywhere<small>${plural(unsure, 'set')} of ${num(s)}</small></span>${icon('check')}</button>
