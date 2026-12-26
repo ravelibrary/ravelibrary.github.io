@@ -3,9 +3,9 @@
 // Each detail is kept as one long column (every title, then every date and so on) and each set is just a place in those
 // columns. That packs to well under half the size of one record per set, and a phone can open it several times faster.
 
-export const LAYOUT = 3;
+export const LAYOUT = 4;
 export const SHELF = 512; // covers, spare copies and tracklist links come in small files of this many sets, fetched as they are shown
-export const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h: 'hearthis', o: 'odysee', w: 'web' };
+export const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h: 'hearthis', o: 'odysee', p: 'podcast', w: 'web' };
 
 // ---------- Addresses ----------
 
@@ -86,7 +86,7 @@ class Tape {
   get conf() { return +this.from.q[this.n] % 3; }
   get hasCover() { return this.from.q[this.n] > '2'; }
   get embed() { return this.from.embeds.get(this.n) || ''; }
-  get url() { return this.platform === 'web' && this.embed ? this.embed : linkFor(this.platform, this.key); }
+  get url() { return ['web', 'podcast'].includes(this.platform) && this.embed ? this.embed : linkFor(this.platform, this.key); }
 }
 
 export function linkFor(platform, key) {
@@ -95,7 +95,7 @@ export function linkFor(platform, key) {
   if (platform === 'soundcloud') return 'https://soundcloud.com/' + key;
   if (platform === 'hearthis') return 'https://hearthis.at/' + key + '/';
   if (platform === 'odysee') return 'https://odysee.com/' + encodeURI(key);
-  if (platform === 'web') return 'https://' + key;
+  if (platform === 'web' || platform === 'podcast') return 'https://' + key;
   return 'https://archive.org/details/' + key.split('/').map(encodeURIComponent).join('/');
 }
 
