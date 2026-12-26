@@ -4,7 +4,7 @@ const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h
 export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export const lib = { flyers: [], sets: [], byId: new Map(), events: [], eventById: new Map(), groups: [], generated: null, djs: new Map(), mcs: new Map(), years: new Map(), nights: new Map() };
+export const lib = { flyers: [], wanted: [], sets: [], byId: new Map(), events: [], eventById: new Map(), groups: [], generated: null, djs: new Map(), mcs: new Map(), years: new Map(), nights: new Map() };
 
 export function linkFor(platform, key) {
   if (platform === 'mixcloud') return 'https://www.mixcloud.com' + key;
@@ -56,7 +56,8 @@ export async function loadLibrary() {
   // The big list of sets is fetched once per library update, then served from the phone's own copy.
   let version = '';
   try { version = (await get('data/version.json')).v || ''; } catch { /* first deploy: no version file yet */ }
-  const flyers = get('data/flyers.json').catch(() => []); // an extra: the library still opens without them
+  const flyers = get('data/flyers.json').catch(() => []); // extras: the library still opens without them
+  const wanted = get('data/wanted.json').catch(() => []);
   const [ev, raw] = await Promise.all([get('data/events.json'), version ? fetch(`data/sets.json?v=${encodeURIComponent(version)}`).then((r) => { if (!r.ok) throw new Error('sets ' + r.status); return r.json(); }) : get('data/sets.json')]);
   const auto = (raw.autoEvents || []).map((e) => ({ ...e, group: 'archive', auto: true, genres: [], match: [] }));
   lib.groups = auto.length ? [...ev.groups, { id: 'archive', name: 'More from the archives' }] : ev.groups;
@@ -64,6 +65,7 @@ export async function loadLibrary() {
   lib.eventById = new Map(lib.events.map((e) => [e.id, e]));
   lib.generated = raw.generated;
   lib.flyers = (await flyers).filter((f) => f.f && lib.eventById.has(f.e));
+  lib.wanted = (await wanted).map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
 
   lib.sets = raw.sets.map((r) => {
     const s = {
@@ -72,7 +74,7 @@ export async function loadLibrary() {
       djs: (r.j || []).map((i) => raw.people[i]), mcs: (r.c || []).map((i) => raw.people[i]),
       genres: (r.g || []).map((i) => raw.genres[i]), venue: r.v || '', city: r.w || '', arena: r.r || '', part: r.s || '',
       duration: r.l || 0, uploader: r.u != null ? raw.uploaders[r.u] : '', picture: r.x || '', added: r.a || '', plays: r.h || 0,
-      alt: (r.o || []).map(([p, k]) => ({ platform: PLATFORM[p], key: k })), conf: r.q ?? 1, embed: r.z || '',
+      alt: (r.o || []).map(([p, k]) => ({ platform: PLATFORM[p], key: k })), conf: r.q ?? 1, embed: r.z || '', page: r.m || '',
     };
     s.url = linkFor(s.platform, s.key);
     s.sortDate = s.date ? s.date.padEnd(10, '-00') : s.year ? `${s.year}-00-00` : '';

@@ -13,7 +13,7 @@ save() {
   # The finished list is made fresh each time the app is published, so it isn't kept in the history.
   [ -d data/raw/mixcloud ] && git rm -q --cached --ignore-unmatch data/sets.json data/version.json data/summary.json data/state.json
   git add -A data/raw data/state
-  [ -f data/flyers.json ] && git add data/flyers.json
+  for f in flyers suggested wanted inbox; do if [ -f "data/$f.json" ]; then git add "data/$f.json"; fi; done
   if git diff --cached --quiet; then echo "Nothing new to save."; return 0; fi
   git commit -qm "$LANE: what the search found, $(date -u '+%d %b %H:%M')"
   for try in 1 2 3 4 5 6 7 8; do

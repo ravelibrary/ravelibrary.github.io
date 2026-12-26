@@ -29,7 +29,10 @@ function embed(set) {
   // The Internet Archive lets a recording be streamed straight from its own address, so the phone's own player is used.
   // That keeps going with the screen locked and shows the set on the lock screen.
   const file = set.embed ? `${k}/${set.embed}` : k.includes('/') ? k : '';
-  if (file) return { audio: 'https://archive.org/download/' + file.split('/').map(encodeURIComponent).join('/'), height: 56 };
+  if (file) {
+    const at = 'https://archive.org/download/' + file.split('/').map(encodeURIComponent).join('/');
+    return /\.(?:mp4|m4v)$/i.test(file) ? { film: at, video: true } : { audio: at, height: 56 };
+  }
   return { src: `https://archive.org/embed/${encodeURIComponent(k)}?autoplay=1`, height: 120 };
 }
 
@@ -37,8 +40,8 @@ function setPlaying(on) { dock?.classList.toggle('is-playing', on); }
 
 function wire(set, frame) {
   const stillThis = () => current && current.id === set.id;
-  if (frame.tagName === 'AUDIO') {
-    const note = dock.querySelector('.dock-note');
+  if (frame.tagName === 'AUDIO' || frame.tagName === 'VIDEO') {
+    const note = dock.querySelector('.dock-note') || document.createElement('p');
     frame.addEventListener('playing', () => { if (stillThis()) { setPlaying(true); note.hidden = true; } });
     frame.addEventListener('waiting', () => { if (stillThis()) note.hidden = false; });
     frame.addEventListener('pause', () => stillThis() && setPlaying(false));
@@ -117,10 +120,10 @@ function render() {
       <button class="icon-btn" data-action="stop" aria-label="Close player">${icon('close')}</button>
     </div>
     <div class="dock-frame" style="${e.video || e.audio ? '' : `height:${e.height}px`}">
-      ${e.audio ? `<audio controls autoplay preload="auto" src="${esc(e.audio)}"></audio><p class="dock-note">Starting. The Internet Archive can take a few seconds.</p>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
+      ${e.audio ? `<audio controls autoplay preload="auto" src="${esc(e.audio)}"></audio><p class="dock-note">Starting. The Internet Archive can take a few seconds.</p>` : e.film ? `<video controls autoplay playsinline preload="metadata" src="${esc(e.film)}"></video>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
     </div>`;
   document.body.classList.add('has-dock');
-  wire(set, dock.querySelector('audio, iframe'));
+  wire(set, dock.querySelector('audio, video, iframe'));
 }
 
 export const player = {

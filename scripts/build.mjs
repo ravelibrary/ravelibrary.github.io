@@ -11,7 +11,7 @@ const eventsDoc = readJson('data/events.json');
 const artists = readJson('data/artists.json');
 const sources = readJson('data/sources.json');
 const overrides = readJson('data/overrides.json', {});
-const manualList = readJson('data/manual.json', []);
+const manualList = [...readJson('data/manual.json', []), ...readJson('data/suggested.json', []).map((s) => ({ ...s, sentIn: true }))];
 // Only the hand-picked archive accounts count as trusted; uploaders the finder discovers itself do not.
 const trustedUploaders = sources.mixcloud.uploaders;
 const parser = makeParser(eventsDoc, artists, trustedUploaders);
@@ -95,9 +95,21 @@ for (const entry of manualList) {
   if (!info) continue;
   const it = manualRaw[`${info.platform}:${info.key}`];
   if (!it) continue;
-  const extra = { confidence: 2 };
-  if (entry.event) extra.events = [].concat(entry.event);
-  for (const f of ['djs', 'mcs', 'date', 'edition', 'venue', 'city', 'genres']) if (entry[f]) extra[f] = entry[f];
+  const extra = {};
+  if (entry.sentIn) {
+    // A link sent in from the app goes in by itself only when its own title reads like a rave set.
+    // What the sender typed fills the gaps and never replaces what the title says.
+    const r = parser.parse({ title: it.n, uploader: it.u, tags: [] });
+    if (!r || sets.some((s) => s.platform === info.platform && s.key === info.key)) continue;
+    if (entry.event && (r.events[0] === 'other' || r.autoName)) { extra.events = [entry.event]; extra.autoName = null; }
+    if (entry.djs && !r.djs.length) extra.djs = entry.djs;
+    if (entry.mcs && !r.mcs.length) extra.mcs = entry.mcs;
+    if (entry.date && !r.date) extra.date = entry.date;
+  } else {
+    extra.confidence = 2;
+    if (entry.event) extra.events = [].concat(entry.event);
+    for (const f of ['djs', 'mcs', 'date', 'edition', 'venue', 'city', 'genres']) if (entry[f]) extra[f] = entry[f];
+  }
   if (extra.date) extra.year = +String(extra.date).slice(0, 4);
   const existing = sets.findIndex((s) => s.platform === info.platform && s.key === info.key);
   if (existing !== -1) sets.splice(existing, 1);
@@ -180,9 +192,11 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
 }
 
 // The same tape uploaded twice: keep the best copy and list the others as spare links.
+// Short clips of a set people are still hunting for stay apart, so they never hide the full one when it turns up.
+const clips = new Set(readJson('data/wanted.json', []).flatMap((x) => x.clips || []));
 const groups = new Map();
 for (const s of sets) {
-  if (!s.date || s.date.length < 10 || !s.djs.length) continue;
+  if (!s.date || s.date.length < 10 || !s.djs.length || clips.has(s.key)) continue;
   const sig = [s.events[0], s.date, [...s.djs].sort().join('+'), s.part || ''].join('|').toLowerCase();
   if (!groups.has(sig)) groups.set(sig, []);
   groups.get(sig).push(s);

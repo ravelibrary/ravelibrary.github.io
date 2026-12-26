@@ -1,9 +1,9 @@
 import { lib, loadLibrary, applyFilters, countBy, yearHistogram, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, linkFor, fold, PLATFORM_NAME, LENGTHS, SORTS } from './data.js';
 import { store } from './store.js';
 import { player } from './player.js';
+import { pin } from './board.js';
 import { esc, icon, toast, openSheet, closeSheet, sheetOpen, shareOrCopy } from './ui.js';
 
-const REPO = 'https://github.com/ravelibrary/ravelibrary.github.io';
 const view = document.getElementById('view');
 const num = (n) => n.toLocaleString('en-GB');
 const plural = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
@@ -61,7 +61,7 @@ function route() {
   const page = parts[0] || 'home';
   if (!keepSheet) closeSheet();
   observer?.disconnect();
-  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage };
+  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage };
   document.body.dataset.page = page;
   (pages[page] || home)(parts, params);
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-on', a.dataset.nav === navFor(page)));
@@ -182,6 +182,7 @@ function home() {
       <div class="hero-actions">
         <button class="btn" data-action="lucky">${icon('dice')}Lucky dip</button>
         <a class="btn" href="#/artists">${icon('people')}DJs and MCs</a>
+        <a class="btn" href="#/wanted">${icon('flag')}Wanted sets</a>
         <a class="btn" href="#/help">${icon('help')}Help</a>
       </div>
     </section>
@@ -235,7 +236,7 @@ function browse(parts, params) {
   const target = view.querySelector('#results');
   if (results.length) renderList(target, results);
   else target.innerHTML = lib.sets.length
-    ? empty('Nothing matches that', 'Try fewer filters or a different spelling. Old tapes are often labelled loosely.', `<a class="btn" href="#/browse">Start again</a>`)
+    ? empty('Nothing matches that', 'Try fewer filters or a different spelling. Old tapes are often labelled loosely. If you are after one set in particular, put it on the wanted list and other ravers can help.', `<a class="btn" href="#/browse">Start again</a> <a class="btn" href="#/wanted?ask=1">Ask for a set</a>`)
     : empty('No sets yet', 'The set finder has not finished its first run.');
 }
 
@@ -499,23 +500,15 @@ function helpPage(parts, params) {
         <div><h3>Android</h3><ol class="steps"><li>Open this page in Chrome.</li><li>Tap the three dots.</li><li>Choose Install app, or Add to Home screen.</li></ol></div>
       </div>
       <p class="quiet">Keeping the music going with the phone locked: on iPhone it only works when the app opens in Safari, which is why step 4 matters. YouTube sets always stop when the phone locks unless you have YouTube Premium. Internet Archive sets use the phone’s own player, so they show on the lock screen.</p></section>
-    <section id="suggest"><h2>Suggest a set</h2><p class="quiet">Found a recording that is not in here? Fill this in and send it to Will. Nothing is added until he has checked it.</p>
-      <form class="form" data-action="suggest">
-        <label>Link to the set<input name="url" type="url" required placeholder="Mixcloud, YouTube, SoundCloud or archive.org link" inputmode="url"></label>
-        <label>Event<input name="event" list="event-names" placeholder="Dizstruxshon"></label>
-        <datalist id="event-names">${lib.events.map((e) => `<option value="${esc(e.name)}">`).join('')}</datalist>
-        <div class="cols"><label>DJ<input name="dj"></label><label>MC<input name="mc"></label></div>
-        <label>Date, if you know it<input name="date" placeholder="14 Dec 1996"></label>
-        <label>Anything else<textarea name="note" rows="2"></textarea></label>
-        <div class="hero-actions"><button class="btn primary" type="submit">${icon('share')}Send to Will</button><button class="btn" type="button" data-action="suggest-github">Add on GitHub</button></div>
-      </form></section>
+    <section id="suggest"><h2>Add a set</h2><p class="quiet">Found a recording that is not in here? Paste the link. If it opens and its title reads like a rave set, it goes in by itself, usually within a few hours. Looking for one instead? See the <a href="#/wanted">wanted list</a>.</p>
+      ${setForm()}</section>
     <section><h2>How it works</h2>
-      <p>Three times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive and YouTube for recordings from these events. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
+      <p>Several times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive and YouTube for recordings from these events, and follows up links that ravers send in. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
       <p>Old tapes are labelled by hand, so some details will be wrong or missing. Each set carries one of three marks.</p>
       <dl class="marks"><dt>Full details</dt><dd>The upload names the event, the DJ and the date.</dd><dt>Partial</dt><dd>The event is clear but something is missing, usually the date.</dd><dt>Unsure match</dt><dd>It might not be from the event at all. These are hidden unless you switch them on.</dd></dl>
       <button class="option${store.setting('unsure') ? ' is-on' : ''}" data-action="setting-unsure" aria-pressed="${!!store.setting('unsure')}"><span>Show unsure matches everywhere<small>${plural(unsure, 'set')} of ${num(s)}</small></span>${icon('check')}</button>
       <p class="quiet">Spotted a mistake? Open the set and tap Report a problem.</p></section>
-    <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them.</p>
+    <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them. Some recordings were tracked down through <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, where fans write down what was played.</p>
       <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
       <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are. <a href="#/visitors">See the totals</a></p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
@@ -558,6 +551,48 @@ async function visitorsPage() {
 
 let lastPlayed = '';
 document.addEventListener('player:change', () => { const id = player.current()?.id || ''; if (id && id !== lastPlayed) addOne('plays'); lastPlayed = id; });
+
+// ---------- Wanted ----------
+// Sets people are hunting for. An entry moves to "Turned up" by itself once the library has that night with that DJ.
+
+const wantName = (x) => [...x.djs, ...x.mcs.map((m) => 'MC ' + m)].join(' & ') || lib.eventById.get(x.event)?.name || 'A set';
+const wantNight = (x) => [lib.eventById.get(x.event)?.name, x.night].filter(Boolean).join(': ');
+const turnedUp = (x) => (x.date && x.djs.length ? lib.sets.filter((s) => s.date === x.date && !x.clips.includes(s.key) && (!x.event || s.events.includes(x.event)) && x.djs.some((d) => s.djs.includes(d))) : []);
+
+function setForm(want) {
+  return `<form class="form" data-action="suggest"${want ? ` data-want="${esc(want.id)}"` : ''}>
+    <label>Link to the set<input name="url" type="url" required placeholder="Mixcloud, YouTube, SoundCloud or archive.org link" inputmode="url"></label>
+    ${want ? '' : `<label>Event<input name="event" list="event-names" placeholder="Dizstruxshon"></label>
+    <div class="cols"><label>DJ<input name="dj"></label><label>MC<input name="mc"></label></div>
+    <label>Date, if you know it<input name="date" placeholder="14 Dec 1996"></label>${eventNames()}`}
+    <label>Anything else<textarea name="note" rows="2"></textarea></label>
+    <div class="hero-actions"><button class="btn primary" type="submit">${icon('share')}Send link</button></div>
+    <p class="quiet">This goes on a public noticeboard without your name, so leave out anything private.</p>
+  </form>`;
+}
+const eventNames = () => `<datalist id="event-names">${lib.events.map((e) => `<option value="${esc(e.name)}">`).join('')}</datalist>`;
+
+function wantedPage(parts, params) {
+  const all = lib.wanted.map((x) => ({ x, hits: turnedUp(x) }));
+  const open = all.filter((r) => !r.hits.length);
+  const done = all.filter((r) => r.hits.length);
+  view.innerHTML = `${pageHead('Wanted sets', 'If you taped one of these, or know where it is, you could make somebody’s year.', '#/')}
+    ${open.length ? `<ul class="wants">${open.map(({ x }) => `<li style="${eventStyle({ events: [x.event] })}">
+      <h2>${esc(wantName(x))}</h2>
+      <p>${esc(wantNight(x))}${x.date || x.year ? `<time>${esc(fmtDate(x))}</time>` : ''}</p>
+      ${x.note ? `<p class="quiet">${esc(x.note)}</p>` : ''}
+      <div class="hero-actions"><button class="btn" data-action="have" data-id="${esc(x.id)}">I know where it is</button>${lib.sets.filter((s) => x.clips.includes(s.key)).slice(0, 2).map((s, i) => `<button class="btn" data-action="play" data-id="${s.id}">${icon('play')}Clip ${i + 1}</button>`).join('')}</div></li>`).join('')}</ul>` : empty('Nothing on the list', 'Every set people have asked for has turned up. Ask for another below.')}
+    ${done.length ? `<section><h2>Turned up</h2><ul class="rows">${done.map((r) => setRow(r.hits[0])).join('')}</ul></section>` : ''}
+    <section id="ask"><h2>Ask for a set</h2>
+      <p class="quiet">Say who was playing and which night. It joins this list within a few hours, and the finder looks for it every day.</p>
+      <form class="form" data-action="ask">
+        <div class="cols"><label>DJ<input name="dj" placeholder="Topgroove"></label><label>MC<input name="mc"></label></div>
+        <label>Event<input name="event" list="event-names" placeholder="Uprising"></label>${eventNames()}
+        <label>Date or year<input name="date" placeholder="10 Dec 2005"></label>
+        <div class="hero-actions"><button class="btn primary" type="submit">Add to the list</button></div>
+      </form></section>`;
+  if (params.ask) requestAnimationFrame(() => view.querySelector('#ask')?.scrollIntoView());
+}
 
 // ---------- Set details ----------
 
@@ -607,6 +642,7 @@ function details(set) {
       <div class="chips">
         <a class="chip" href="${esc(set.url)}" target="_blank" rel="noopener">Open on ${PLATFORM_NAME[set.platform]}${icon('out')}</a>
         ${set.alt.map((a) => `<a class="chip" href="${esc(linkFor(a.platform, a.key))}" target="_blank" rel="noopener">Another copy on ${PLATFORM_NAME[a.platform]}${icon('out')}</a>`).join('')}
+        ${set.page ? `<a class="chip" href="https://www.mixesdb.com/w/${esc(set.page)}" target="_blank" rel="noopener">Tracklist page on MixesDB${icon('out')}</a>` : ''}
         ${night.length > 1 ? `<a class="chip" href="#/night/${e.id}/${set.date}">All ${night.length} sets from this night</a>` : ''}
       </div>
       <label class="note">Your note<textarea rows="2" data-action="note" data-id="${set.id}" placeholder="Tune IDs, who you were with, anything">${esc(store.note(set.id))}</textarea></label>
@@ -620,12 +656,20 @@ function reportSheet(set) {
       <p class="quiet">${esc(headline(set))}, ${esc(eventLine(set))} ${esc(fmtDate(set))}</p>
       <label>What is wrong?<select name="kind"><option>Wrong event</option><option>Wrong DJ or MC</option><option>Wrong date</option><option>Link is dead</option><option>Not a live set</option><option>Something else</option></select></label>
       <label>What should it say?<textarea name="fix" rows="3" required></textarea></label>
-      <div class="hero-actions"><button class="btn primary" type="submit">${icon('share')}Send to Will</button><button class="btn" type="button" data-action="report-github" data-id="${set.id}">Add on GitHub</button></div>
+      <div class="hero-actions"><button class="btn primary" type="submit">Send correction</button></div>
     </form>`);
 }
-const reportText = (set, form) => `Rave Library fix\nSet: ${headline(set)}, ${eventLine(set)} ${fmtDate(set)}\nLink: ${set.url}\nID: ${set.id}\nProblem: ${form.kind.value}\nShould say: ${form.fix.value}`;
-const suggestText = (form) => `Rave Library suggestion\nLink: ${form.url.value}\nEvent: ${form.event.value}\nDJ: ${form.dj.value}\nMC: ${form.mc.value}\nDate: ${form.date.value}\nNotes: ${form.note.value}`;
-const issueUrl = (title, body) => `${REPO}/issues/new?title=${enc(title)}&body=${enc(body)}`;
+
+// Sends a form to the noticeboard. If that can't be reached, the phone's own share menu takes the same words.
+async function send(form, kind, fields, thanks) {
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  try { await pin(kind, fields); form.reset(); closeSheet(); toast(thanks); } catch {
+    const text = 'Rave Library\n' + Object.entries(fields).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
+    if (await shareOrCopy({ title: 'Rave Library', text }) === 'copied') toast('It would not send from here, so it has been copied. Paste it to whoever gave you this link.');
+  }
+  btn.disabled = false;
+}
 
 // ---------- Actions ----------
 
@@ -680,8 +724,10 @@ const actions = {
     a.download = 'rave-library-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
   report(el) { const set = lib.byId.get(el.dataset.id); if (set) reportSheet(set); },
-  'report-github'(el) { const set = lib.byId.get(el.dataset.id); const form = el.closest('form'); if (!form.reportValidity()) return; window.open(issueUrl(`Fix: ${headline(set)} (${set.id})`, reportText(set, form)), '_blank', 'noopener'); },
-  'suggest-github'(el) { const form = el.closest('form'); if (!form.reportValidity()) return; window.open(issueUrl(`Add set: ${form.event.value || form.url.value}`, suggestText(form)), '_blank', 'noopener'); },
+  have(el) {
+    const x = lib.wanted.find((o) => o.id === el.dataset.id); if (!x) return;
+    openSheet(`<header class="sheet-head"><h2>${esc(wantName(x))}</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header><div class="sheet-body"><p class="quiet">${esc([wantNight(x), fmtDate(x)].filter(Boolean).join(', '))}. If it is on a tape in a drawer, upload it to Mixcloud or YouTube first, then paste the link here.</p>${setForm(x)}</div>`);
+  },
   async refresh() { toast('Checking for updates'); try { await loadLibrary(); lastHash = ''; route(); toast('Up to date'); const reg = await navigator.serviceWorker?.getRegistration(); reg?.update(); } catch { toast('Could not reach the library. Check your connection.'); } },
 };
 
@@ -707,10 +753,15 @@ document.addEventListener('submit', (ev) => {
   } else if (act === 'find-artist') {
     location.hash = `#/artists?${form.dataset.role === 'mc' ? 'role=mc&' : ''}q=${enc(form.q.value.trim())}`;
   } else if (act === 'suggest') {
-    shareOrCopy({ title: 'Rave Library suggestion', text: suggestText(form) }).then((r) => { if (r !== 'cancelled') toast(r === 'copied' ? 'Copied. Paste it into a message to Will.' : 'Thanks'); });
+    const x = lib.wanted.find((o) => o.id === form.dataset.want);
+    const about = x ? { want: x.id, event: lib.eventById.get(x.event)?.name, dj: x.djs.join(', '), mc: x.mcs.join(', '), date: x.date } : { event: form.event.value, dj: form.dj.value, mc: form.mc.value, date: form.date.value };
+    send(form, 'set', { url: form.url.value, ...about, note: form.note.value }, 'Thanks. It will be checked and added within a few hours.');
+  } else if (act === 'ask') {
+    if (!(form.dj.value.trim() || form.mc.value.trim()) || !(form.event.value.trim() || form.date.value.trim())) return toast('Say who was playing, and the event or the date');
+    send(form, 'want', { dj: form.dj.value, mc: form.mc.value, event: form.event.value, date: form.date.value }, 'Thanks. It will join the list within a few hours.');
   } else if (act === 'send-report') {
     const set = lib.byId.get(form.dataset.id);
-    shareOrCopy({ title: 'Rave Library fix', text: reportText(set, form) }).then((r) => { if (r !== 'cancelled') closeSheet(); });
+    send(form, 'report', { id: set.id, set: `${headline(set)}, ${eventLine(set)} ${fmtDate(set)}`, link: set.url, problem: form.kind.value, fix: form.fix.value }, 'Thanks. It will be looked at.');
   }
 });
 

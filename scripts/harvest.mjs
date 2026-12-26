@@ -17,7 +17,7 @@ import { linkInfo } from './lib/links.mjs';
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytchannels', 'ytplaylists', 'youtube'], hearthis: ['hearthis'], mixesdb: ['mixesdb'], manual: ['manual'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytchannels', 'ytplaylists', 'youtube'], hearthis: ['hearthis'], mixesdb: ['mixesdb'], manual: ['board', 'manual'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -231,6 +231,8 @@ async function mixcloud() {
   };
 
   try {
+    log('Mixcloud: the wanted list');
+    for (const t of wantedTerms()) await search(t, 2, 1);
     log('Mixcloud: archive uploaders');
     for (const user of sources.mixcloud.uploaders) { await crawl(user); save(); }
     await newUploaders();
@@ -636,10 +638,13 @@ async function youtube() {
   const terms = [];
   for (const e of eventsDoc.events) for (const t of (e.search || [e.name]).slice(0, e.core ? 3 : 1)) terms.push(`${t} dj set`);
   const n = Math.min(sources.youtube.queriesPerRun, terms.length);
+  // A few searches each day go to the wanted list, in turn.
+  const asked = wantedTerms();
+  state.youtube.asked ??= 0;
   try {
     log(`YouTube: ${n} searches this run`);
     for (let i = 0; i < n; i++) {
-      const term = terms[(state.youtube.cursor + i) % terms.length];
+      const term = i < 4 && asked.length ? asked[state.youtube.asked++ % asked.length] : terms[(state.youtube.cursor + i) % terms.length];
       const s = await get(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=long&maxResults=50&q=${encodeURIComponent(term)}&key=${key}`, { tries: 1 });
       const ids = (s?.items || []).filter((x) => parser.mightMatch(x.snippet.title, x.snippet.channelTitle)).map((x) => x.id.videoId);
       if (!ids.length) continue;
@@ -687,8 +692,58 @@ async function mixesdb() {
 
 // ---------- Links added by hand (data/manual.json) ----------
 
+// People send links, requests and corrections from the app without needing an account. They are pinned to a
+// public noticeboard (ntfy.sh), which keeps them for twelve hours, so it is read every few hours.
+const BOARD = 'https://ntfy.sh/ravelibrary-noticeboard-q8f3/json?poll=1&since=all';
+
+async function board() {
+  const notes = state.manual;
+  notes.seen ??= [];
+  const page = await get(BOARD, { text: true, tries: 2 });
+  const sent = readJson('data/suggested.json', []), wanted = readJson('data/wanted.json', []), inbox = readJson('data/inbox.json', []);
+  const people = (text, list) => { const r = parser.parse({ title: `${list === 'mc' ? 'MC' : 'DJ'} ${text.replace(/^\s*(?:dj|mc)\s+/i, '')} 1995-01-01`, uploader: '', tags: [], keepAll: true }); const all = new Map([...artists.djs, ...artists.mcs].map((n) => [n.toLowerCase(), n])); return [...new Set([...(r?.djs || []), ...(r?.mcs || [])].map((n) => all.get(n.toLowerCase())).filter(Boolean))]; };
+  const eventOf = (text) => { const t = String(text || '').trim().toLowerCase(); return t ? (eventsDoc.events.find((e) => e.name.toLowerCase() === t) || eventsDoc.events.find((e) => e.match.some((m) => new RegExp(m, 'i').test(t))))?.id || '' : ''; };
+  let links = 0, asks = 0, fixes = 0;
+  for (const line of (page || '').split('\n')) {
+    let m, b;
+    try { m = JSON.parse(line); b = JSON.parse(m.message); } catch { continue; }
+    if (m.event !== 'message' || b?.v !== 1 || notes.seen.includes(m.id)) continue;
+    notes.seen = [m.id, ...notes.seen].slice(0, 600);
+    const d = parseDate(String(b.date || ''));
+    const about = { event: eventOf(b.event), djs: people(b.dj || '', 'dj'), mcs: people(b.mc || '', 'mc'), date: d.date || '', year: d.year || '' };
+    if (b.kind === 'set') {
+      const info = linkInfo(b.url || '');
+      if (!info) { inbox.unshift({ at: today, kind: 'link', ...b }); continue; }
+      if (!sent.some((s) => linkInfo(s.url)?.key === info.key)) { sent.push({ url: b.url, ...Object.fromEntries(Object.entries(about).filter(([, v]) => v && v.length !== 0)), at: today }); links++; }
+    } else if (b.kind === 'want') {
+      // Only names, events and dates we recognise go on the public list, so nobody can post anything else there.
+      const same = (x) => x.event === about.event && (x.date || x.year || '') === (about.date || about.year || '') && [...x.djs, ...x.mcs].join() === [...about.djs, ...about.mcs].join();
+      if ((about.djs.length || about.mcs.length) && (about.event || d.year) && !wanted.some(same) && wanted.length < 400) { wanted.push({ id: 'w' + m.id, ...about, at: today }); asks++; }
+      else inbox.unshift({ at: today, kind: 'want', ...b });
+    } else if (b.kind === 'report') { inbox.unshift({ at: today, ...b }); fixes++; }
+  }
+  if (sent.length) writeJson('data/suggested.json', sent);
+  if (wanted.length) writeJson('data/wanted.json', wanted);
+  if (inbox.length) writeJson('data/inbox.json', inbox.slice(0, 500));
+  log(`Noticeboard: ${links} link(s), ${asks} request(s), ${fixes} correction(s)`);
+  summary.added.board = links;
+}
+
+// What to look for on behalf of people on the wanted list.
+function wantedTerms() {
+  const out = [];
+  for (const x of readJson('data/wanted.json', [])) {
+    const e = eventsDoc.events.find((v) => v.id === x.event)?.name || '', y = String(x.date || x.year || '').slice(0, 4);
+    const who = [...(x.djs || []), ...(x.mcs || [])];
+    const d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(x.date || '');
+    out.push([who.join(' '), e].filter(Boolean).join(' '), [who[0], e, y].filter(Boolean).join(' '));
+    if (d) out.push([e, `${d[3]} ${d[2]} ${d[1].slice(2)}`].filter(Boolean).join(' '), [e, `${d[3]}${d[2]}${d[1].slice(2)}`].filter(Boolean).join(' '));
+  }
+  return [...new Set(out)];
+}
+
 async function manual() {
-  const list = readJson('data/manual.json', []);
+  const list = [...readJson('data/manual.json', []), ...readJson('data/suggested.json', [])];
   const raw = readRaw('manual');
   let added = 0, refused = false;
   for (const entry of list) {
@@ -717,7 +772,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { flyers, mixcloud, hearthis, archive, youtube, ytplaylists, ytchannels, mixesdb, manual };
+const jobs = { board, flyers, mixcloud, hearthis, archive, youtube, ytplaylists, ytchannels, mixesdb, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }

@@ -5,6 +5,7 @@ name: Find new sets
 on:
   schedule:
     - cron: '23 9,15,21 * * *'   # the first is after the YouTube allowance resets at 08:00 UTC
+    - cron: '53 1,5,7,11,13,17,19,23 * * *'   # links and requests sent in from the app
   workflow_dispatch:
     inputs:
       only:
@@ -28,7 +29,7 @@ jobs:
     steps:
       - id: pick
         env:
-          ONLY: ${{ inputs.only }}
+          ONLY: ${{ github.event.schedule == '53 1,5,7,11,13,17,19,23 * * *' && 'manual' || inputs.only }}
         run: |
           LIST="${ONLY:-mixcloud,archive,youtube,hearthis,mixesdb,manual}"
           echo "lanes=$(echo "$LIST" | tr -d ' ' | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
