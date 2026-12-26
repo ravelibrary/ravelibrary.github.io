@@ -24,11 +24,14 @@ const TRACKS = /(?:^| - )(?:0?1[.)] ?(?=\p{L})|1 (?=\p{Lu}[\p{L}&. ]+ - ))|\b(?:
 const NUMBERED = /^\W*(?!(?:19|20)\d\d\b)\d{2,4}\s*[-:|](?! ?\d)|^\d{1,2}:\d\d\b/; // "932 - Stargazing", "13:10 - ..."
 const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
+// People talking about raves, and bands who share a name with one of ours.
+const TALKERS = /^(?:hardstyle gekkenhuis|berlin sounds inside|everything flows glasgow|take u back|plafonddienst|hard house history|1000 tage techno|als muren konden|amelie lens vs|axe lords|pantheon\b.*music lover|church jams now|b\.l\. metal|disciples of hardstyle|rdy vip|usmangee universe|eclipse metalico|follow your dream|party zone revisited|flashback$|fusion podcast show|dj jahrone|electronic germany)/i;
+
 // Whether a title reads like a set recorded out somewhere, and not an episode of a show, a list of tunes or a mix made at home.
 // r is what the title was read as, and known holds the DJs and MCs on our list, in small letters.
 export function wasOut(text, show, r, known) {
   const title = text.replace(/_/g, ' '), people = [...r.djs, ...r.mcs], who = people.some((n) => known.has(n.toLowerCase())), event = r.events[0] !== 'other';
-  if (TRACKS.test(title)) return false;
+  if (TRACKS.test(title) || TALKERS.test(show.trim())) return false;
   if (AT.test(title) || LIVE.test(title)) return who || Boolean(r.year && (event || r.year <= 2012));
   if (SHOW.test(title) || SHOW.test(notShow(show)) || NUMBERED.test(title)) return false;
   // The podcast's own name in the title means an episode, unless the podcast is named after the DJ or the club.
