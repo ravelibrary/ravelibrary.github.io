@@ -38,11 +38,20 @@ function archiveOk(r, title) {
   return fullDate && r.year >= 1988 && r.year <= 2012;
 }
 
+// Mixes made at home, competition entries, albums and radio shows often carry an event's name.
+// They are left out unless a DJ or MC we know is named, and the plainest cases are left out either way.
+const NOT_A_NIGHT = /\b(?:comp(?:etition)?(?: entry)?|contest|entry|warm ?up mix|(?:gold|colou?r|special|anthem|promo|tribute|classics?|festival|summer|winter|easter|halloween|birthday|year|studio|home|vinyl|dj|mini|guest|exclusive) ?mix|mix 20\d\d|megamix|mix ?tape|podcast|homage|memories|in memory|respect to|inspired|history of|best of|experience mix|take ?over|weekend warmup|harder faster|show \d+|(?:stream|streaming) show|park sess?ions?|promo|playlist|music video|throwback|days\.{2,}|soundtrack|preview|teaser|radio|\w+radio|\w*fm)\b|\bmix\)?$|^mix\b/i;
+const NEVER = /\b(?:full album|un-?mixed|official (?:music )?(?:video|audio)|after ?movie|trailer|mixed by|audiobook|sound ?track|ost|karaoke|dj comp(?:etition)?|contest entry|mix (?:comp|contest)|essential selection|at home 202\d|virtual festival)\b/i;
 function addFrom(platform, key, it, extra = {}) {
   stats.raw++;
   if (it.dead) { stats.dead++; return; }
   const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keepAll: (platform === 'archive' && Boolean(it.ka)) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
   if (!r && !extra.events) { stats.noMatch++; return; }
+  if (!extra.confidence && r && !r.trusted) {
+    const named = [...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()));
+    const era = r.year && r.year <= 2012;
+    if (NEVER.test(it.n) || (!named && !era && NOT_A_NIGHT.test(it.n))) { stats.notLive = (stats.notLive || 0) + 1; return; }
+  }
   if (platform === 'archive' && !archivePacks.has(key.split('/')[0]) && !extra.events && !archiveOk(r, it.n)) { stats.noMatch++; return; }
   const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
   const s = {
