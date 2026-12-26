@@ -2,3 +2,9 @@ node_modules/
 _site/
 .DS_Store
 test/shots/
+# Made fresh each time the app is published
+data/home.json
+data/lib.json
+data/version.json
+data/summary.json
+data/x/
