@@ -112,24 +112,44 @@ export function readTracks(text, { isNight = () => false, isDj = () => false } =
 
 // A second look at a finished list, taken each time the library is built, so that what is learnt from one list helps with them all.
 const DATED = /\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\b(?:19|20)\d\d[./-]\d\d\b|\b\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,? (?:19|20)\d\d\b/i;
-const LINKED = /https?:|www\.|\b[\w-]+\.[a-z]{2,6}\/\S|\bfirst appeared on\b/i;
-const HEADING = /^(?:(?:free )?download|free ?dl|track ?list(?:ing)?|dj mix|buy|stream|listen|support|follow|website|booking|contact|genre|style|dates?|venue|location|label|format|bpm|length|duration|recorded|mixed)s?:?$/i;
+const LINKED = /https?:|www\.|\b[\w-]+\.[a-z]{2,6}\/\S|\bfirst appeared on\b|#\S+ #\S/i;
+const RIGHTS = /[©℗]|^\W*\([cp]\) ?\d{4}|\ba division of\b|\bunder (?:exclusive )?licen[cs]e\b|\bhours of techno from\b|\beintritt:|\buhr\b.*\b(?:tage?|tag)\b/i;
+const HEADING = /^(?:(?:free )?download|free ?dl|track ?list(?:ing)?|dj mix|buy|stream|listen|support|follow|website|booking|contact|genre|style|dates?|venue|location|label|format|bpm|length|duration)s?:?$/i;
+const ROLE = '(?:(?:re)?mix(?:ed|er)?|producer|produced|written|writer|lyrics|music|composer|composed|vocals?|featuring|artwork|photography|engineer(?:ed)?|compiled|published|distributed|licensed|recorded|mastered|manufactured|programmed|arranged|performer|instruments?|keyboards|guitar|bass)(?:[ -]by)?(?: \\[[^\\]]*\\])?';
+const CREDIT = new RegExp(`^${ROLE}(?:, ?${ROLE})*:?$`, 'i'); // "Producer, Written-By - Garbage"
 const A_MIX = /\b(?:mix|remix|edit|dub|vip|version|bootleg|rework|refix|mash-?up|instrumental|vocal|original|feat|ft|vs|part|pt)\b/i;
+const WRAPPED = /^([=*~_#•-]+)\s*\S.*?\1$/; // "=Druid=", over the tunes he played
+const NUMBERED = /^(?:\d{1,2}-\d{1,2}[a-d]?[.)]?(?=\W)|\d{1,3}\s?[_.)]|\d\d-(?=\D))\s*(?:-\s+)?(?=\S)/; // "01_Nothin I Won't Do", "2-05 Transhuman", "07-Nosferatu"
 const KEYED = /^\(?\d{1,2}[AB]\)?\s+(?=\S)/; // "3A Lonely Boy": the key the tune is in, from the DJ's software
 const LABELLED = /\s+[-–—]\s+([^()[\]]{2,60})$/;
+const TIMED = /^[[(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?(?:\s*[-–|]\s*|\s+|$)/, TIMED_LAST = /\s*[[(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?$/;
 const unquote = (s) => ((s.match(/[“”]/g) || []).length % 2 ? s.replace(/[“”]/g, '') : (s.match(/"/g) || []).length === 1 && !/\b(?:7|10|12)"/.test(s) ? s.replace('"', '') : s);
-export function cleanTracks(list) {
+const climbing = (times) => times.length >= 3 && times.filter((a, i) => i && a >= times[i - 1]).length >= (times.length - 1) * 0.85 && times.at(-1) - times[0] > 300;
+
+export function cleanTracks(list, { isDj = () => false, isNight = () => false } = {}) {
   if (!list?.length) return null;
-  let out = list.filter(([, by, name]) => !LINKED.test(by + ' ' + name) && !HEADING.test(by));
-  const share = (f) => out.filter(f).length / (out.length || 1);
+  let out = list.map((x) => [...x]).filter(([, by]) => !HEADING.test(by) && !CREDIT.test(by));
+  const share = (f) => out.filter(f).length / (out.length || 1), first = (x, f) => { if (x[1]) x[1] = f(x[1]); else x[2] = f(x[2]); };
+  // Times typed in a way the first look didn't know, or a second one saying where the tune ends: "0:03:50 | Lomax - Artisan", "Ma Baker 00:00 - 02:28".
+  for (const [re, at] of [[TIMED, (x) => x[1] || x[2]], [TIMED_LAST, (x) => x[2]]]) {
+    if (share((x) => re.test(at(x))) < 0.5) continue;
+    const told = out.map((x) => { const m = re.exec(at(x)); return m ? secs(m[1]) : -1; }), ok = climbing(told.filter((a) => a >= 0)), had = out.some((x) => x[0] >= 0);
+    out.forEach((x, i) => { if (ok && (!had || re === TIMED_LAST)) x[0] = told[i]; if (re === TIMED) first(x, (t) => t.replace(re, '')); else x[2] = x[2].replace(re, ''); });
+    break;
+  }
+  if (share((x) => NUMBERED.test(x[1] || x[2]) || /^\d{1,2}-\d{1,2}$/.test(x[1])) > 0.3) for (const x of out) { if (/^\d{1,2}-\d{1,2}[a-d]?$/.test(x[1])) x[1] = ''; else first(x, (t) => t.replace(NUMBERED, '')); }
+  if (share((x) => KEYED.test(x[1] || x[2])) > 0.5) for (const x of out) first(x, (t) => t.replace(KEYED, ''));
+  if (share((x) => !x[1] && /\S\s+[-–—]\s+\S/.test(x[2])) > 0.5) for (const x of out) { const m = !x[1] && /^(.{1,80}?)\s+[-–—]\s+(\S.*)$/.exec(x[2]); if (m) { x[1] = m[1]; x[2] = m[2]; } }
+  out = out.map(([at, by, name]) => [at, by.replace(/^[^\p{L}\p{N}'"([¿¡$@!.&]+/u, '').replace(/^[A-H]\d{1,2}$/, ''), name.replace(/^[^\p{L}\p{N}'"([¿¡$@!.&?]+/u, '')])
+    .filter(([, by, name]) => name.length > 1 && LETTER.test(name) && !LINKED.test(by + ' ' + name) && !RIGHTS.test(by + ' ' + name) && !/^\d{1,2}(?::\d\d)+$/.test(name) && !(by && !LETTER.test(by)) && !(!by && (/^[?#]/.test(name) || WRAPPED.test(name) || isDj(name))));
   // Somebody's other tapes ("Brockie @ Hysteria 10 - 20th January 1996"), or the same line over and over.
-  if (share((x) => DATED.test(x[1] + ' ' + x[2])) > 0.3 || share((x) => /\s@\s/.test(x[1])) > 0.3 || new Set(out.map((x) => x[1] + x[2])).size < out.length * 0.6) return null;
-  while (out.length && (DATED.test(out[0][1] + ' ' + out[0][2]) || /\blive\s?(?:at|@|in|from)\b/i.test(out[0][1] + ' ' + out[0][2]))) out = out.slice(1); // the name of the set itself, at the top
-  const keyed = share((x) => KEYED.test(x[1] || x[2])) > 0.5, labelled = share((x) => LABELLED.test(x[2]) && !A_MIX.test(LABELLED.exec(x[2])[1])) > 0.6;
+  const whole = (x) => x[1] + ' ' + x[2];
+  if (share((x) => DATED.test(whole(x))) > 0.3 || share((x) => /\s@\s/.test(x[1])) > 0.3 || share((x) => /\bvol(?:ume)?\b|\b(?:19[89]|20[0-2])\d\b/i.test(whole(x)) && isNight(whole(x))) > 0.3 || new Set(out.map(whole)).size < out.length * 0.6) return null;
+  while (out.length && (DATED.test(whole(out[0])) || /\blive\s?(?:at|@|in|from)\b/i.test(whole(out[0])))) out.shift(); // the name of the set itself, at the top
+  const labelled = share((x) => LABELLED.test(x[2]) && !A_MIX.test(LABELLED.exec(x[2])[1])) > 0.6;
   out = out.map(([at, by, name]) => {
-    if (keyed) { if (by) by = by.replace(KEYED, ''); else name = name.replace(KEYED, ''); }
     if (labelled) name = name.replace(LABELLED, (m, a) => (A_MIX.test(a) ? m : ''));
-    return [at, unquote(by).trim(), unquote(noLabel(name.replace(/\s*\/\/.*$/, '').replace(/([)\]])[.,;]+$/, '$1'))).trim()];
+    return [at, unquote(by).trim(), unquote(noLabel(name.replace(/^\?+\s+/, '').replace(/\s*\/\/.*$/, '').replace(/([)\]])[.,;]+$/, '$1'))).trim()];
   }).filter((x) => x[2].length > 1);
   return out.length >= 3 ? out : null;
 }
