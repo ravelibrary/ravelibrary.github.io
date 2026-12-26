@@ -332,7 +332,23 @@
   "pont aeri makina": "2026-12-26",
   "xque makina sesion": "2026-12-26",
   "chasis makina sesion": "2026-12-26",
-  "scorpia makina sesion": "2026-12-26"
+  "scorpia makina sesion": "2026-12-26",
+  "doncaster warehouse rave": "2026-12-26",
+  "fantasy island skegness hardcore": "2026-12-26",
+  "return to fantasy island rave": "2026-12-26",
+  "amazon jungle tape pack 1995": "2026-12-26",
+  "amazon upfront 1994": "2026-12-26",
+  "club formation 1995 drum and bass": "2026-12-26",
+  "formation records tape pack": "2026-12-26",
+  "ravenation tape pack": "2026-12-26",
+  "ravenation 1998 hardcore": "2026-12-26",
+  "xcon 2 icon drum and bass": "2026-12-26",
+  "jungle slammer 1995": "2026-12-26",
+  "planet london 1997 drum and bass": "2026-12-26",
+  "euphoria club oblivion 1995": "2026-12-26",
+  "starlight aston villa 1992 rave": "2026-12-26",
+  "angels burnley 1990": "2026-12-26",
+  "angels burnley sasha": "2026-12-26"
  },
  "read": {
   ".akkon": 3,
@@ -504,9 +520,24 @@
   "elektronic-mixlive-3a": 3,
   "elloc": 3,
   "eltentaculo": 3,
-  "evilconcussion": 3
+  "evilconcussion": 3,
+  "mysticalc": 3,
+  "2vjjcwq3": 3,
+  "2wkgznhy": 3,
+  "3jqnzfdy": 3,
+  "4ywdgb9r": 3,
+  "638c847ecd8afzinderlong": 3
  },
  "runs": [
+  {
+   "started": "2026-12-26T11:11:01.509Z",
+   "requests": 48,
+   "added": {},
+   "notes": [
+    "hearthis failed: Unexpected end of JSON input"
+   ],
+   "finished": "2026-12-26T11:12:53.902Z"
+  },
   {
    "started": "2026-12-26T10:10:57.352Z",
    "requests": 1589,
