@@ -5674,6 +5674,275 @@
       "search": [
         "scorpia makina sesion"
       ]
+    },
+    {
+      "id": "doncaster-warehouse",
+      "name": "Doncaster Warehouse",
+      "group": "yorkshire",
+      "city": "Doncaster",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#7A5CFF"
+      ],
+      "match": [
+        "\\bdoncaster warehouse\\b",
+        "\\bwarehouse,? ?\\(?doncaster\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "doncaster warehouse 1992",
+        "doncaster warehouse rave",
+        "warehouse doncaster 1995"
+      ]
+    },
+    {
+      "id": "fantasy-island",
+      "name": "Fantasy Island",
+      "group": "yorkshire",
+      "city": "Skegness",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FF4D97"
+      ],
+      "match": [
+        "\\breturn to fantasy island\\b",
+        "\\bfantasy island\\b.{0,40}\\b(?:arena|skegness|paradise|uprising|vibealite)\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "fantasy island skegness hardcore",
+        "return to fantasy island rave"
+      ]
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF7A3D"
+      ],
+      "match": [
+        "@ amazon\\b",
+        "\\bamazon\\b(?=.*\\b(?:upfront|jungle|tape ?pack|pressing hard|collection|junglists?)\\b)"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "prime",
+        "alexa"
+      ],
+      "search": [
+        "amazon jungle tape pack 1995",
+        "amazon upfront 1994"
+      ]
+    },
+    {
+      "id": "club-formation",
+      "name": "Club Formation",
+      "group": "hardcore",
+      "city": "Leicester",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#FF4D97"
+      ],
+      "match": [
+        "\\bclub formation\\b",
+        "\\bformation records\\b(?=.*\\b(?:live|tape ?pack|@)\\b)"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "club formation 1995 drum and bass",
+        "formation records tape pack"
+      ]
+    },
+    {
+      "id": "ravenation",
+      "name": "Ravenation",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "\\bravenation\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "ravenation tape pack",
+        "ravenation 1998 hardcore"
+      ]
+    },
+    {
+      "id": "xcon-2-icon",
+      "name": "Xcon 2 Icon",
+      "group": "hardcore",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#3F8CFF"
+      ],
+      "match": [
+        "\\bx-?con ?2 ?icon\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "xcon 2 icon drum and bass"
+      ]
+    },
+    {
+      "id": "jungle-slammer",
+      "name": "Jungle Slammer",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#7A5CFF"
+      ],
+      "match": [
+        "\\bjungle slammer\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "jungle slammer 1995"
+      ]
+    },
+    {
+      "id": "planet-london",
+      "name": "Planet London",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FF4D97"
+      ],
+      "match": [
+        "\\bplanet london\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "planet london 1997 drum and bass"
+      ]
+    },
+    {
+      "id": "euphoria-oblivion",
+      "name": "Euphoria at Club Oblivion",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF7A3D"
+      ],
+      "match": [
+        "\\bclub oblivion\\b",
+        "\\beuphoria\\b(?=.*\\b(?:oblivion|jungle flavour)\\b)"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "euphoria club oblivion 1995"
+      ]
+    },
+    {
+      "id": "starlight",
+      "name": "Starlight",
+      "group": "hardcore",
+      "city": "Birmingham",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#FF4D97"
+      ],
+      "match": [
+        "@ starlight\\b",
+        "\\bstarlight\\b(?=.*\\baston villa\\b)"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "express"
+      ],
+      "search": [
+        "starlight aston villa 1992 rave"
+      ]
+    },
+    {
+      "id": "angels",
+      "name": "Angels",
+      "group": "early",
+      "city": "Burnley",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "@ angels\\b",
+        "\\bangels\\b.{0,14}\\bburnley\\b",
+        "\\bburnley\\b.{0,20}\\bangels\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "angels burnley 1990",
+        "angels burnley sasha"
+      ]
     }
   ]
 }
