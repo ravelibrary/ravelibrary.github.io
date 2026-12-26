@@ -275,6 +275,16 @@
    "hardstylelivesets",
    "hardcore.-techno.-livesets.-2010-2018",
    "techno.livesets.hessentag"
+  ],
+  "queries": [
+   "title:(\"tape pack\" OR \"tape packs\" OR tapepack OR tapepacks)",
+   "subject:(\"tape pack\" OR \"tape packs\" OR tapepack OR \"rave tape\" OR \"rave tapes\")",
+   "title:(rave OR raves OR oldskool OR \"old skool\" OR \"old school\") AND title:(live OR dj OR mc OR side OR tape OR set OR sets)",
+   "subject:(oldskool OR \"old skool\" OR \"happy hardcore\" OR \"uk hardcore\" OR \"breakbeat hardcore\" OR \"old school hardcore\")",
+   "title:(\"drum and bass\" OR \"drum & bass\" OR jungle OR dnb) AND title:(live OR mc OR side OR tape)",
+   "title:(\"live at\" OR \"live @\" OR \"live in\") AND subject:(techno OR house OR hardcore OR jungle OR trance OR rave OR \"dj set\")",
+   "subject:(techno OR house OR trance OR rave OR hardcore) AND title:(1988 OR 1989 OR 1990 OR 1991 OR 1992 OR 1993 OR 1994 OR 1995 OR 1996 OR 1997 OR 1998 OR 1999) AND title:(dj OR live OR mc OR set)",
+   "title:(gabber OR gabba OR makina OR \"bouncy techno\" OR \"hard house\" OR \"acid house\") AND title:(live OR dj OR side OR tape OR set)"
   ]
  },
  "youtube": {
