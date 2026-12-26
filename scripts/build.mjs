@@ -52,11 +52,13 @@ function archiveOk(r, title) {
 const NOT_A_NIGHT = /\b(?:comp(?:etition)?(?: entry)?|contest|entry|warm ?up mix|(?:gold|colou?r|special|anthem|promo|tribute|classics?|festival|summer|winter|easter|halloween|birthday|year|studio|home|vinyl|dj|mini|guest|exclusive) ?mix|mix 20\d\d|megamix|mix ?tape|podcast|homage|memories|in memory|respect to|inspired|history of|best of|experience mix|take ?over|weekend warmup|harder faster|show \d+|(?:stream|streaming) show|park sess?ions?|promo|playlist|music video|throwback|days\.{2,}|soundtrack|preview|teaser|radio|\w+radio|\w*fm)\b|\bmix\)?$|^mix\b/i;
 const NEVER = /\b(?:full album|un-?mixed|official (?:music )?(?:video|audio)|after ?movie|trailer|mixed by|audiobook|sound ?track|ost|karaoke|dj comp(?:etition)?|contest entry|mix (?:comp|contest)|essential selection|at home 202\d|virtual festival)\b/i;
 const refused = []; // uploads whose title didn't say enough, looked at again once we know who uploads what
-function addFrom(platform, key, it, extra = {}, keen = false) {
+const OPEN = new Set(['mixcloud', 'youtube', 'hearthis']);
+function addFrom(platform, key, it, extra = {}, keen = false, last = false) {
   stats.raw++;
   if (it.dead) { stats.dead++; return; }
   const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keen, collector: keen || Boolean(it.k), keepAll: (platform === 'archive' && Boolean(it.ka)) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
-  if (!r && !extra.events) { stats.noMatch++; if (!keen && (platform === 'mixcloud' || platform === 'youtube' || platform === 'hearthis')) refused.push([platform, key, it]); return; }
+  if (!last && OPEN.has(platform) && !Object.keys(extra).length && (!r || r.fallback)) { refused.push([platform, key, it, Boolean(r)]); if (!r) stats.noMatch++; return; }
+  if (!r && !extra.events) { if (!last) stats.noMatch++; return; }
   if (!extra.confidence && r && !r.trusted) {
     const named = [...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()));
     const era = r.year && r.year <= 2012;
@@ -100,10 +102,11 @@ for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', k
   const by = new Map(), who = (p, u) => p + '|' + (u || '').toLowerCase();
   const tally = (k, f) => { if (!by.has(k)) by.set(k, { good: 0, fair: 0, no: 0 }); by.get(k)[f]++; };
   for (const s of sets) tally(who(s.platform, s.uploader), s.confidence === 2 ? 'good' : s.confidence ? 'fair' : 'no');
-  for (const [p, , it] of refused) tally(who(p, it.u), 'no');
-  for (const [p, key, it] of refused.splice(0)) {
-    const u = by.get(who(p, it.u)); if (!it.u || u.good < 25 || u.good + u.fair < (u.good + u.fair + u.no) * 0.75) continue;
-    const n = sets.length; addFrom(p, key, it, {}, true); if (sets.length > n) stats.believed = (stats.believed || 0) + 1;
+  for (const [p, , it, fair] of refused) tally(who(p, it.u), fair ? 'fair' : 'no');
+  for (const [p, key, it, fair] of refused.splice(0)) {
+    const u = by.get(who(p, it.u)), keen = Boolean(it.u) && u.good >= 25 && u.good + u.fair >= (u.good + u.fair + u.no) * 0.75;
+    if (!keen && !fair) continue;
+    const n = sets.length; addFrom(p, key, it, {}, keen, true); if (sets.length > n && !fair) stats.believed = (stats.believed || 0) + 1;
   }
 }
 
@@ -251,11 +254,55 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
   for (const s of sets) if (s.confidence === 0 && !s.weak && s.uploader) { const u = by.get(who(s)); if (u.good >= 20 && u.fair >= u.all * 0.7) { s.confidence = 1; stats.vouched = (stats.vouched || 0) + 1; } }
 }
 
+// "Carat 12-02-1995 DJ Philip A" beside "Carat 12-02-1995 DJ Philip B" is two sides of one tape, not two people.
+{
+  const ends = (s) => { const m = /^(.*\S)[\s_-]+([ab])$/i.exec(s.title.trim()); return m && [s.platform + '|' + s.uploader + '|' + m[1].toLowerCase(), m[2].toUpperCase(), m[1].toLowerCase()]; };
+  const tapes = new Map();
+  for (const s of sets) { const e = ends(s); if (e) { if (!tapes.has(e[0])) tapes.set(e[0], new Set()); tapes.get(e[0]).add(e[1]); } }
+  for (const s of sets) {
+    const e = ends(s); if (!e || tapes.get(e[0]).size < 2) continue;
+    const side = (n) => n.length > 4 && n.toUpperCase().endsWith(' ' + e[1]) && e[2].endsWith(n.slice(0, -2).toLowerCase()); // but not the B of Eric B
+    for (const role of ['djs', 'mcs']) s[role] = [...new Set(s[role].map((n) => (side(n) ? n.slice(0, -2) : n)))];
+    if (!s.part) s.part = 'Side ' + e[1]; stats.sides = (stats.sides || 0) + 1;
+  }
+}
+
 // One person, one spelling: "Smig-E", "Smig E" and "Smige" are the same man. The names list says how he is written, and for
 // anybody not on it the spelling used most often does.
 {
   const letters = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(?:dj|mc) (?=\S{3})/, '').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]/gu, '');
   const apart = new Set((artists.apart || []).map((n) => n.toLowerCase()));
+  // How many letters have to change to turn one name into the other, or 9 once it is more than "most".
+  const slips = (a, b, most) => {
+    if (Math.abs(a.length - b.length) > most) return 9;
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i]; let low = i;
+      for (let j = 1; j <= b.length; j++) { next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])); if (next[j] < low) low = next[j]; }
+      if (low > most) return 9;
+      row = next;
+    }
+    return row[b.length] > most ? 9 : row[b.length];
+  };
+  // A name hardly anybody uses, a letter or two away from somebody well known who plays the same nights, is a slip of the keys:
+  // "Grooverder", "Jermey Healy", "Marvelous Cain".
+  for (const role of ['djs', 'mcs']) {
+    const seen = new Map(), listed = new Set(artists[role].map(letters));
+    for (const s of sets) for (const n of s[role]) { const x = seen.get(n) || { count: 0, at: new Set() }; x.count++; for (const e of s.events) x.at.add(e); seen.set(n, x); }
+    const stars = [...seen].filter(([n, x]) => x.count >= 40 && listed.has(letters(n))).map(([n, x]) => ({ n, k: letters(n), ...x }));
+    const right = new Map();
+    for (const [n, x] of seen) {
+      const k = letters(n), most = k.length >= 9 ? 2 : 1; let best = null, near = 9;
+      if (x.count > 9 || k.length < 6 || listed.has(k) || apart.has(n.toLowerCase())) continue;
+      for (const star of stars) {
+        if (star.count < x.count * 12 || Math.abs(star.k.length - k.length) > most) continue;
+        const d = slips(k, star.k, most); if (d > most || d > near || (d === near && star.count < best.count)) continue;
+        if ([...x.at].some((e) => e !== 'other' && star.at.has(e))) { best = star; near = d; }
+      }
+      if (best) right.set(n, best.n);
+    }
+    for (const s of sets) if (s[role].some((n) => right.has(n))) { s[role] = [...new Set(s[role].map((n) => right.get(n) || n))]; stats.slips = (stats.slips || 0) + 1; }
+  }
   for (const role of ['djs', 'mcs']) {
     const held = new Map([...artists[role === 'djs' ? 'mcs' : 'djs'], ...artists[role]].filter((n) => !apart.has(n.toLowerCase())).map((n) => [letters(n), n])); // this role's own list has the last say
     const spelt = new Map();
