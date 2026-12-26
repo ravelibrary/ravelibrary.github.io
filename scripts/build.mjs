@@ -40,13 +40,13 @@ function archiveOk(r, title) {
 function addFrom(platform, key, it, extra = {}) {
   stats.raw++;
   if (it.dead) { stats.dead++; return; }
-  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keepAll: platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase()) });
+  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keepAll: Boolean(it.ka) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
   if (!r && !extra.events) { stats.noMatch++; return; }
-  if (platform === 'archive' && !extra.events && !archiveOk(r, it.n)) { stats.noMatch++; return; }
+  if (platform === 'archive' && !it.ka && !extra.events && !archiveOk(r, it.n)) { stats.noMatch++; return; }
   const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
   const s = {
     id: shortId(platform, key), platform, key, title: it.n.trim(), uploader: it.u || '', duration: it.l || 0,
-    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || '', ...base, ...extra,
+    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || it.fn || '', ...base, ...extra,
   };
   if (s.date && !s.year) s.year = +s.date.slice(0, 4);
   const o = overrides[s.id];
@@ -56,7 +56,8 @@ function addFrom(platform, key, it, extra = {}) {
 
 for (const [key, it] of Object.entries(readRaw('mixcloud'))) addFrom('mixcloud', key, it);
 for (const [key, it] of Object.entries(readRaw('hearthis'))) addFrom('hearthis', key, it);
-for (const [key, it] of Object.entries(readRaw('archive'))) addFrom('archive', key, it);
+// An Internet Archive item that holds many sets is listed set by set, so the item itself is left out.
+for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi) addFrom('archive', key, it, it.v ? { venue: it.v } : {});
 for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it);
 
 // Links added by hand: what Will typed wins over what the title says.
@@ -162,7 +163,7 @@ const drop = new Set();
 for (const group of groups.values()) {
   if (group.length < 2) continue;
   // Between copies of the same tape, one that keeps playing with the phone locked comes before a YouTube video.
-  const video = (x) => (x.platform === 'youtube' ? 1 : 0);
+  const video = (x) => (x.platform === 'youtube' ? 2 : x.platform === 'archive' ? 1 : 0);
   group.sort((a, b) => (video(a) - video(b)) || (b.trusted - a.trusted) || (b.confidence - a.confidence) || (b.duration - a.duration) || (b.plays - a.plays));
   const [best, ...rest] = group;
   // Only merge copies of about the same length, so side A and side B of a tape stay separate.
