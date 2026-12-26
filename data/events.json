@@ -45,7 +45,8 @@
       "search": [
         "dizstruxshon",
         "dizstrukshon",
-        "dizstruxshon dekadance"
+        "dizstruxshon dekadance",
+        "doncaster warehouse 1992"
       ]
     },
     {
@@ -470,7 +471,8 @@
         "helter skelter",
         "helter skelter sanctuary",
         "helter skelter energy",
-        "helter skelter nye"
+        "helter skelter nye",
+        "milwaukees 1991"
       ],
       "common": true
     },
@@ -634,7 +636,8 @@
         "vibea?lite"
       ],
       "search": [
-        "vibealite"
+        "vibealite",
+        "venue 44 mansfield"
       ]
     },
     {
@@ -1509,7 +1512,8 @@
       ],
       "search": [
         "the edge coventry rave",
-        "the edge 1993 rave"
+        "the edge 1993 rave",
+        "angels burnley 1994"
       ]
     },
     {
@@ -2570,6 +2574,943 @@
       ],
       "search": [
         "glade festival live set"
+      ]
+    },
+    {
+      "id": "flashback",
+      "name": "Flashback",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bflashback\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "mix show",
+        "house",
+        "trance",
+        "80s",
+        "90s hits"
+      ],
+      "search": [
+        "flashback rave hardcore",
+        "flashback old skool rave mc"
+      ]
+    },
+    {
+      "id": "core-blimey",
+      "name": "Core Blimey",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bcore blimey\\b"
+      ],
+      "search": [
+        "core blimey hardcore",
+        "core blimey dj mc"
+      ]
+    },
+    {
+      "id": "tazzmania",
+      "name": "Tazzmania",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\btazz?mania\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "tazzmania rave",
+        "tazzmania hardcore"
+      ]
+    },
+    {
+      "id": "pure-x",
+      "name": "Pure X",
+      "group": "hardcore",
+      "genres": [
+        "Jungle",
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bpure[ -]?x\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "pure x rave",
+        "pure x jungle 1996"
+      ]
+    },
+    {
+      "id": "future-dance",
+      "name": "Future Dance",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bfuture dance\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "music"
+      ],
+      "search": [
+        "future dance rave hardcore"
+      ]
+    },
+    {
+      "id": "origin",
+      "name": "Origin",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Drum & Bass",
+        "Jungle"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\borigin\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "original",
+        "techno",
+        "of ",
+        "house",
+        "fm",
+        "modified motion",
+        "& origin"
+      ],
+      "search": [
+        "origin jungle drum and bass",
+        "origin nation mc drum bass"
+      ]
+    },
+    {
+      "id": "tomorrows-world",
+      "name": "Tomorrow's World",
+      "group": "hardcore",
+      "genres": [
+        "Jungle",
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\btomorrow'?s world\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "tomorrows world rave"
+      ]
+    },
+    {
+      "id": "obsessed",
+      "name": "Obsessed",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bobsessed\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "house",
+        "with"
+      ],
+      "search": [
+        "obsessed rave hardcore"
+      ]
+    },
+    {
+      "id": "elevation",
+      "name": "Elevation",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\belevation\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "house",
+        "trance",
+        "session"
+      ],
+      "search": [
+        "elevation rave 1992",
+        "elevation crystal palace rave"
+      ]
+    },
+    {
+      "id": "mindwarp",
+      "name": "Mindwarp",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bmind ?warp\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "mindwarp rave",
+        "mindwarp 1992"
+      ]
+    },
+    {
+      "id": "total-kaos",
+      "name": "Total Kaos",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\btotal kaos\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "total kaos rave"
+      ]
+    },
+    {
+      "id": "kings-of-the-jungle",
+      "name": "Kings of the Jungle",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bkings? of the jungle\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "kings of the jungle rave"
+      ]
+    },
+    {
+      "id": "death-row-techno",
+      "name": "Death Row Techno",
+      "group": "hardcore",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bdeath row techno\\b"
+      ],
+      "search": [
+        "death row techno"
+      ]
+    },
+    {
+      "id": "fibre-optic",
+      "name": "Fibre Optic",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bfib(?:re|er) optic\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "fibre optic rave"
+      ]
+    },
+    {
+      "id": "desert-storm",
+      "name": "Desert Storm",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bdesert storm\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "desert storm jungle rave 1994"
+      ]
+    },
+    {
+      "id": "love-of-life",
+      "name": "Love of Life",
+      "group": "early",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\blove of life\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "love of life rave 1992"
+      ]
+    },
+    {
+      "id": "judgement-day",
+      "name": "Judgement Day",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Techno"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bjudg(?:e)?ment day\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "judge jules"
+      ],
+      "search": [
+        "judgement day rave",
+        "judgement day newcastle rave"
+      ]
+    },
+    {
+      "id": "ruffneck-ting",
+      "name": "Ruffneck Ting",
+      "group": "hardcore",
+      "city": "Bristol",
+      "genres": [
+        "Jungle",
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bruffneck ting\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "ruffneck ting bristol"
+      ]
+    },
+    {
+      "id": "rage",
+      "name": "Rage at Heaven",
+      "group": "early",
+      "city": "London",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\brage\\b.{0,25}\\bheaven\\b",
+        "\\bheaven\\b.{0,25}\\brage\\b"
+      ],
+      "search": [
+        "rage heaven fabio grooverider"
+      ]
+    },
+    {
+      "id": "quadrant-park",
+      "name": "Quadrant Park",
+      "group": "early",
+      "city": "Liverpool",
+      "genres": [
+        "House",
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bquadrant park\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "quadrant park",
+        "quadrant park liverpool 1990"
+      ]
+    },
+    {
+      "id": "konspiracy",
+      "name": "Konspiracy",
+      "group": "early",
+      "city": "Manchester",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bkonspiracy\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "konspiracy manchester"
+      ]
+    },
+    {
+      "id": "monroes",
+      "name": "Monroes",
+      "group": "early",
+      "city": "Great Harwood",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bmonroe'?s\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "marilyn"
+      ],
+      "search": [
+        "monroes great harwood rave"
+      ]
+    },
+    {
+      "id": "kaos-leeds",
+      "name": "Kaos Leeds",
+      "group": "yorkshire",
+      "city": "Leeds",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bkaos\\b.{0,20}\\bleeds\\b"
+      ],
+      "not": [
+        "total kaos"
+      ],
+      "search": [
+        "kaos leeds 1991"
+      ]
+    },
+    {
+      "id": "pure-edinburgh",
+      "name": "Pure Edinburgh",
+      "group": "house",
+      "city": "Edinburgh",
+      "genres": [
+        "Techno",
+        "House"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bpure\\b.{0,25}\\bedinburgh\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "pure edinburgh twitch brainstorm"
+      ]
+    },
+    {
+      "id": "metro-saltcoats",
+      "name": "The Metro, Saltcoats",
+      "group": "hardcore",
+      "city": "Saltcoats",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bmetro\\b.{0,20}\\bsaltcoats\\b"
+      ],
+      "search": [
+        "metro saltcoats"
+      ]
+    },
+    {
+      "id": "fubar",
+      "name": "Fubar",
+      "group": "hardcore",
+      "city": "Stirling",
+      "genres": [
+        "Hardcore",
+        "Techno"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bfubar\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "fubar stirling rave"
+      ]
+    },
+    {
+      "id": "streetrave",
+      "name": "Streetrave",
+      "group": "house",
+      "city": "Ayr",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bstreet ?rave\\b"
+      ],
+      "not": [
+        "radio",
+        "parade"
+      ],
+      "search": [
+        "streetrave ayr",
+        "streetrave prestwick"
+      ]
+    },
+    {
+      "id": "jungle-splash",
+      "name": "Jungle Splash",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bjungle splash\\b"
+      ],
+      "search": [
+        "jungle splash"
+      ]
+    },
+    {
+      "id": "pure-silk",
+      "name": "Pure Silk",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "UK Garage"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bpure silk\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "pure silk garage",
+        "pure silk uk garage 1999"
+      ]
+    },
+    {
+      "id": "sun-city",
+      "name": "Sun City",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "UK Garage",
+        "Jungle"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bsun city\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "south africa",
+        "vibealite"
+      ],
+      "search": [
+        "sun city uk garage rave"
+      ]
+    },
+    {
+      "id": "la-cosa-nostra",
+      "name": "La Cosa Nostra",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "UK Garage"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bla cosa nostra\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "la cosa nostra uk garage"
+      ]
+    },
+    {
+      "id": "eskimo-dance",
+      "name": "Eskimo Dance",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Grime"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\besk(?:i|imo) ?dance\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "eskimo dance grime",
+        "eski dance 2003"
+      ]
+    },
+    {
+      "id": "bugged-out",
+      "name": "Bugged Out",
+      "group": "house",
+      "city": "Manchester",
+      "genres": [
+        "Techno",
+        "House"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bbugged out\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "bugged out sankeys",
+        "bugged out nation liverpool"
+      ]
+    },
+    {
+      "id": "voodoo-liverpool",
+      "name": "Voodoo Liverpool",
+      "group": "house",
+      "city": "Liverpool",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bvoodoo\\b.{0,25}\\bliverpool\\b"
+      ],
+      "search": [
+        "voodoo liverpool techno"
+      ]
+    },
+    {
+      "id": "progress-derby",
+      "name": "Progress Derby",
+      "group": "house",
+      "city": "Derby",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bprogress\\b.{0,25}\\bderby\\b"
+      ],
+      "search": [
+        "progress derby house"
+      ]
+    },
+    {
+      "id": "passion-coalville",
+      "name": "Passion at The Emporium",
+      "group": "house",
+      "city": "Coalville",
+      "genres": [
+        "Trance",
+        "House"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bpassion\\b.{0,30}\\b(?:coalville|emporium)\\b"
+      ],
+      "search": [
+        "passion coalville emporium"
+      ]
+    },
+    {
+      "id": "golden",
+      "name": "Golden",
+      "group": "house",
+      "city": "Stoke",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bgolden\\b.{0,30}\\b(?:stoke|void|academy|hanley)\\b"
+      ],
+      "search": [
+        "golden stoke void"
+      ]
+    },
+    {
+      "id": "exodus-luton",
+      "name": "Exodus Luton",
+      "group": "early",
+      "city": "Luton",
+      "genres": [
+        "Jungle",
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bexodus\\b.{0,25}\\bluton\\b"
+      ],
+      "search": [
+        "exodus luton"
+      ]
+    },
+    {
+      "id": "diy-sound",
+      "name": "DiY Sound System",
+      "group": "early",
+      "city": "Nottingham",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bdiy (?:sound ?system|discs|bounce|free party)\\b"
+      ],
+      "search": [
+        "diy sound system nottingham"
+      ]
+    },
+    {
+      "id": "trade",
+      "name": "Trade",
+      "group": "house",
+      "city": "London",
+      "genres": [
+        "Hard House"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\btrade\\b.{0,30}\\bturnmills\\b",
+        "\\bturnmills\\b.{0,30}\\btrade\\b"
+      ],
+      "search": [
+        "trade turnmills"
+      ]
+    },
+    {
+      "id": "sankeys",
+      "name": "Sankeys Soap",
+      "group": "house",
+      "city": "Manchester",
+      "genres": [
+        "House",
+        "Techno"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bsankeys\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast",
+        "ibiza"
+      ],
+      "search": [
+        "sankeys soap 1990s",
+        "sankeys soap manchester"
       ]
     }
   ]
