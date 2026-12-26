@@ -2,13 +2,15 @@
 //   data/home.json   the front page: events, counts and years. Tiny, so something useful appears at once
 //   data/lib.json    everything needed to browse, search and play
 //   data/x/N.json    covers, spare copies and tracklist links, 512 sets to a file, fetched only when those sets are on screen
+// and data/x/moved-N.json, which says where a set went when a better copy of it took over, so old links and favourites still work.
 
 import crypto from 'node:crypto';
-import { LAYOUT, SHELF, shrink, slugOf, unpack } from '../../js/tapes.js';
+import { B64, LAYOUT, PLATFORM, SHELF, idOf, shrink, slugOf, unpack } from '../../js/tapes.js';
 
 const table = () => { const list = []; const ix = new Map(); return { list, id: (v) => { if (!ix.has(v)) { ix.set(v, list.length); list.push(v); } return ix.get(v); } }; };
 const tidy = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const staysOn = (s) => !['youtube', 'odysee', 'web'].includes(s.platform) && !(s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key));
+export const playsHere = (s) => staysOn(s) && s.platform === 'archive' && !!(s.embed || s.key.includes('/'));
 
 export function pack(all, more) {
   const { generated, events, groups } = more;
@@ -32,7 +34,7 @@ export function pack(all, more) {
   // On is the sets that carry on when a phone locks, Here the ones the app plays itself.
   const years = {}; const total = { sure: 0, all: 0, sureOn: 0, allOn: 0, sureHere: 0, allHere: 0 };
   for (const s of sets) {
-    const sure = s.confidence > 0, on = staysOn(s), here = on && s.platform === 'archive' && !!(s.embed || s.key.includes('/'));
+    const sure = s.confidence > 0, on = staysOn(s), here = playsHere(s);
     total.all++; if (on) total.allOn++; if (here) total.allHere++;
     if (sure) { total.sure++; if (on) total.sureOn++; if (here) total.sureHere++; }
     if (sure && s.year) years[s.year] = (years[s.year] || 0) + 1;
@@ -72,7 +74,10 @@ export function pack(all, more) {
 
   // The version is made from the contents, so it only changes when something in the list does and phones don't fetch the same list twice.
   const v = crypto.createHash('sha1').update(JSON.stringify([lib, shelves])).digest('hex').slice(0, 12);
-  for (const x of [front, lib, ...shelves]) x.v = v;
+  // Where each spare copy's set is now. Its code comes first, then the set's, and the second letter says which file it is in.
+  const moved = Array.from(B64, () => ({ m: '' }));
+  for (const s of sets) for (const [p, key] of s.alt || []) if (p !== 'w') { const id = idOf(PLATFORM[p], key); moved[B64.indexOf(id[1])].m += id + s.id; }
+  for (const x of [front, lib, ...shelves, ...moved]) x.v = v;
   front.generated = generated;
   // Written in plain characters only, which a phone reads several times faster.
   const text = JSON.stringify(lib).replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
@@ -90,5 +95,5 @@ export function pack(all, more) {
   if (odd.size) return pack(sets.filter((s) => !odd.has(s)), more);
   if (new Set(sets.map((s) => s.id)).size !== sets.length) console.warn('Two sets share a code');
 
-  return { v, home: JSON.stringify({ ...front, size: Buffer.byteLength(text) }), lib: text, shelves: shelves.map((s) => JSON.stringify(s)) };
+  return { v, home: JSON.stringify({ ...front, size: Buffer.byteLength(text) }), lib: text, shelves: shelves.map((s) => JSON.stringify(s)), moved: moved.map((s) => JSON.stringify(s)) };
 }
