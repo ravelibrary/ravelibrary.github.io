@@ -24,9 +24,7 @@ group('djs', (s) => s.djs);
 group('mcs', (s) => s.mcs);
 group('nights', (s) => (s.when % 100 ? s.events.map((id) => `${id}/${s.date}`) : []));
 
-// Sets that carry on when a phone's screen locks. YouTube, Odysee and films are stopped by the phone; other sites open a page of their own.
-export const isFilm = (s) => s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key);
-export const staysOn = (s) => !['youtube', 'odysee', 'web'].includes(s.platform) && !isFilm(s);
+const isFilm = (s) => s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key);
 // Recordings the app plays itself, straight from their own address, rather than through another site's player.
 export const playsHere = (s) => s.platform === 'podcast' || (s.platform === 'archive' && !isFilm(s) && !!(s.embed || s.key.includes('/')));
 
@@ -289,7 +287,6 @@ export function applyFilters(f, pool = lib.sets) {
     if (f.v?.length && !f.v.includes(s.venue)) return false;
     if (f.p?.length && !f.p.includes(s.platform)) return false;
     if (f.len?.length && !f.len.some((k) => LENGTHS[k][1](s.duration))) return false;
-    if (f.hold === 'here' ? !playsHere(s) : (f.lock || f.hold) && !staysOn(s)) return false;
     if (f.pic && !hasPicture(s)) return false;
     if (f.night && s.date !== f.night) return false;
     for (const t of tests) if (!t(s.n)) return false;
