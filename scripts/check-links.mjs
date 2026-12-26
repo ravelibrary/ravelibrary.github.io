@@ -14,7 +14,7 @@ const UA = 'rave-library/1.0 (personal set index; ravelibrary.github.io)';
 const probes = {
   mixcloud: (key) => `https://api.mixcloud.com${key}`,
   youtube: (key) => `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + key)}`,
-  archive: (key) => `https://archive.org/metadata/${key}/metadata`,
+  archive: (key) => `https://archive.org/metadata/${key.split('/')[0]}/metadata`,
 };
 
 let dead = 0, back = 0, checked = 0, stopped = false;
