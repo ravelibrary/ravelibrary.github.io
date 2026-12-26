@@ -15,7 +15,7 @@ import { recordings } from './lib/archive.mjs';
 import { readMixesdb, layOut } from './lib/mixesdb.mjs';
 import { readSites, readPointers } from './lib/sites.mjs';
 import { linkInfo } from './lib/links.mjs';
-import { notShow, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf } from './lib/podcasts.mjs';
+import { notShow, wasOut, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf } from './lib/podcasts.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
@@ -962,17 +962,18 @@ async function podcasts() {
   let added = 0, read = 0, stopped = null;
   const miss = (reason) => { why[reason] = (why[reason] || 0) + 1; };
   // A set at one of our events, or by somebody we know, and not just a show with a familiar word in its name.
-  const worth = (title, who) => { if (!parser.mightMatch(title, who)) return false; const r = parser.parse({ title, uploader: who, tags: [] }); return Boolean(r?.confidence && ((r.year && r.year <= 2012) || [...r.djs, ...r.mcs].some((n) => known.has(n.toLowerCase())))); };
+  const worth = (title, show) => { const uploader = notShow(show); if (!parser.mightMatch(title, uploader)) return false; const r = parser.parse({ title, uploader, tags: [] }); return Boolean(r?.confidence && wasOut(title, show, r, known)); };
+  for (const [k, x] of Object.entries(raw)) if (!worth(x.n, x.u)) delete raw[k]; // the rules may have been tightened since
 
   const one = async ([id, url, title]) => {
     const { status, text } = await fetchFeed(url, UA);
     summary.requests++; budget--;
     if (!text) return status;
-    const feed = readFeed(text), name = feed.name || title, who = notShow(name), fresh = [];
+    const feed = readFeed(text), name = feed.name || title, fresh = [];
     let had = 0;
     for (const it of feed.items) {
       if (it.length && it.length < 900) continue;
-      const n = [it.title, it.note.length <= 140 ? `${it.title} - ${it.note}` : ''].find((t) => t && worth(t, who));
+      const n = [it.title, it.note.length <= 140 ? `${it.title} - ${it.note}` : ''].find((t) => t && worth(t, name));
       if (!n) continue;
       had++;
       const key = id + '/' + crypto.createHash('sha1').update(it.mark).digest('base64url').slice(0, 8), at = it.url.replace(/^https?:\/\//i, '');
@@ -982,7 +983,8 @@ async function podcasts() {
     }
     // Every new one is tried first, because plenty of old podcasts have outlived their recordings.
     for (const [key, x] of fresh) {
-      const t = await plays('https://' + x.a, UA); summary.requests++;
+      let t;
+      for (const wait of [15, 40, 0]) { t = await plays('https://' + x.a, UA); summary.requests++; if (!wait || !(t.status === 429 || t.status >= 500)) break; await sleep(wait * 1000); }
       if (t.ok) { raw[key] = x; added++; } else miss(`${siteOf('https://' + x.a)} ${t.status || t.why}`);
       await sleep(120);
     }
@@ -992,13 +994,13 @@ async function podcasts() {
   };
 
   try {
-    if (!(notes.scanned > daysAgo(28)) || notes.rules !== RULES) {
-      const again = notes.scanned && notes.rules === RULES ? Date.parse(notes.scanned) / 1000 - 3 * 86400 : 0; // after the first time, only the ones with something new
+    if (!(notes.scanned > daysAgo(28)) || notes.rules !== RULES || notes.v !== 2) {
+      const again = notes.scanned && notes.rules === RULES && notes.v === 2 ? Date.parse(notes.scanned) / 1000 - 3 * 86400 : 0; // after the first time, only the ones with something new
       const rate = rater([...artists.djs, ...artists.mcs], parser.names);
       const list = await likelyFeeds({ rate, since: again, ua: UA, log });
       // HearThis has a search of its own, which goes at the pace it asks for, so its podcasts are only a list of accounts to look at.
       notes.hearthis = [...new Set([...notes.hearthis, ...list.map((f) => /^https?:\/\/(?:www\.)?hearthis\.at\/(?!set\/)([^/]+)\//i.exec(f[1])?.[1]).filter(Boolean)])];
-      notes.queue = list.filter((f) => siteOf(f[1]) !== 'hearthis.at').map((f) => f.join('\t')); notes.scanned = today; notes.rules = RULES;
+      notes.queue = list.filter((f) => siteOf(f[1]) !== 'hearthis.at').map((f) => f.join('\t')); Object.assign(notes, { scanned: today, rules: RULES, v: 2 });
     }
     for (const [id, url, title] of notes.queue.map((f) => f.split('\t'))) left.set(+id, [+id, url, title]);
     for (const [id, [url, name, day]] of Object.entries(notes.good)) if (!(day > daysAgo(10)) && !left.has(+id)) left.set(+id, [+id, url, name]);
