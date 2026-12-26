@@ -35,7 +35,7 @@ const NOT_NAMES = new Set(('livepa|liveset|live set|moving|jam|spezial|special|f
   'twice as nice|morning glory|pure trance|spook factory|a decade|camping village|no date|los angeles|hbs showcase|hypnotized area|robotics area|dominated area|experimental area|basic house|italia network|' +
   'cricketer reunions|xx xx|pure energy|red race|good times|tall trees|vice versa|essential platinum|palm beach|mint warehouse|wigan tonight|limite local|hr-xxl nightgroove|boat city|' +
   'retro celebration|logical progression|dance factory|scouse house|sanctary|i love mondays|hook torrevieja|echoes club|daylight robbery productions|mond und sterne|wired records|der letzte tag|kick off|' +
-  'never ending story|front room|uc|mag hq|midnight|sa|sb|sc|sd|td|liveact|live act|yacht|drive|beachcomber|princesa|borken|viva house tv|ostgut ton|ultra music|tomorrowland|viva swiss|quarta puntata|quinta puntata|double druid|sonne|sic|sic n mix|snmp|' +
+  'never ending story|front room|uc|mag hq|midnight|sa|sb|sc|sd|td|liveact|live act|yacht|drive|beachcomber|princesa|borken|viva house tv|ostgut ton|ultra music|tomorrowland|viva swiss|quarta puntata|quinta puntata|double druid|sonne|sic|sic n mix|snmp|le|tapes|original|better|front|revival|peppermill|chromapark|wnur|event bath hall|real good stuff|vhs|style|lier|destelbergen|affligem|' +
   'is outta control|bouncy makina|bouncy techno|ne makina|ravetapes uk|danger shu records|abschlusskundgebung|q-dance|brabanthallen|white label|very rare|rare|hardhouse|rave tapes|full set|part one|part two').split('|'));
 
 const WEAK = new Set(('space dream rush fade finn ace storm styles scott marcus ell joker marley junior smiley madness reality haze rage fats ' +
@@ -110,7 +110,11 @@ const clean = (s) => s.replace(/(?:\p{Extended_Pictographic}[\u200D\uFE0F]*|[°�
   // The site a tape came from, tacked on the end: "... 1989 - Side A @ www.oldskoolanthemz.com", "...@TAPE to Digital.mp3".
   .replace(/\s*@\s*(?:www\.[\w.-]+|tape to digital(?:\.mp3)?)\s*$/i, '').replace(/\.ia(?=\s|$)/g, '')
   // "SP:MC", "Randall w' MC Marley", "Dougal wae MC Magika".
-  .replace(/\bSP ?: ?MC\b/ig, 'MC SP').replace(/(?<=[\p{L}\p{N})] )w['’.]?(?= \p{Lu})/gu, 'w/').replace(/(?<=\s)wae(?=\s+(?:mc|dj)\b)/ig, 'w/').replace(/\bdouble\s*-\s*d\b/ig, 'Double D')
+  .replace(/\bSP ?: ?MC\b/ig, 'MC SP').replace(/(?<=[\p{L}\p{N})] )w['’.]?(?= \p{Lu})/gu, 'w/').replace(/(?<=\s)wae(?=\s+(?:mc|dj)\b)/ig, 'w/').replace(/\bdouble\s*-\s*d\b/ig, 'Double D').replace(/\bre\s*[-&]\s*style\b/ig, 'Re-Style').replace(/\bv\.h\.s\b\.?/ig, 'VHS')
+  // "Fuse, B-Brussels", "La Rocca, B-Lier": the B is for Belgium. "Sasha (better rip)".
+  .replace(/(?<=, )B-(?=\p{Lu}\p{Ll}{2})/gu, '').replace(/\((?:better|new|good) rip\)/ig, '').replace(/\btheeclipse\b/ig, 'the eclipse').replace(/\bleedswarehouse\b/ig, 'Leeds Warehouse')
+  // Internet Archive collections are no night either: "... @ UK Rave tapes 1988-1993 + flyers (front & back)".
+  .replace(/\s@\s(?:uk rave (?:mix)?tapes\b|a tape collection\b|rave tapes \().*$/i, '')
   // A stage is no night: "Hardwell @ Mainstage, Tomorrowland". Toru S. lists the producers of the tunes he played, not other DJs.
   .replace(/(?<=@\s*)(?:the )?main ?stage\s*,\s*/ig, '').replace(/^(\W*toru s\b.*?)\s+ft\b.*$/i, '$1').trim();
 
