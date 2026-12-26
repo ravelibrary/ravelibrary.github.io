@@ -8,14 +8,16 @@
 //   node scripts/harvest.mjs --full             ignore "already seen" markers and crawl uploaders from the start
 
 import { readJson, writeJson, writeRaw, readRaw, sleep, log } from './lib/io.mjs';
-import { makeParser } from './lib/parse.mjs';
+import { makeParser, parseDate } from './lib/parse.mjs';
+import { recordings } from './lib/archive.mjs';
 import { linkInfo } from './lib/links.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
-const only = flag('only') ? String(flag('only')).split(',') : ['manual', 'youtube', 'ytchannels', 'mixcloud', 'hearthis', 'archive'];
+const only = flag('only') ? String(flag('only')).split(',') : ['manual', 'archive', 'youtube', 'ytplaylists', 'ytchannels', 'mixcloud', 'hearthis'];
 let budget = +(flag('budget') || 2500);
 const full = !!flag('full');
+const deadline = Date.now() + +(flag('minutes') || 300) * 60000; // stop in good time, so what was found is always saved
 
 const eventsDoc = readJson('data/events.json');
 const artists = readJson('data/artists.json');
@@ -25,19 +27,23 @@ state.mixcloud ??= { seen: {}, discovered: [], searched: {} };
 state.mixcloud.discovered ??= []; state.mixcloud.seen ??= {}; state.youtube ??= { cursor: 0 };
 
 const parser = makeParser(eventsDoc, artists, sources.mixcloud.uploaders);
+// Raising "rules" in sources.json makes every uploader, channel and collection be read again from the start,
+// which is needed whenever the finder learns to recognise more nights.
+const RULES = sources.rules || 1;
+const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 const UA = 'rave-library/1.0 (personal set index; ravelibrary.github.io)';
 const today = new Date().toISOString().slice(0, 10);
 const summary = { started: new Date().toISOString(), requests: 0, added: {}, notes: [] };
 
 class Stop extends Error {}
 
-async function get(url, { tries = 4 } = {}) {
+async function get(url, { tries = 4, timeout = 30000 } = {}) {
   for (let attempt = 1; attempt <= tries; attempt++) {
-    if (budget <= 0) throw new Stop('request budget used up');
+    if (budget <= 0 || Date.now() > deadline) throw new Stop('request budget or time used up');
     budget--; summary.requests++;
     let res;
     try {
-      res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+      res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(timeout) });
     } catch (err) {
       if (attempt === tries) throw err;
       await sleep(2000 * attempt); continue;
@@ -74,12 +80,14 @@ async function mixcloud() {
     if (!raw[x.key]) added++;
     raw[x.key] = { ...mcItem(x), f: raw[x.key]?.f || today, ...(raw[x.key]?.dead ? { dead: raw[x.key].dead } : {}) };
   };
-  const save = () => { writeRaw('mixcloud', raw); writeJson('data/state.json', state); };
+  let since = 0;
+  const save = (now) => { if (!now && ++since % 25) return; writeRaw('mixcloud', raw); writeJson('data/state.json', state); };
+  state.mixcloud.rules ??= {}; state.mixcloud.readAt ??= {};
 
   const crawl = async (user) => {
     const force = keepAll.has(user.toLowerCase());
     // An account newly marked "keep everything" is read again from the start, once.
-    const since = full || (force && !state.mixcloud.keptAll.includes(user)) ? null : state.mixcloud.seen[user];
+    const since = full || (force && !state.mixcloud.keptAll.includes(user)) || (state.mixcloud.rules[user] || 1) < RULES ? null : state.mixcloud.seen[user];
     let url = `https://api.mixcloud.com/${encodeURIComponent(user)}/cloudcasts/?limit=100`;
     let newest = since || '';
     let pages = 0;
@@ -98,34 +106,61 @@ async function mixcloud() {
       await sleep(350);
     }
     if (newest) state.mixcloud.seen[user] = newest;
+    state.mixcloud.rules[user] = RULES; state.mixcloud.readAt[user] = today;
     if (force && !state.mixcloud.keptAll.includes(user)) state.mixcloud.keptAll.push(user);
     log(`  ${user}: ${pages} page(s)`);
+  };
+
+  state.mixcloud.searched = Array.isArray(state.mixcloud.searched) || !state.mixcloud.searched ? {} : state.mixcloud.searched;
+  // One search, up to a number of pages. Remembered, so the same words are not searched again too soon.
+  const search = async (term, pages, days) => {
+    const k = 'q:' + term.toLowerCase();
+    if (state.mixcloud.searched[k] > daysAgo(days)) return 0;
+    let n = 0;
+    for (let page = 0; page < pages; page++) {
+      const res = await get(`https://api.mixcloud.com/search/?q=${encodeURIComponent(term)}&type=cloudcast&limit=100&offset=${page * 100}`);
+      if (!res?.data?.length) break;
+      res.data.forEach((x) => keep(x)); n += res.data.length;
+      if (res.data.length < 100) break;
+      await sleep(250);
+    }
+    state.mixcloud.searched[k] = today;
+    await sleep(250); save();
+    return n;
+  };
+  // Anyone who has uploaded a set we want probably has more, so their whole list is read.
+  const newUploaders = async () => {
+    const counts = {};
+    for (const it of Object.values(raw)) {
+      const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t });
+      if (r && r.confidence >= 1) counts[it.u] = (counts[it.u] || 0) + 1;
+    }
+    const known = new Set([...sources.mixcloud.uploaders, ...state.mixcloud.discovered].map((u) => u.toLowerCase()));
+    const fresh = Object.entries(counts).filter(([u, n]) => u && n >= sources.mixcloud.autoTrustAt && !known.has(u.toLowerCase())).sort((a, b) => b[1] - a[1]).map(([u]) => u);
+    log(`Mixcloud: ${fresh.length} more uploader(s) to read`);
+    for (const user of fresh.slice(0, 2500)) { await crawl(user); state.mixcloud.discovered.push(user); save(); }
   };
 
   try {
     log('Mixcloud: archive uploaders');
     for (const user of sources.mixcloud.uploaders) { await crawl(user); save(); }
+    await newUploaders();
+    for (const user of state.mixcloud.discovered) if (!(state.mixcloud.readAt[user] > daysAgo(7)) || (state.mixcloud.rules[user] || 1) < RULES) { await crawl(user); save(); }
 
     log('Mixcloud: searching by event');
     const order = [...eventsDoc.events].sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
-    for (const e of order) {
-      for (const term of e.search || [e.name]) {
-        const maxPages = e.core ? sources.mixcloud.searchPages : Math.max(1, Math.floor(sources.mixcloud.searchPages / 2));
-        for (let page = 0; page < maxPages; page++) {
-          const res = await get(`https://api.mixcloud.com/search/?q=${encodeURIComponent(term)}&type=cloudcast&limit=100&offset=${page * 100}`);
-          if (!res?.data?.length) break;
-          res.data.forEach(keep);
-          if (res.data.length < 100) break;
-          await sleep(350);
-        }
-      }
-      save();
-    }
+    for (const e of order) for (const term of e.search || [e.name]) await search(term, e.core ? sources.mixcloud.searchPages : Math.max(1, Math.floor(sources.mixcloud.searchPages / 2)), 6);
+
+    // Every DJ and MC we know, and for the busy ones each of the rave years.
+    log('Mixcloud: searching by DJ and MC');
+    const dj = (n) => (/^dj /i.test(n) || n.includes(' ') ? n : 'DJ ' + n);
+    for (const n of artists.djs) if (await search(dj(n), 6, 30) >= 200) state.mixcloud.busy = [...new Set([...(state.mixcloud.busy || []), n])];
+    for (const n of artists.mcs) await search(/^mc /i.test(n) ? n : 'MC ' + n, 6, 30);
+    for (const n of state.mixcloud.busy || []) for (let y = 1990; y <= 2007; y++) await search(`${n} ${y}`, 2, 60);
 
     // Deeper searches: each event with each year it ran and with the DJs and MCs heard there.
     // A search already made in the last 30 days is skipped, so this spreads over several runs.
     log('Mixcloud: searching by event and year, event and DJ');
-    state.mixcloud.searched = Array.isArray(state.mixcloud.searched) || !state.mixcloud.searched ? {} : state.mixcloud.searched;
     const facts = {};
     for (const it of Object.values(raw)) {
       const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t });
@@ -153,7 +188,7 @@ async function mixcloud() {
         for (let page = 0; page < (e.core ? 2 : 1); page++) {
           const res = await get(`https://api.mixcloud.com/search/?q=${encodeURIComponent(term)}&type=cloudcast&limit=100&offset=${page * 100}`);
           if (!res?.data?.length) break;
-          res.data.forEach(keep);
+          res.data.forEach((x) => keep(x));
           if (res.data.length < 100) break;
           await sleep(300);
         }
@@ -163,23 +198,13 @@ async function mixcloud() {
       save();
     }
 
-    // Uploaders who keep turning up with clear matches are worth crawling in full.
-    const counts = {};
-    for (const it of Object.values(raw)) {
-      const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t });
-      if (r && r.confidence >= 1) counts[it.u] = (counts[it.u] || 0) + 1;
-    }
-    const known = new Set([...sources.mixcloud.uploaders, ...state.mixcloud.discovered].map((u) => u.toLowerCase()));
-    const fresh = Object.entries(counts).filter(([u, n]) => n >= sources.mixcloud.autoTrustAt && !known.has(u.toLowerCase())).sort((a, b) => b[1] - a[1]).map(([u]) => u);
-    if (fresh.length) log(`Mixcloud: ${fresh.length} more uploader(s) found: ${fresh.slice(0, 20).join(', ')}`);
-    for (const user of state.mixcloud.discovered) { await crawl(user); save(); }
-    for (const user of fresh.slice(0, 150)) { await crawl(user); state.mixcloud.discovered.push(user); save(); }
+    await newUploaders();
   } catch (err) {
     if (!(err instanceof Stop)) throw err;
     summary.notes.push('Mixcloud stopped early: ' + err.message);
     log('Mixcloud stopped early: ' + err.message);
   }
-  save();
+  save(true);
   summary.added.mixcloud = added;
 }
 
@@ -188,26 +213,44 @@ async function mixcloud() {
 async function hearthis() {
   const raw = readRaw('hearthis');
   let added = 0;
+  state.hearthis ??= {}; state.hearthis.searched ??= {}; state.hearthis.read ??= {};
+  const take = (res) => {
+    for (const x of res) {
+      const key = (x.permalink_url || '').replace(/^https?:\/\/hearthis\.at\//, '').replace(/\/$/, '');
+      if (!key || !x.id || !x.title || (+x.duration && +x.duration < 600)) continue;
+      if (!parser.mightMatch(x.title, x.user?.username)) continue;
+      if (!raw[key]) added++;
+      raw[key] = { n: x.title, u: x.user?.username || '', l: +x.duration || 0, c: (x.created_at || '').slice(0, 10), p: x.thumb || '', pc: +x.playback_count || 0, id: String(x.id), f: raw[key]?.f || today, ...(raw[key]?.dead ? { dead: raw[key].dead } : {}) };
+    }
+  };
+  const pages = async (url, most) => {
+    for (let page = 1; page <= most; page++) {
+      const res = await get(`${url}&page=${page}&count=20`, { tries: 2 });
+      if (!Array.isArray(res) || !res.length) break;
+      take(res);
+      if (res.length < 20) break;
+      await sleep(300);
+    }
+  };
+  const search = async (term, most, days) => {
+    const k = term.toLowerCase();
+    if (state.hearthis.searched[k] > daysAgo(days)) return;
+    await pages(`https://api-v2.hearthis.at/search?t=${encodeURIComponent(term)}`, most);
+    state.hearthis.searched[k] = today;
+    await sleep(300);
+  };
   try {
     log('HearThis: searching by event');
     const order = [...eventsDoc.events].sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
-    for (const e of order) {
-      for (const term of (e.search || [e.name]).slice(0, e.core ? 6 : 2)) {
-        for (let page = 1; page <= (e.core ? 10 : 4); page++) {
-          const res = await get(`https://api-v2.hearthis.at/search?t=${encodeURIComponent(term)}&page=${page}&count=20`, { tries: 2 });
-          if (!Array.isArray(res) || !res.length) break;
-          for (const x of res) {
-            const key = (x.permalink_url || '').replace(/^https?:\/\/hearthis\.at\//, '').replace(/\/$/, '');
-            if (!key || !x.id || !x.title || (+x.duration && +x.duration < 600)) continue;
-            if (!parser.mightMatch(x.title, x.user?.username)) continue;
-            if (!raw[key]) added++;
-            raw[key] = { n: x.title, u: x.user?.username || '', l: +x.duration || 0, c: (x.created_at || '').slice(0, 10), p: x.thumb || '', pc: +x.playback_count || 0, id: String(x.id), f: raw[key]?.f || today, ...(raw[key]?.dead ? { dead: raw[key].dead } : {}) };
-          }
-          if (res.length < 20) break;
-          await sleep(400);
-        }
-      }
+    for (const e of order) for (const term of (e.search || [e.name]).slice(0, e.core ? 6 : 2)) await search(term, e.core ? 10 : 4, 6);
+    log('HearThis: reading accounts');
+    for (const user of new Set(Object.keys(raw).map((k) => k.split('/')[0]))) {
+      if (state.hearthis.read[user] >= RULES) continue;
+      await pages(`https://api-v2.hearthis.at/${encodeURIComponent(user)}/?type=tracks`, 50);
+      state.hearthis.read[user] = RULES;
     }
+    log('HearThis: searching by DJ');
+    for (const n of artists.djs) await search(n.includes(' ') ? n : 'DJ ' + n, 3, 30);
   } catch (err) {
     if (!(err instanceof Stop)) throw err;
     summary.notes.push('HearThis stopped early: ' + err.message);
@@ -220,28 +263,79 @@ async function hearthis() {
 
 async function archive() {
   const raw = readRaw('archive');
+  const A = sources.archive;
   let added = 0;
-  try {
-    log('Internet Archive: searching by event');
-    for (const e of eventsDoc.events) {
-      if (e.ambiguous && !e.core) continue;
-      const q = `title:("${e.name.replace(/^The /, '')}") AND mediatype:(audio)`;
-      const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=downloads&rows=${sources.archive.rows}&output=json`;
-      const res = await get(url);
-      for (const d of res?.response?.docs || []) {
-        const title = Array.isArray(d.title) ? d.title[0] : d.title;
-        const creator = Array.isArray(d.creator) ? d.creator[0] : d.creator;
-        if (!title || !parser.mightMatch(title, creator)) continue;
+  state.archive ??= {}; state.archive.opened ??= {};
+  const has = (t) => parser.names(t);
+  has.date = (t) => { const d = parseDate(t); return d.date || (d.year ? String(d.year) : ''); };
+  const one = (v) => (Array.isArray(v) ? v[0] : v) || '';
+  const save = () => { writeRaw('archive', raw); writeJson('data/state.json', state); };
+  const packs = new Set(A.items || []);
+  const list = new Set(A.items || []); // items to open, collections first
+
+  const find = async (q) => {
+    for (let page = 1; page <= 5; page++) {
+      const res = await get(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=downloads&rows=${A.rows}&page=${page}&output=json`);
+      const docs = res?.response?.docs || [];
+      for (const d of docs) {
+        const title = one(d.title), creator = one(d.creator);
+        if (!title || packs.has(d.identifier) || !parser.mightMatch(title, creator)) continue;
         if (!raw[d.identifier]) added++;
-        raw[d.identifier] = { n: title, u: creator || '', pc: d.downloads || 0, f: raw[d.identifier]?.f || today, ...(raw[d.identifier]?.dead ? { dead: raw[d.identifier].dead } : {}) };
+        const old = raw[d.identifier] || {};
+        raw[d.identifier] = { ...old, n: title, u: creator || '', pc: d.downloads || 0, f: old.f || today };
+        list.add(d.identifier);
       }
-      await sleep(500);
+      if (docs.length < A.rows) break;
+      await sleep(400);
     }
+    await sleep(400);
+  };
+
+  // An item can hold one set or hundreds. Each recording inside becomes a set of its own.
+  const seenTitles = new Map();
+  for (const [k, it] of Object.entries(raw)) if (k.includes('/')) seenTitles.set(it.n.toLowerCase(), it.l || 0);
+  const open = async (id) => {
+    if (state.archive.opened[id] >= RULES) return;
+    const meta = await get('https://archive.org/metadata/' + id, { tries: 2, timeout: 180000 });
+    state.archive.opened[id] = RULES;
+    const own = raw[id];
+    if (!meta?.files) return;
+    const all = recordings(id, meta, has);
+    const year = (t) => parseDate(t).year;
+    const wanted = all.filter((r) => parser.mightMatch(r.title, '') || (packs.has(id) && !(A.strict || []).includes(id) && / @ /.test(r.title) && year(r.title) && year(r.title) <= 2012));
+    if (own && all.length === 1) { Object.assign(own, { l: all[0].length, fn: all[0].key.slice(id.length + 1) }); if (all[0].venue) own.v = all[0].venue; return; }
+    if (own && (!all.length || wanted.length)) own.multi = 1; // nothing long enough to be a set, or listed one by one below
+    const label = String(one(meta.metadata?.title) || id).slice(0, 60);
+    for (const r of wanted) {
+      const t = r.title.toLowerCase();
+      if (!raw[r.key]) {
+        // The big collections overlap, so the same recording under a second roof is left out.
+        if (seenTitles.has(t) && Math.abs(seenTitles.get(t) - r.length) < 30) continue;
+        added++;
+      }
+      seenTitles.set(t, r.length);
+      raw[r.key] = { n: r.title, u: label, l: r.length, ...(r.venue ? { v: r.venue } : {}), ka: 1, f: raw[r.key]?.f || today };
+    }
+    log(`  ${id}: ${wanted.length} of ${all.length} recordings`);
+  };
+
+  try {
+    log('Internet Archive: tape collections');
+    for (const id of A.items || []) { await open(id); save(); await sleep(300); }
+    log('Internet Archive: searching');
+    for (const u of A.uploaders || []) await find(`uploader:(${u}) AND mediatype:(audio)`);
+    for (const c of A.collections || []) await find(`collection:(${c}) AND mediatype:(audio)`);
+    for (const e of eventsDoc.events) await find(`title:("${e.name.replace(/^The /, '')}") AND mediatype:(audio)`);
+    const names = [...artists.djs, ...artists.mcs.filter((n) => n.length > 5)].map((n) => n.replace(/[^\w ]+/g, ' ').trim()).filter((n) => n.length > 3);
+    for (let i = 0; i < names.length; i += 12) await find(`mediatype:(audio) AND title:(${names.slice(i, i + 12).map((n) => `"${/ |^dj/i.test(n) || n.length > 7 ? n : 'dj ' + n}"`).join(' OR ')})`);
+    log(`Internet Archive: opening ${list.size} items`);
+    let n = 0;
+    for (const id of list) { if (state.archive.opened[id] >= RULES) continue; await open(id).catch((err) => { if (err instanceof Stop) throw err; }); if (++n % 100 === 0) save(); await sleep(150); }
   } catch (err) {
     if (!(err instanceof Stop)) throw err;
     summary.notes.push('Internet Archive stopped early: ' + err.message);
   }
-  writeRaw('archive', raw);
+  save();
   summary.added.archive = added;
 }
 
@@ -273,8 +367,10 @@ async function ytchannels() {
       const r = parser.parse({ title: it.n, uploader: it.u, tags: [] });
       if (r && r.confidence >= 1) counts[it.ch] = (counts[it.ch] || 0) + 1;
     }
-    const cutoff = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-    const todo = Object.entries(counts).filter(([ch, n]) => n >= (sources.youtube.channelAt || 3) && !(state.youtube.channels[ch] > cutoff)).sort((a, b) => b[1] - a[1]).map(([ch]) => ch);
+    state.youtube.rules ??= {};
+    const fresh = (ch) => state.youtube.channels[ch] > daysAgo(30) && (state.youtube.rules[ch] || 1) >= RULES;
+    // Channels never read come first, then the ones due another look.
+    const todo = Object.entries(counts).filter(([ch, n]) => n >= (sources.youtube.channelAt || 3) && !fresh(ch)).sort((a, b) => (state.youtube.channels[a[0]] ? 1 : 0) - (state.youtube.channels[b[0]] ? 1 : 0) || b[1] - a[1]).map(([ch]) => ch);
     log(`YouTube channels: ${todo.length} to read, up to ${cap} units`);
     let read = 0;
     for (const ch of todo) {
@@ -298,7 +394,7 @@ async function ytchannels() {
         if (!token) { finished = true; break; }
         await sleep(120);
       }
-      if (finished || pages >= 60) state.youtube.channels[ch] = today;
+      if (finished || pages >= 60) { state.youtube.channels[ch] = today; state.youtube.rules[ch] = RULES; }
       read++;
       if (read % 10 === 0) { writeRaw('youtube', raw); writeJson('data/state.json', state); }
     }
@@ -309,6 +405,54 @@ async function ytchannels() {
   }
   writeRaw('youtube', raw);
   summary.added.ytchannels = added;
+}
+
+// Playlists that ravers have already put together. Finding them costs 100 units a search, but reading
+// one costs a single unit for 50 videos, and they lead to channels we have not met.
+async function ytplaylists() {
+  const key = process.env.YT_API_KEY;
+  if (!key) return;
+  const raw = readRaw('youtube');
+  const api = 'https://www.googleapis.com/youtube/v3/';
+  let added = 0, units = 0;
+  const cap = sources.youtube.playlistUnitsPerRun || 2000;
+  state.youtube.playlists ??= {}; state.youtube.plTerms ??= {};
+  const terms = ['old skool rave sets', 'rave tape pack', 'happy hardcore live sets 90s', 'jungle tape packs', 'bouncy techno sets', 'makina mc sets', 'hardcore rave tapes 1992', 'oldskool hardcore rave tapes', 'drum and bass tape packs', 'uk hardcore live sets', 'hard house live sets', 'trance classics live sets', 'hacienda live sets', 'old skool scottish rave', ...eventsDoc.events.map((e) => (e.search && e.search[0]) || e.name)];
+  try {
+    for (const term of terms) {
+      if (units >= cap) break;
+      if (state.youtube.plTerms[term]) continue;
+      const s = await get(`${api}search?part=snippet&type=playlist&maxResults=50&q=${encodeURIComponent(term)}&key=${key}`, { tries: 1 }); units += 100;
+      state.youtube.plTerms[term] = today;
+      for (const x of s?.items || []) {
+        const id = x.id?.playlistId;
+        if (!id || state.youtube.playlists[id] || units >= cap) continue;
+        if (!parser.mightMatch(x.snippet.title, x.snippet.channelTitle) && !/rave|old ?sk|hardcore|jungle|makina|tape|bounc|dnb|drum|techno|trance|hard house/i.test(x.snippet.title)) continue;
+        state.youtube.playlists[id] = today;
+        let token = '';
+        for (let page = 0; page < 6; page++) {
+          const p = await get(`${api}playlistItems?part=snippet&maxResults=50&playlistId=${id}${token ? '&pageToken=' + token : ''}&key=${key}`, { tries: 1 }); units++;
+          const ids = (p?.items || []).filter((v) => v.snippet?.resourceId?.videoId && !raw[v.snippet.resourceId.videoId] && parser.mightMatch(v.snippet.title, v.snippet.videoOwnerChannelTitle)).map((v) => v.snippet.resourceId.videoId);
+          if (ids.length) {
+            const v = await get(`${api}videos?part=snippet,contentDetails,statistics,status&id=${ids.join(',')}&key=${key}`, { tries: 1 }); units++;
+            for (const y of v?.items || []) {
+              const l = isoSeconds(y.contentDetails?.duration);
+              if (y.status?.embeddable === false || (l && l < 900) || raw[y.id]) continue;
+              added++; raw[y.id] = ytItem(y);
+            }
+          }
+          token = p?.nextPageToken || '';
+          if (!token) break;
+          await sleep(120);
+        }
+      }
+    }
+    log(`YouTube playlists: ${units} units, ${added} new`);
+  } catch (err) {
+    summary.notes.push('YouTube playlists stopped early: ' + err.message.replace(key, 'KEY'));
+  }
+  writeRaw('youtube', raw);
+  summary.added.ytplaylists = added;
 }
 
 async function youtube() {
@@ -375,7 +519,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { mixcloud, hearthis, archive, youtube, ytchannels, manual };
+const jobs = { mixcloud, hearthis, archive, youtube, ytplaylists, ytchannels, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
