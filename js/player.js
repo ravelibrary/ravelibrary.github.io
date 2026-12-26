@@ -30,6 +30,7 @@ function embed(set) {
   if (set.platform === 'mixcloud') return { src: `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=1&feed=${encodeURIComponent(k)}`, height: 60 };
   if (set.platform === 'youtube') return { src: `https://www.youtube-nocookie.com/embed/${k}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`, video: true };
   if (set.platform === 'soundcloud') return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/' + k)}&auto_play=true&show_comments=false&show_teaser=false&visual=false&color=%23ffd84a`, height: 120 };
+  if (set.platform === 'odysee') return { src: `https://odysee.com/$/embed/${encodeURI(k)}?autoplay=1`, video: true };
   if (set.platform === 'hearthis') return { src: `https://app.hearthis.at/embed/${encodeURIComponent(set.embed)}/transparent_black/?hcolor=&color=&style=2&block_size=2&block_space=1&background=1&waveform=0&cover=0&autoplay=1&css=`, height: 150 };
   // The Internet Archive lets a recording be streamed straight from its own address, so the phone's own player is used.
   // That keeps going with the screen locked and shows the set on the lock screen.
