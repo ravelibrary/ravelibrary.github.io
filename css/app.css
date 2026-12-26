@@ -330,6 +330,9 @@ textarea { resize: vertical; }
 .check .quiet { margin-top: 10px; }
 .check.is-ok { border-left-color: var(--cyan); }
 .check.is-ok > .ic { color: var(--cyan); }
+#test > .steps, #test > .link, #test > .tip, #test > p + p { margin-top: 12px; }
+#test > .hero-actions + p { margin-top: 16px; }
+.btn[disabled] { opacity: 0.55; cursor: default; }
 .marks { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 14px 0; max-width: 66ch; }
 .marks dt { font: 600 17px/1.4 var(--tight); white-space: nowrap; }
 .marks dd { color: var(--mute); }
