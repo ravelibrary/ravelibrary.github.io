@@ -108,13 +108,15 @@ export function recordings(id, meta, has) {
   const title = [].concat(meta.metadata?.title || id)[0];
   const files = (meta.files || []).filter((f) => AUDIO.test(f.name));
   const byStem = new Map();
-  for (const f of files) { const k = stem(f.name); if (!byStem.has(k)) byStem.set(k, []); byStem.get(k).push(f); }
+  // "tape_64kb.mp3" is a smaller copy the Archive makes of "tape.mp3", not another recording.
+  const plainStem = (n) => stem(n).replace(/_(?:\d{2,3}kb|vbr|sample)$/i, '');
+  for (const f of files) { const k = plainStem(f.source === 'derivative' && typeof f.original === 'string' && AUDIO.test(f.original) ? f.original : f.name); if (!byStem.has(k)) byStem.set(k, []); byStem.get(k).push(f); }
   const best = new Map();
   for (const group of byStem.values()) {
     const original = group.find((f) => f.source === 'original') || group[0];
     const length = Math.max(...group.map((f) => secs(f.length)));
     if (length ? length < 600 : +original.size < 12e6) continue;
-    const play = group.find((f) => PLAYS.test(f.name)) || original;
+    const play = (PLAYS.test(original.name) && original) || group.filter((f) => PLAYS.test(f.name)).sort((a, b) => b.size - a.size)[0] || original;
     const r = readName(original.name, title, has);
     if (RADIO.test(r.title) || RADIO.test(original.name) || r.title.length < 6) continue;
     const rate = length ? Math.min(320, (+original.size * 8) / length / 1000) : 64;
