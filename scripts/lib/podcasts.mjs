@@ -46,10 +46,17 @@ const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u
 // "The Official DJ Slipmatt Podcast" is Slipmatt's.
 const bare = (s) => plain(s).replace(/\b(?:djs?|mcs?|official|podcasts?|presents?|the|shows?|radio|mix(?:es|tapes?)?|sessions?|live|sets?|music|feed|by)\b|['’]s\b/g, ' ').replace(/[^a-z0-9]+/g, '');
 
-// How likely a podcast is to hold what we are after: 0 not at all, 4 very. isNight() says whether some words name one of our events.
-export function rater(names, isNight) {
+// Everybody on SoundCloud has a feed of their own, and it lists the recordings they have ticked to be played in other apps. Few of
+// them call it a podcast or say what is in it, so theirs also count when we already hold a set they have shared, or when the newest
+// recording is named like a set or is as long as one.
+export const spelt = (name) => plain(name).replace(/[^a-z0-9]+/g, '');
+const fileName = (url) => { try { return decodeURIComponent(new URL(url).pathname.split('/').pop()).replace(/\.\w{2,4}$/, '').replace(/^\d{5,}-/, '').replace(/[-_+.]+/g, ' ').trim(); } catch { return ''; } };
+
+// How likely a podcast is to hold what we are after: 0 not at all, 4 very. isNight() says whether some words name one of our
+// events, isSet() whether a title reads like a set, and owners holds the accounts we have sets from.
+export function rater(names, isNight, { isSet = () => false, owners = new Set() } = {}) {
   const known = new Set(names.map(bare).filter((n) => n.length >= 5));
-  return (row) => {
+  const byName = (row) => {
     const name = `${row.title || ''} | ${row.itunesAuthor || ''}`, about = `${name} | ${row.itunesOwnerName || ''} | ${String(row.description || '').slice(0, 1500)}`;
     const kinds = String(row.kinds || '').trim(), music = /music/i.test(kinds);
     if (RAVE.test(name) && (music || MIXES.test(about))) return 4;
@@ -58,10 +65,19 @@ export function rater(names, isNight) {
     if (music && (CLUB.test(about) || isNight(name))) return 2;
     return (music || (!kinds && who)) && MIXES.test(about) ? 1 : 0; // "My mixes", or not filed under anything
   };
+  const byOwner = (row) => {
+    const at = /\b(?:soundcloud\.com|hearthis\.at|mixcloud\.com|podomatic\.com\/podcasts)\/([^/?#\s]+)/i.exec(row.link || '')?.[1] || '';
+    if (spelt(at).length >= 4 && owners.has(spelt(at))) return 3;
+    const kinds = String(row.kinds || '').trim();
+    if (kinds && !/music/i.test(kinds)) return 0;
+    if (row.newestEnclosureUrl && isSet(fileName(row.newestEnclosureUrl))) return 2;
+    return siteOf(row.url) === 'soundcloud.com' && row.newestEnclosureDuration >= 2700 ? 1 : 0;
+  };
+  return Object.assign((row) => byName(row) || byOwner(row), { byName });
 }
 
 // The list itself: about 2 GB to fetch and 5 GB unpacked, read once from end to end and thrown away.
-export async function likelyFeeds({ rate, since = 0, ua, log }) {
+export async function likelyFeeds({ rate, since = 0, skip = () => false, ua, log }) {
   const file = path.join(os.tmpdir(), 'podcasts.db');
   log('Podcasts: fetching the open list of every podcast');
   const got = spawnSync('bash', ['-o', 'pipefail', '-c', 'curl -sSfL --retry 4 --retry-delay 20 -A "$UA" "$INDEX" | tar -xzO > "$FILE"'], { env: { ...process.env, UA: ua, INDEX, FILE: file }, stdio: ['ignore', 'inherit', 'inherit'], timeout: 45 * 60000 });
@@ -70,16 +86,16 @@ export async function likelyFeeds({ rate, since = 0, ua, log }) {
   const db = new DatabaseSync(file, { readOnly: true });
   const cols = db.prepare('PRAGMA table_info(podcasts)').all().map((c) => c.name);
   const kinds = cols.filter((c) => /^category\d+$/i.test(c));
-  const want = ['id', 'url', 'title', 'itunesAuthor', 'itunesOwnerName', 'description', 'newestItemPubdate', 'episodeCount'].filter((c) => cols.includes(c));
+  const want = ['id', 'url', 'title', 'link', 'itunesAuthor', 'itunesOwnerName', 'description', 'newestItemPubdate', 'newestEnclosureUrl', 'newestEnclosureDuration', 'episodeCount'].filter((c) => cols.includes(c));
   const all = `SELECT ${want.join(', ')}${kinds.length ? `, ${kinds.map((k) => `coalesce(${k}, '')`).join(" || ' ' || ")} AS kinds` : ''} FROM podcasts${cols.includes('dead') ? ' WHERE dead = 0' : ''}`;
   const out = []; let seen = 0;
   for (const r of db.prepare(all).iterate()) {
     seen++;
     if (!/^https?:/i.test(r.url || '') || r.episodeCount === 0 || (since && r.newestItemPubdate && r.newestItemPubdate < since)) continue;
-    const n = rate(r); if (n) out.push([n, r.id, r.url, String(r.title || '').replace(/\s+/g, ' ').trim().slice(0, 80)]);
+    const n = rate(r); if (n && !skip(r)) out.push([n, r.id, r.url, String(r.title || '').replace(/\s+/g, ' ').trim().slice(0, 80)]);
   }
   db.close(); fs.rmSync(file, { force: true });
-  log(`Podcasts: ${seen} on the list${cols.includes('description') ? '' : ' (without descriptions)'}, ${out.length} worth reading: ${[4, 3, 2, 1].map((k) => out.filter((x) => x[0] === k).length).join(' + ')}`);
+  log(`Podcasts: ${seen} on the list${cols.includes('description') ? '' : ' (without descriptions)'}, ${out.length} worth reading: ${[4, 3, 2, 1].map((k) => out.filter((x) => x[0] === k).length).join(' + ')}, of them ${out.filter((x) => siteOf(x[2]) === 'soundcloud.com').length} on SoundCloud`);
   return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, id, url, title]) => [id, url, title]);
 }
 
