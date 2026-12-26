@@ -307,5 +307,14 @@
   "accounts": [
    "mysticalc"
   ]
+ },
+ "odysee": {
+  "channels": [
+   "@Rave_Archive:e",
+   "@Ravehearts",
+   "@TheRaveMusicArchive",
+   "@RenegadeRadioArchives:f",
+   "@Bonkers_B:8"
+  ]
  }
 }
