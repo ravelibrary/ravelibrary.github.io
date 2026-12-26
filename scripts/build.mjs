@@ -5,11 +5,11 @@ import crypto from 'node:crypto';
 import { readJson, writeJson, readRaw, log } from './lib/io.mjs';
 import { makeParser } from './lib/parse.mjs';
 import { linkInfo } from './lib/links.mjs';
+import { layOut } from './lib/mixesdb.mjs';
 
 const eventsDoc = readJson('data/events.json');
 const artists = readJson('data/artists.json');
 const sources = readJson('data/sources.json');
-const state = readJson('data/state.json', {});
 const overrides = readJson('data/overrides.json', {});
 const manualList = readJson('data/manual.json', []);
 // Only the hand-picked archive accounts count as trusted; uploaders the finder discovers itself do not.
@@ -46,7 +46,7 @@ const NEVER = /\b(?:full album|un-?mixed|official (?:music )?(?:video|audio)|aft
 function addFrom(platform, key, it, extra = {}) {
   stats.raw++;
   if (it.dead) { stats.dead++; return; }
-  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keepAll: (platform === 'archive' && Boolean(it.ka)) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
+  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], collector: Boolean(it.k), keepAll: (platform === 'archive' && Boolean(it.ka)) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
   if (!r && !extra.events) { stats.noMatch++; return; }
   if (!extra.confidence && r && !r.trusted) {
     const named = [...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()));
@@ -71,6 +71,22 @@ for (const [key, it] of Object.entries(readRaw('hearthis'))) addFrom('hearthis',
 // One we have not opened yet waits too: without a recording to play directly it would only open a web page.
 for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi && (it.fn || key.includes('/'))) addFrom('archive', key, it, it.v ? { venue: it.v } : {});
 for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it);
+
+// Recordings found through MixesDB. Most are on SoundCloud and YouTube, which we can't search in full ourselves.
+// Where we had the set all along, it gains a link to its MixesDB page, which often has the tracklist.
+const pagesFor = [];
+{
+  const have = new Map(sets.map((s) => [s.platform + ':' + s.key, s]));
+  for (const [id, it] of Object.entries(readRaw('mixesdb'))) {
+    const cut = id.indexOf(':'), platform = id.slice(0, cut), key = id.slice(cut + 1);
+    const nice = layOut(it.n);
+    if (platform === 'page') { pagesFor.push([key, nice.title]); continue; }
+    if (have.has(id)) { have.get(id).page = it.pg; continue; }
+    if (platform === 'archive') continue; // the Internet Archive is read directly
+    const user = platform === 'mixcloud' ? key.split('/')[1] : platform === 'soundcloud' ? key.split('/')[0] : '';
+    addFrom(platform, key, { n: nice.title, u: user, f: it.f, dead: it.dead }, { page: it.pg, ...(nice.venue ? { venue: nice.venue } : {}), ...(nice.city ? { city: nice.city } : {}) });
+  }
+}
 
 // Links added by hand: what Will typed wins over what the title says.
 const manualRaw = readRaw('manual');
@@ -182,10 +198,20 @@ for (const group of groups.values()) {
   const same = rest.filter((r) => !best.duration || !r.duration || Math.abs(r.duration - best.duration) < Math.max(240, best.duration * 0.08));
   if (!same.length) continue;
   best.alt = same.map((r) => [r.platform[0], r.key]);
-  for (const r of same) { drop.add(r); if (!best.mcs.length && r.mcs.length) best.mcs = r.mcs; }
+  for (const r of same) { drop.add(r); if (!best.mcs.length && r.mcs.length) best.mcs = r.mcs; if (!best.page && r.page) best.page = r.page; }
   stats.merged += same.length;
 }
 const finalSets = sets.filter((s) => !drop.has(s));
+
+if (pagesFor.length) {
+  const byNight = new Map();
+  for (const s of finalSets) if (s.date?.length === 10) for (const d of s.djs) { const k = s.date + '|' + d.toLowerCase(); if (!byNight.has(k)) byNight.set(k, []); byNight.get(k).push(s); }
+  for (const [page, title] of pagesFor) {
+    const r = parser.parse({ title, uploader: '', tags: [] });
+    if (r?.date?.length !== 10) continue;
+    for (const d of r.djs) for (const s of byNight.get(r.date + '|' + d.toLowerCase()) || []) if (!s.page && s.events.some((e) => r.events.includes(e))) s.page = page;
+  }
+}
 
 // Compact file: names are stored once in tables and sets point at them by number.
 const table = () => { const list = []; const ix = new Map(); return { list, id: (v) => { if (!ix.has(v)) { ix.set(v, list.length); list.push(v); } return ix.get(v); } }; };
@@ -209,6 +235,7 @@ const packed = finalSets.map((s) => {
   if (s.plays) o.h = s.plays;
   if (s.alt) o.o = s.alt;
   if (s.embed) o.z = s.embed;
+  if (s.page) o.m = s.page;
   o.q = s.confidence;
   return o;
 });
