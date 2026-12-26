@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Turns the raw listings in data/raw/ into data/sets.json, the file the app reads.
+// Turns the raw listings in data/raw/ into the files the app reads (see scripts/lib/pack.mjs).
 
 import crypto from 'node:crypto';
 import { readJson, writeJson, readRaw, log } from './lib/io.mjs';
 import { makeParser } from './lib/parse.mjs';
 import { linkInfo } from './lib/links.mjs';
 import { layOut } from './lib/mixesdb.mjs';
+import { pack } from './lib/pack.mjs';
+import fs from 'node:fs';
 
 const eventsDoc = readJson('data/events.json');
 const artists = readJson('data/artists.json');
@@ -254,42 +256,21 @@ if (pagesFor.length) {
   }
 }
 
-// Compact file: names are stored once in tables and sets point at them by number.
-const table = () => { const list = []; const ix = new Map(); return { list, id: (v) => { if (!ix.has(v)) { ix.set(v, list.length); list.push(v); } return ix.get(v); } }; };
-const people = table(), genres = table(), uploaders = table();
+// Sets from the same night sit together, which packs best and means their covers can be fetched in one go.
 finalSets.sort((a, b) => (a.events[0] || '').localeCompare(b.events[0] || '') || String(a.date || a.year || '').localeCompare(String(b.date || b.year || '')) || a.title.localeCompare(b.title));
-const packed = finalSets.map((s) => {
-  const o = { i: s.id, p: s.platform[0], k: s.key, t: s.title, e: s.events };
-  if (s.edition) o.n = s.edition;
-  if (s.date) o.d = s.date; else if (s.year) o.y = s.year;
-  if (s.djs.length) o.j = s.djs.map(people.id);
-  if (s.mcs.length) o.c = s.mcs.map(people.id);
-  if (s.genres.length) o.g = s.genres.map(genres.id);
-  if (s.venue) o.v = s.venue;
-  if (s.city) o.w = s.city;
-  if (s.arena) o.r = s.arena;
-  if (s.part) o.s = s.part;
-  if (s.duration) o.l = s.duration;
-  if (s.uploader) o.u = uploaders.id(s.uploader);
-  if (s.picture) o.x = s.picture;
-  if (s.added) o.a = s.added;
-  if (s.plays) o.h = s.plays;
-  if (s.alt) o.o = s.alt;
-  if (s.embed) o.z = s.embed;
-  if (s.page) o.m = s.page;
-  o.q = s.confidence;
-  return o;
-});
-
-const out = { v: 1, generated: new Date().toISOString(), autoEvents: autoEvents.map(({ id, name, colors }) => ({ id, name, colors })), people: people.list, genres: genres.list, uploaders: uploaders.list, sets: packed };
-const body = JSON.stringify(out).replace(/\},\{"i":/g, '},\n{"i":');
-import('node:fs').then((fs) => fs.writeFileSync(new URL('../data/sets.json', import.meta.url), body + '\n'));
+const generated = new Date().toISOString();
+const events = [...eventsDoc.events, ...autoEvents.map(({ id, name, colors }) => ({ id, name, colors, group: 'archive', auto: true }))];
+const phone = pack(finalSets, { generated, events, groups: autoEvents.length ? [...eventsDoc.groups, { id: 'archive', name: 'More from the archives' }] : eventsDoc.groups });
+const out = (f) => new URL('../data/' + f, import.meta.url);
+fs.rmSync(out('x'), { recursive: true, force: true });
+fs.mkdirSync(out('x'), { recursive: true });
+fs.writeFileSync(out('home.json'), phone.home);
+fs.writeFileSync(out('lib.json'), phone.lib);
+phone.shelves.forEach((text, i) => fs.writeFileSync(out(`x/${i}.json`), text));
 
 const byEvent = {}; const byConf = [0, 0, 0];
 for (const s of finalSets) { byConf[s.confidence]++; for (const e of s.events) byEvent[e] = (byEvent[e] || 0) + 1; }
-// The version only changes when the list does, so phones don't fetch the same list twice.
-const v = crypto.createHash('sha1').update(JSON.stringify([packed, out.autoEvents, people.list])).digest('hex').slice(0, 12);
-writeJson('data/version.json', { v, sets: finalSets.length });
-writeJson('data/summary.json', { autoEvents: autoEvents.length - 1, generated: out.generated, sets: finalSets.length, confirmed: byConf[2], likely: byConf[1], unsure: byConf[0], byEvent, ...stats });
+writeJson('data/version.json', { v: phone.v, sets: finalSets.length });
+writeJson('data/summary.json', { autoEvents: autoEvents.length - 1, generated, sets: finalSets.length, confirmed: byConf[2], likely: byConf[1], unsure: byConf[0], byEvent, ...stats });
 log(`Built ${finalSets.length} sets (${byConf[2]} confirmed, ${byConf[1]} likely, ${byConf[0]} unsure). Merged ${stats.merged} duplicates, skipped ${stats.dead} dead links.`);
 log(Object.entries(byEvent).sort((a, b) => b[1] - a[1]).map(([e, n]) => `  ${e}: ${n}`).join('\n'));
