@@ -305,7 +305,16 @@
  },
  {
   "url": "https://soundcloud.com/ben071183/dj-expression-mc-domermc-marcus-uprising-13th-birthday",
-  "event": "uprising"
+  "event": "uprising",
+  "title": "DJ Expression w/ MC Domer & Marcus @ Uprising 13th Birthday",
+  "djs": [
+   "Expression"
+  ],
+  "mcs": [
+   "Domer",
+   "Marcus"
+  ],
+  "edition": "13th Birthday"
  },
  {
   "url": "https://soundcloud.com/josh-408793116/uprising-dj-kenny-sharp-mc",
@@ -389,7 +398,15 @@
  },
  {
   "url": "https://soundcloud.com/thenewmonkey_official/dj-chud-mc-banks-b2b-mc-horney-tnm-live-sream1",
-  "event": "new-monkey"
+  "event": "new-monkey",
+  "title": "DJ Chud w/ MC Banks b2b Horney @ The New Monkey (live stream)",
+  "djs": [
+   "Chud"
+  ],
+  "mcs": [
+   "Banks",
+   "Horney"
+  ]
  },
  {
   "url": "https://soundcloud.com/thenewmonkey_official/dj-red-mc-stompin",
@@ -429,11 +446,25 @@
  },
  {
   "url": "https://soundcloud.com/thenewmonkey_official/dj-anth-hopper-mc-tazo-trance",
-  "event": "new-monkey"
+  "event": "new-monkey",
+  "title": "DJ Anth Hopper w/ MC Tazo @ The New Monkey (trance set)",
+  "djs": [
+   "Anth Hopper"
+  ],
+  "mcs": [
+   "Tazo"
+  ]
  },
  {
   "url": "https://soundcloud.com/h-o-double-g-y/dj-anth-hopper-mc-tazo-b2b-mc",
-  "event": "new-monkey"
+  "event": "new-monkey",
+  "title": "DJ Anth Hopper w/ MC Tazo b2b @ The New Monkey",
+  "djs": [
+   "Anth Hopper"
+  ],
+  "mcs": [
+   "Tazo"
+  ]
  },
  {
   "url": "https://soundcloud.com/alan-alpedo-grey/new-monkey-25",
@@ -463,11 +494,26 @@
  },
  {
   "url": "https://soundcloud.com/liam-wardrop/dj-nitro-mc-impulse-mc-ace-the",
-  "event": "new-monkey"
+  "event": "new-monkey",
+  "title": "DJ Nitro w/ MC Impulse & Ace @ The New Monkey",
+  "djs": [
+   "Nitro"
+  ],
+  "mcs": [
+   "Impulse",
+   "Ace"
+  ]
  },
  {
   "url": "https://soundcloud.com/thenewmonkey_official/dj-olly-b-mc-submission",
-  "event": "new-monkey"
+  "event": "new-monkey",
+  "title": "DJ Olly B w/ MC Submission @ The New Monkey",
+  "djs": [
+   "Olly B"
+  ],
+  "mcs": [
+   "Submission"
+  ]
  },
  {
   "url": "https://soundcloud.com/ossimpulse/the-new-monkey-25th-feb-2006-dj-stonehouse-v-dj-impulse-mc-scotty-jay",
@@ -483,7 +529,15 @@
  },
  {
   "url": "https://soundcloud.com/thenewmonkey_official/dj-telf-mc-crazy-t-rockeye",
-  "event": "new-monkey"
+  "event": "new-monkey",
+  "title": "DJ Telf w/ MC Crazy T & Rockeye @ The New Monkey",
+  "djs": [
+   "Telf"
+  ],
+  "mcs": [
+   "Crazy T",
+   "Rockeye"
+  ]
  },
  {
   "url": "https://soundcloud.com/thenewmonkey_official/dj-impulse-mcs-tempo-trance",
@@ -491,7 +545,15 @@
  },
  {
   "url": "https://soundcloud.com/thenewmonkey_official/tnm-vol-002-dj-irish-mc-vibe",
-  "event": "new-monkey"
+  "event": "new-monkey",
+  "title": "DJ Irish w/ MC Vibe @ The New Monkey Volume 2",
+  "djs": [
+   "Irish"
+  ],
+  "mcs": [
+   "Vibe"
+  ],
+  "edition": "2"
  },
  {
   "url": "https://soundcloud.com/redgorgon/the-new-monkey-4th-feb-2006-dj-red-mc-stompin-ronez-viper",
@@ -499,7 +561,15 @@
  },
  {
   "url": "https://soundcloud.com/user3734882-1/dj-jacko-mc-stompin-mc-lyric",
-  "event": "new-monkey"
+  "event": "new-monkey",
+  "title": "DJ Jacko w/ MC Stompin & Lyric @ The New Monkey",
+  "djs": [
+   "Jacko"
+  ],
+  "mcs": [
+   "Stompin",
+   "Lyric"
+  ]
  },
  {
   "url": "https://soundcloud.com/thenewmonkey_official/3-9-05-dj-ricki-king-mc-stompin",
@@ -1060,5 +1130,214 @@
   "date": "1989",
   "city": "Bournemouth",
   "mins": 41
+ },
+ {
+  "url": "https://soundcloud.com/djnemesisuk/the-new-monkey-boxing-day",
+  "title": "DJ Nemesis w/ MC Ace & Storm @ The New Monkey Boxing Day Special 26-12-2002 Part 1",
+  "djs": [
+   "Nemesis"
+  ],
+  "mcs": [
+   "Ace",
+   "Storm"
+  ],
+  "date": "2002-12-26",
+  "edition": "Boxing Day Special",
+  "part": "Part 1",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/djnemesisuk/the-new-monkey-saturday-17th",
+  "title": "DJ Nemesis b2b Chrissy G w/ MC Scotty Jay & Ronez @ The New Monkey 17-4-2004",
+  "djs": [
+   "Nemesis",
+   "Chrissy G"
+  ],
+  "mcs": [
+   "Scotty Jay",
+   "Ronez"
+  ],
+  "date": "2004-04-17",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/djnemesisuk/the-new-monkey-saturday-16th",
+  "title": "DJ Nemesis b2b Matrix w/ MC TNT & Ace @ The New Monkey 16-11-2002 Part 2",
+  "djs": [
+   "Nemesis",
+   "Matrix"
+  ],
+  "mcs": [
+   "TNT",
+   "Ace"
+  ],
+  "date": "2002-11-16",
+  "part": "Part 2",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/djnemesisuk/the-new-monkey-saturday-20th",
+  "title": "DJ Nemesis w/ MC TNT @ The New Monkey 20-4-2002",
+  "djs": [
+   "Nemesis"
+  ],
+  "mcs": [
+   "TNT"
+  ],
+  "date": "2002-04-20",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/djnemesisuk/the-new-monkey-saturday-25th",
+  "title": "DJ Nemesis w/ MC TNT & Ace @ The New Monkey Summer Fiesta 25-8-2002",
+  "djs": [
+   "Nemesis"
+  ],
+  "mcs": [
+   "TNT",
+   "Ace"
+  ],
+  "date": "2002-08-25",
+  "edition": "Summer Fiesta",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/djnemesisuk/the-new-monkey-saturday-30th",
+  "title": "DJ Nemesis w/ MC Hype & Stompin @ The New Monkey 30-10-2004",
+  "djs": [
+   "Nemesis"
+  ],
+  "mcs": [
+   "Hype",
+   "Stompin"
+  ],
+  "date": "2004-10-30",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/djnemesisuk/the-new-monkey-saturday-19th",
+  "title": "DJ Nemesis w/ MC TNT & Turbo-D @ The New Monkey June 2002",
+  "djs": [
+   "Nemesis"
+  ],
+  "mcs": [
+   "TNT",
+   "Turbo-D"
+  ],
+  "date": "2002-06",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/djnemesisuk/the-new-monkey-djs-nemesis",
+  "title": "DJ Nemesis w/ MC Scotty Jay & TNT @ The New Monkey",
+  "djs": [
+   "Nemesis"
+  ],
+  "mcs": [
+   "Scotty Jay",
+   "TNT"
+  ],
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/kyle-vannet/the-new-monkey-dj-nemesis-mc-ace-mc-direct-2002",
+  "title": "DJ Nemesis & Direct w/ MC Ace @ The New Monkey 2002",
+  "djs": [
+   "Nemesis",
+   "Direct"
+  ],
+  "mcs": [
+   "Ace"
+  ],
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/thenewmonkey_official/tnm-volume-31",
+  "title": "DJ Binksy & Chrissy G w/ MC Stompin, Tazo, TNT & Turbo-D @ The New Monkey Volume 31",
+  "djs": [
+   "Binksy",
+   "Chrissy G"
+  ],
+  "mcs": [
+   "Stompin",
+   "Tazo",
+   "TNT",
+   "Turbo-D"
+  ],
+  "edition": "31",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/thenewmonkey_official/tnm-the-final-set",
+  "title": "The New Monkey, The Final Set",
+  "edition": "The Final Set",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/thenewmonkey_official/masters-at-work",
+  "title": "DJ Nitro w/ MC Scotty Jay & Impulse @ The New Monkey Masters At Work, Easter 27-3-2005 Part 3",
+  "djs": [
+   "Nitro"
+  ],
+  "mcs": [
+   "Scotty Jay",
+   "Impulse"
+  ],
+  "date": "2005-03-27",
+  "edition": "Masters At Work",
+  "part": "Part 3",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/thenewmonkey_official/new-monkey-mcs-tazo-ace",
+  "title": "MC Tazo & Ace @ The New Monkey Double Vision Hells Party 2004",
+  "mcs": [
+   "Tazo",
+   "Ace"
+  ],
+  "edition": "Double Vision Hells Party",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/thenewmonkey_official/dj-chrissy-g-mcs-impulse",
+  "title": "DJ Chrissy G w/ MC Impulse & Stretch @ The New Monkey Easter Special (vinyl only)",
+  "djs": [
+   "Chrissy G"
+  ],
+  "mcs": [
+   "Impulse",
+   "Stretch"
+  ],
+  "edition": "Easter Special",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/thenewmonkey_official/djs-anth-hopper-lewe-damage",
+  "title": "DJ Anth Hopper & Lewe Damage w/ MC Tazo & Stompin @ The New Monkey 27th Birthday 30-8-2026",
+  "djs": [
+   "Anth Hopper",
+   "Lewe Damage"
+  ],
+  "mcs": [
+   "Tazo",
+   "Stompin"
+  ],
+  "date": "2026-08-30",
+  "edition": "27th Birthday",
+  "event": "new-monkey"
+ },
+ {
+  "url": "https://soundcloud.com/djkirbyofficial/kirby-domer-e-ll-faction",
+  "title": "DJ Kirby w/ MC Domer & E-LL @ Faction Fright Night 1-11-2024",
+  "djs": [
+   "Kirby"
+  ],
+  "mcs": [
+   "Domer",
+   "Ell"
+  ],
+  "date": "2024-11-01",
+  "edition": "Fright Night",
+  "event": "faction"
  }
 ]
