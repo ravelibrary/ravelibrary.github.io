@@ -29,7 +29,7 @@ function embed(set) {
   const k = set.key;
   if (set.platform === 'mixcloud') return { src: `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=1&feed=${encodeURIComponent(k)}`, height: 60 };
   if (set.platform === 'youtube') return { src: `https://www.youtube-nocookie.com/embed/${k}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`, video: true };
-  if (set.platform === 'soundcloud') return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/' + k)}&auto_play=true&show_comments=false&show_teaser=false&visual=false&color=%23ffd84a`, height: 120 };
+  if (set.platform === 'soundcloud') return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/' + k)}&auto_play=true&show_comments=false&show_teaser=false&visual=false&color=%23ffd84a`, height: set.crate ? 0 : 120 };
   if (set.platform === 'odysee') return { src: `https://odysee.com/$/embed/${encodeURI(k)}?autoplay=1`, video: true };
   if (set.platform === 'hearthis') return { src: `https://app.hearthis.at/embed/${encodeURIComponent(set.embed)}/transparent_black/?hcolor=&color=&style=2&block_size=2&block_space=1&background=1&waveform=0&cover=0&autoplay=1&css=`, height: 150 };
   // The Internet Archive and podcasts let a recording be streamed straight from its own address, so the phone's own player is used.
@@ -115,9 +115,13 @@ function wire(set, frame) {
       if (!stillThis() || !window.SC) return;
       const w = window.SC.Widget(frame);
       gauge = () => new Promise((done) => w.getPosition((ms) => done(ms / 1000)));
-      w.bind(window.SC.Widget.Events.PLAY, () => stillThis() && sound(true));
+      w.bind(window.SC.Widget.Events.PLAY, () => {
+        if (!stillThis()) return;
+        sound(true);
+        if (set.crate) w.getCurrentSound((x) => { const name = dock.querySelector('.dock-title strong'); if (stillThis() && x?.title && name) name.textContent = x.title; }); // say which set out of the crate it is
+      });
       w.bind(window.SC.Widget.Events.PAUSE, () => stillThis() && sound(false));
-      w.bind(window.SC.Widget.Events.FINISH, () => stillThis() && player.next(true));
+      w.bind(window.SC.Widget.Events.FINISH, () => stillThis() && !set.crate && player.next(true)); // a crate goes on to its own next one
     }).catch(() => {});
   } else if (set.platform === 'youtube') {
     frame.addEventListener('load', () => {
@@ -151,22 +155,23 @@ function render(soundOnly = false) {
   const event = lib.eventById.get(set.events[0]);
   const tip = player.tipFor?.(set, soundOnly) || '';
   dock.hidden = false;
-  dock.className = 'dock' + (e.video ? ' dock-video' : '');
+  dock.className = 'dock' + (e.video ? ' dock-video' : '') + (set.crate ? ' dock-crate' : '');
   dock.style.setProperty('--c1', event?.colors?.[0] || '#FF4D97');
   dock.style.setProperty('--c2', event?.colors?.[1] || '#FFD84A');
   dock.innerHTML = `
     <div class="dock-bar">
       <span class="reels" aria-hidden="true">${icon('reel')}${icon('reel')}</span>
-      <button class="dock-title" data-action="details" data-id="${set.id}" aria-label="Set details">
+      ${set.crate ? `<a class="dock-title" href="#/crates"><strong>${esc(set.title)}</strong><span>${esc(set.line)}</span></a>` : `<button class="dock-title" data-action="details" data-id="${set.id}" aria-label="Set details">
         <strong>${esc(headline(set))}</strong>
         <span>${esc(eventLine(set))}${fmtDate(set) ? `<i>${esc(fmtDate(set))}</i>` : ''}</span>
-      </button>
+      </button>`}
       ${queued ? `<button class="icon-btn" data-action="next" aria-label="Play next in queue (${queued} waiting)">${icon('next')}<b class="badge">${queued}</b></button>` : ''}
+      ${set.crate ? `<button class="icon-btn" data-action="crate-list" aria-expanded="true" aria-label="List of sets">${icon('list')}</button>` : ''}
       <a class="icon-btn" href="${esc(set.url)}" target="_blank" rel="noopener" aria-label="Open on ${PLATFORM_NAME[set.platform]}">${icon('out')}</a>
       <button class="icon-btn" data-action="stop" aria-label="Close player">${icon('close')}</button>
     </div>
     ${tip ? `<p class="dock-tip">${tip}</p>` : ''}
-    <div class="dock-frame" style="${e.video || e.audio ? '' : `height:${e.height}px`}">
+    <div class="dock-frame" style="${e.video || e.audio || set.crate ? '' : `height:${e.height}px`}">
       ${e.audio ? `<p class="dock-note">Starting. ${set.platform === 'podcast' ? 'This' : 'The Internet Archive'} can take a few seconds.</p>` : e.film ? `<video controls autoplay playsinline preload="metadata" src="${esc(e.film)}"></video>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
     </div>`;
   document.body.classList.add('has-dock');
@@ -198,8 +203,7 @@ export const player = {
     if (elsewhere(set) && !here) { store.played(set.id); store.dequeue(set.id); goTo(set.url); return; }
     current = set; onUnlock = false;
     musicPage();
-    store.played(set.id);
-    store.dequeue(set.id);
+    if (!set.crate) { store.played(set.id); store.dequeue(set.id); }
     render();
     setPlaying(true);
     document.dispatchEvent(new CustomEvent('player:change'));
