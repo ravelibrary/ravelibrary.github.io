@@ -581,7 +581,7 @@ async function manual() {
       else if (oembed) { const o = await get(oembed, { tries: 2 }); if (o) { title = title || o.title || ''; author = o.author_name || ''; } }
       else { const o = await get(`https://archive.org/metadata/${info.key}/metadata`, { tries: 2 }); title = title || o?.result?.title || ''; author = o?.result?.creator || ''; }
     } catch (err) { if (/budget or time/.test(err.message)) break; if (info.platform === 'soundcloud') refused = true; }
-    if (!title && info.platform === 'soundcloud') title = (info.key.split('/')[1] || '').replace(/-/g, ' ').trim();
+    if (!title && info.platform === 'soundcloud') title = (info.key.split('/')[1] || '').replace(/-/g, ' ').replace(/\b(\d{1,2}) (\d{1,2}) ((?:19|20)\d\d)\b/, '$1-$2-$3').trim();
     if (!title) { summary.notes.push('Could not read: ' + entry.url); continue; }
     raw[id] = { n: title, u: author, f: today };
     added++;
