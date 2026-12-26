@@ -15,7 +15,7 @@ import { recordings } from './lib/archive.mjs';
 import { readMixesdb, layOut } from './lib/mixesdb.mjs';
 import { readSites, readPointers } from './lib/sites.mjs';
 import { linkInfo } from './lib/links.mjs';
-import { notShow, wasOut, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf } from './lib/podcasts.mjs';
+import { notShow, wasOut, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf, spelt } from './lib/podcasts.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
@@ -288,6 +288,9 @@ async function mixcloud() {
   };
   const probeAll = async (most) => {
     for (const k of Object.keys(readRaw('mixesdb'))) if (k.startsWith('mixcloud:/')) suggest(k.split('/')[1], 3);
+    // Most people go by one name everywhere, so whoever we know on SoundCloud is looked for here as well.
+    const met = new Set([...Object.keys(S.seen), ...Object.keys(S.probed), ...S.discovered].map(spelt));
+    for (const u of onSoundCloud()) if (!/^user-?\d/.test(u) && !met.has(spelt(u))) S.maybe[u] = Math.max(S.maybe[u] || 0, 50);
     const skip = new Set([...C.uploaders, ...S.discovered].map((u) => u.toLowerCase()));
     const list = Object.entries(S.maybe).filter(([u]) => !S.probed[u] && !skip.has(u.toLowerCase())).sort((a, b) => b[1] - a[1]).map(([u]) => u);
     log(`Mixcloud: ${list.length} account(s) to look at, ${Math.min(most, list.length)} now`);
@@ -955,6 +958,9 @@ async function odysee() {
 
 // ---------- Podcasts ----------
 
+// The people we know of on SoundCloud: whoever shared a set we link to, and the owners of the crates.
+const onSoundCloud = () => [...new Set([...[...Object.keys(readRaw('manual')), ...Object.keys(readRaw('mixesdb'))].filter((k) => k.startsWith('soundcloud:')).map((k) => k.slice(11)), ...readJson('data/crates.json', []).map((c) => c.u)].map((k) => k.split('/')[0]))];
+
 async function podcasts() {
   const raw = readRaw('podcasts');
   const notes = (state.podcasts ??= {}); notes.queue ??= []; notes.good ??= {}; notes.hearthis ??= [];
@@ -996,13 +1002,16 @@ async function podcasts() {
   };
 
   try {
-    if (!(notes.scanned > daysAgo(28)) || notes.rules !== RULES || notes.v !== 2) {
-      const again = notes.scanned && notes.rules === RULES && notes.v === 2 ? Date.parse(notes.scanned) / 1000 - 3 * 86400 : 0; // after the first time, only the ones with something new
-      const rate = rater([...artists.djs, ...artists.mcs], parser.names);
-      const list = await likelyFeeds({ rate, since: again, ua: UA, log });
+    if (!(notes.scanned > daysAgo(28)) || notes.rules !== RULES || notes.v !== 3) {
+      const again = notes.scanned && notes.rules === RULES && notes.v === 3 ? Date.parse(notes.scanned) / 1000 - 3 * 86400 : 0; // after the first time, only the ones with something new
+      const owners = new Set([...onSoundCloud(), ...(state.mixcloud?.discovered || readJson('data/state/mixcloud.json', {}).discovered || [])].map(spelt));
+      const rate = rater([...artists.djs, ...artists.mcs], parser.names, { owners, isSet: (words) => worth(words, '') });
+      // When only the way of choosing has changed, the ones that were read the other day are left alone.
+      const skip = notes.v === 2 && notes.rules === RULES && notes.scanned > daysAgo(14) ? (r) => rate.byName(r) > 0 : undefined;
+      const list = await likelyFeeds({ rate, since: again, skip, ua: UA, log });
       // HearThis has a search of its own, which goes at the pace it asks for, so its podcasts are only a list of accounts to look at.
       notes.hearthis = [...new Set([...notes.hearthis, ...list.map((f) => /^https?:\/\/(?:www\.)?hearthis\.at\/(?!set\/)([^/]+)\//i.exec(f[1])?.[1]).filter(Boolean)])];
-      notes.queue = list.filter((f) => siteOf(f[1]) !== 'hearthis.at').map((f) => f.join('\t')); Object.assign(notes, { scanned: today, rules: RULES, v: 2 });
+      notes.queue = list.filter((f) => siteOf(f[1]) !== 'hearthis.at').map((f) => f.join('\t')); Object.assign(notes, { scanned: today, rules: RULES, v: 3 });
     }
     for (const [id, url, title] of notes.queue.map((f) => f.split('\t'))) left.set(+id, [+id, url, title]);
     for (const [id, [url, name, day]] of Object.entries(notes.good)) if (!(day > daysAgo(10)) && !left.has(+id)) left.set(+id, [+id, url, name]);
