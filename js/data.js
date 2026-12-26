@@ -11,13 +11,13 @@ export function linkFor(platform, key) {
   if (platform === 'youtube') return 'https://www.youtube.com/watch?v=' + key;
   if (platform === 'soundcloud') return 'https://soundcloud.com/' + key;
   if (platform === 'hearthis') return 'https://hearthis.at/' + key + '/';
-  return 'https://archive.org/details/' + key;
+  return 'https://archive.org/details/' + key.split('/').map(encodeURIComponent).join('/');
 }
 
 export function pictureFor(set, size = 160) {
   if (set.platform === 'mixcloud' && set.picture) return `https://thumbnailer.mixcloud.com/unsafe/${size}x${size}/${set.picture}`;
   if (set.platform === 'youtube') return `https://i.ytimg.com/vi/${set.key}/${size > 200 ? 'hqdefault' : 'mqdefault'}.jpg`;
-  if (set.platform === 'archive') return `https://archive.org/services/img/${set.key}`;
+  if (set.platform === 'archive') return `https://archive.org/services/img/${encodeURIComponent(set.key.split('/')[0])}`;
   if (set.platform === 'hearthis') return set.picture;
   return '';
 }
