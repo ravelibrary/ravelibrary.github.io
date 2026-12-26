@@ -186,7 +186,7 @@ export function recordings(id, meta, has) {
   const best = new Map();
   // An item called "Mickey Finn, Live at One Nation" that holds hundreds of tapes is really somebody's whole
   // collection, so its name says nothing about the other recordings and must not be lent to them.
-  const mixed = byStem.size > 8 && Boolean(has.dj && has.dj(title));
+  const mixed = (byStem.size > 8 && Boolean(has.dj && has.dj(title))) || (byStem.size > 60 && !(has.pack && has.pack(id)));
   for (const group of byStem.values()) {
     const original = group.find((f) => f.source === 'original') || group[0];
     const length = Math.max(...group.map((f) => secs(f.length)));
