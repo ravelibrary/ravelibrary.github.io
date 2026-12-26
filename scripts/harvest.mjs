@@ -15,12 +15,13 @@ import { recordings } from './lib/archive.mjs';
 import { readMixesdb, layOut } from './lib/mixesdb.mjs';
 import { readSites, readPointers } from './lib/sites.mjs';
 import { linkInfo } from './lib/links.mjs';
+import { readTracks } from './lib/tracks.mjs';
 import { notShow, wasOut, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf, spelt } from './lib/podcasts.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytfresh', 'ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], podcasts: ['podcasts'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['archivetracks', 'flyers', 'archive'], youtube: ['yttracks', 'ytfresh', 'ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], podcasts: ['podcasts'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -391,6 +392,56 @@ async function mixcloud() {
   summary.added.mixcloud = added;
 }
 
+// ---------- Track lists ----------
+// Where somebody has typed out what was played, the names of the tunes are kept, so a set can be found by song. Each source has a
+// list of its own (data/raw/tracks-...), in which 0 means it has been looked at and there was nothing.
+
+const folk = new Set([...artists.djs, ...artists.mcs, ...Object.keys(artists.aliases)].map((n) => n.toLowerCase()));
+const nights = parser.events.filter((e) => !e.ambiguous && !e.common && !e.strict).flatMap((e) => e.res);
+const lookingOut = { isDj: (t) => folk.has(t.toLowerCase()), isNight: (t) => nights.some((r) => { r.lastIndex = 0; return r.test(t); }) };
+const lists = {};
+const listsOf = (lane) => (lists[lane] ??= readRaw('tracks-' + lane));
+const noteTracks = (lane, key, text) => { const found = readTracks(text, lookingOut); listsOf(lane)[key] = found.length ? found : 0; if (found.length) summary.added.tracks = (summary.added.tracks || 0) + 1; };
+const saveTracks = () => { for (const [lane, all] of Object.entries(lists)) writeRaw('tracks-' + lane, all); };
+
+// The Internet Archive gives what was written about forty recordings at a time. Only items that hold a single recording are asked
+// about, because then the words are about that one.
+async function archivetracks() {
+  const had = listsOf('archive');
+  const todo = Object.entries(readRaw('archive')).filter(([k, it]) => !k.includes('/') && !it.multi && !it.dead && !(k in had) && parser.mightMatch(it.n, it.u)).map(([k]) => k);
+  log(`Internet Archive: looking for track lists with ${todo.length} recordings`);
+  try {
+    for (let i = 0; i < todo.length; i += 40) {
+      const some = todo.slice(i, i + 40);
+      const res = await get(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(`identifier:(${some.map((id) => `"${id}"`).join(' OR ')})`)}&fl[]=identifier&fl[]=description&rows=60&output=json`);
+      const said = new Map((res?.response?.docs || []).map((d) => [d.identifier, [d.description || ''].flat().join('\n')]));
+      for (const id of some) noteTracks('archive', id, said.get(id));
+      if (i % 2000 === 0) saveTracks();
+      await sleep(400);
+    }
+  } catch (err) { halted('Internet Archive track lists', err); }
+}
+
+// Fifty videos for one unit, so every video we hold has been looked at within a day.
+async function yttracks() {
+  const key = process.env.YT_API_KEY, had = listsOf('youtube');
+  if (!key) return;
+  const S = state.youtube;
+  if (!(S.tunes > daysAgo(28))) { for (const id of Object.keys(had)) delete had[id]; S.tunes = today; } // YouTube wants what it says asked for afresh every month
+  const todo = Object.keys(readRaw('youtube')).filter((id) => !(id in had));
+  log(`YouTube: looking for track lists with ${todo.length} videos`);
+  try {
+    for (let i = 0; i < todo.length; i += 50) {
+      const some = todo.slice(i, i + 50);
+      const v = await get(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${some.join(',')}&key=${key}`, { tries: 1 });
+      if (!v?.items) break;
+      for (const id of some) had[id] = 0;
+      for (const x of v.items) noteTracks('youtube', x.id, x.snippet?.description);
+      await sleep(80);
+    }
+  } catch (err) { halted('YouTube track lists', err); }
+}
+
 // ---------- HearThis ----------
 
 async function hearthis() {
@@ -404,6 +455,7 @@ async function hearthis() {
       if (!key || !x.id || !x.title || (+x.duration && +x.duration < 600)) continue;
       if (!parser.mightMatch(x.title, x.user?.username)) continue;
       if (!raw[key]) added++;
+      if (typeof x.description === 'string') noteTracks('hearthis', key, x.description);
       raw[key] = { n: x.title, u: x.user?.username || '', l: +x.duration || 0, c: (x.created_at || '').slice(0, 10), p: x.thumb || '', pc: +x.playback_count || 0, id: String(x.id), f: raw[key]?.f || today, ...(raw[key]?.dead ? { dead: raw[key].dead } : {}) };
     }
   };
@@ -446,6 +498,9 @@ async function hearthis() {
     await nights(false);
     log('HearThis: searching by DJ');
     for (const n of artists.djs) await search(n.includes(' ') ? n : 'DJ ' + n, 3, 30);
+    const todo = Object.keys(raw).filter((k) => !(k in listsOf('hearthis')));
+    log(`HearThis: looking for track lists with ${Math.min(todo.length, 300)} of ${todo.length} recordings`);
+    for (const key of todo.slice(0, 300)) { const x = await ask(`https://api-v2.hearthis.at/${key.split('/').map(encodeURIComponent).join('/')}/`); noteTracks('hearthis', key, [x].flat()[0]?.description); await sleep(pause); }
   } catch (err) {
     halted('HearThis', err);
   }
@@ -622,7 +677,7 @@ async function flyers() {
 
 const isoSeconds = (d) => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || ''); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
 
-const ytItem = (x, old) => ({ n: x.snippet.title, u: x.snippet.channelTitle, ch: x.snippet.channelId || old?.ch || '', l: isoSeconds(x.contentDetails?.duration), c: (x.snippet.publishedAt || '').slice(0, 10), pc: +(x.statistics?.viewCount || 0), f: old?.f || today, ...(old?.dead ? { dead: old.dead } : {}) });
+const ytItem = (x, old) => (typeof x.id === 'string' && x.snippet.description !== undefined && noteTracks('youtube', x.id, x.snippet.description), { n: x.snippet.title, u: x.snippet.channelTitle, ch: x.snippet.channelId || old?.ch || '', l: isoSeconds(x.contentDetails?.duration), c: (x.snippet.publishedAt || '').slice(0, 10), pc: +(x.statistics?.viewCount || 0), f: old?.f || today, ...(old?.dead ? { dead: old.dead } : {}) });
 
 // Channels that have already given us several sets are read in full. Listing a channel's uploads
 // costs 1 unit of the daily YouTube allowance for 50 videos, where a search costs 100.
@@ -930,6 +985,7 @@ async function odysee() {
       if (!parser.mightMatch(title, user)) continue;
       const at = key.split('/')[0];
       if (!raw[key]) { added++; notes.found[at] = (notes.found[at] || 0) + 1; }
+      noteTracks('odysee', key, v.description);
       raw[key] = { n: title, u: user, l: v.video?.duration || v.audio?.duration || 0, c: v.release_time ? new Date(v.release_time * 1000).toISOString().slice(0, 10) : '', p: v.thumbnail?.url || '', id: x.claim_id, f: raw[key]?.f || today };
     }
   };
@@ -940,6 +996,9 @@ async function odysee() {
   };
   const search = async (text, days) => { const k = text.toLowerCase(); if (notes.searched[k] > daysAgo(days)) return; take(await ask({ text, no_totals: true })); notes.searched[k] = today; };
   try {
+    const todo = Object.entries(raw).filter(([k, it]) => !(k in listsOf('odysee')) && it.id);
+    log(`Odysee: looking for track lists with ${todo.length} recordings`);
+    for (let i = 0; i < todo.length; i += 50) { const some = todo.slice(i, i + 50); for (const [k] of some) listsOf('odysee')[k] = 0; take(await ask({ claim_ids: some.map(([, it]) => it.id), no_totals: true })); }
     log('Odysee: reading channels');
     for (const at of sources.odysee?.channels || []) await channel(at);
     log(`Odysee: searching by event (${added} new so far)`);
@@ -985,6 +1044,7 @@ async function podcasts() {
       if (!n) continue;
       had++;
       const key = id + '/' + crypto.createHash('sha1').update(it.mark).digest('base64url').slice(0, 8), at = it.url.replace(/^https?:\/\//i, '');
+      noteTracks('podcasts', key, it.about);
       if (raw[key] || heard.has(at.split('?')[0])) continue;
       heard.add(at.split('?')[0]);
       fresh.push([key, { n, u: name, a: at, l: it.length, c: it.day, z: it.page, f: today }]);
@@ -1014,7 +1074,7 @@ async function podcasts() {
       notes.queue = list.filter((f) => siteOf(f[1]) !== 'hearthis.at').map((f) => f.join('\t')); Object.assign(notes, { scanned: today, rules: RULES, v: 3 });
     }
     for (const [id, url, title] of notes.queue.map((f) => f.split('\t'))) left.set(+id, [+id, url, title]);
-    for (const [id, [url, name, day]] of Object.entries(notes.good)) if (!(day > daysAgo(10)) && !left.has(+id)) left.set(+id, [+id, url, name]);
+    for (const [id, [url, name, day]] of Object.entries(notes.good)) if ((!(day > daysAgo(10)) || !notes.tunes) && !left.has(+id)) left.set(+id, [+id, url, name]);
     const sites = new Map();
     for (const f of left.values()) { const k = siteOf(f[1]); if (!sites.has(k)) sites.set(k, { name: k, list: [], busy: 0, refused: 0, until: 0 }); sites.get(k).list.push(f); }
     log(`Podcasts: ${left.size} to read, on ${sites.size} sites`);
@@ -1041,6 +1101,7 @@ async function podcasts() {
     clearInterval(tell);
   } catch (err) { halted('Podcasts', err); }
   notes.queue = [...left.values()].map((f) => f.slice(0, 3).join('\t'));
+  if (!notes.queue.length) notes.tunes = 1; // they have all been read for track lists
   const cant = Object.entries(why).sort((a, b) => b[1] - a[1]);
   log(`Podcasts: ${read} read, ${added} new sets, ${notes.queue.length} still to read${cant.length ? '. Could not play: ' + cant.slice(0, 25).map(([k, n]) => `${k} (${n})`).join(', ') : ''}`);
   writeRaw('podcasts', raw);
@@ -1129,7 +1190,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { board, sites, pointers, flyers, mixcloud, hearthis, odysee, podcasts, archive, youtube, ytfresh, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
+const jobs = { board, sites, pointers, flyers, archivetracks, yttracks, mixcloud, hearthis, odysee, podcasts, archive, youtube, ytfresh, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
@@ -1137,6 +1198,7 @@ for (const name of only) {
 summary.finished = new Date().toISOString();
 for (const l of mine) state[l].runs = [summary, ...(state[l].runs || [])].slice(0, 12);
 if (unfinished) process.exitCode = 10;
+saveTracks();
 saveState();
 log(`Done. ${summary.requests} requests. New: ${JSON.stringify(summary.added)}`);
 if (summary.notes.length) log('Notes:\n  ' + summary.notes.join('\n  '));
