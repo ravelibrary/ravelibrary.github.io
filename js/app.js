@@ -225,7 +225,7 @@ function home() {
     <section><h2>Your scene</h2><div class="packs">${core.map(pack).join('')}</div><p class="more"><a href="#/events">All ${lib.events.length} events</a></p></section>
     <section><h2>Through the years</h2>${histogram(byYear, (y) => browseLink({ y0: y, y1: y }))}</section>
     <section id="added"><h2>Just added</h2><ul class="rows">${blankRows(6)}</ul><p class="more"><a href="${browseLink({ sort: 'added' })}">More new arrivals</a></p></section>
-    <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from where it was shared: Mixcloud, YouTube, SoundCloud, HearThis, the Internet Archive or a tape collector’s own site. <a href="#/help">About this app</a></footer>`;
+    <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from where it was shared: Mixcloud, YouTube, SoundCloud, HearThis, Odysee, the Internet Archive or a tape collector’s own site. <a href="#/help">About this app</a></footer>`;
   if (lib.ready) fillHome();
 }
 // The two lists on the front page that need the full library.
@@ -555,7 +555,7 @@ function helpPage(parts, params) {
     <section id="suggest"><h2>Add a set</h2><p class="quiet">Found a recording that is not in here? Paste the link. If it opens and its title reads like a rave set, it goes in by itself, usually within a few hours. Looking for one instead? See the <a href="#/wanted">wanted list</a>.</p>
       ${setForm()}</section>
     <section><h2>How it works</h2>
-      <p>Several times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive and YouTube for recordings from these events, and follows up links that ravers send in. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
+      <p>Several times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive, YouTube and Odysee for recordings from these events, and follows up links that ravers send in. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
       <p>Old tapes are labelled by hand, so some details will be wrong or missing. Each set carries one of three marks.</p>
       <dl class="marks"><dt>Full details</dt><dd>The upload names the event, the DJ and the date.</dd><dt>Partial</dt><dd>The event is clear but something is missing, usually the date.</dd><dt>Unsure match</dt><dd>It might not be from the event at all. These are hidden unless you switch them on.</dd></dl>
       <button class="option${store.setting('unsure') ? ' is-on' : ''}" data-action="setting-unsure" aria-pressed="${!!store.setting('unsure')}"><span>Show unsure matches everywhere<small>${plural(unsure, 'set')} of ${num(s)}</small></span>${icon('check')}</button>
@@ -675,10 +675,10 @@ const mixSwitch = () => {
 // The line above the player when a set is going to stop.
 player.tipFor = (set, soundOnly) => {
   if (!phone) return '';
-  if (set.platform === 'youtube') {
+  if (set.platform === 'youtube' || set.platform === 'odysee') {
     const e = set.events[0];
     const dj = set.djs.find((d) => (lib.djs.get(d) || []).some((s) => s.conf > 0 && s.events.includes(e) && staysOn(s)));
-    return `YouTube stops when your phone locks. <a href="${browseLink({ e: [e], dj: dj ? [dj] : [], lock: true })}">Sets that don’t</a>`;
+    return `${siteName(set)} stops when your phone locks. <a href="${browseLink({ e: [e], dj: dj ? [dj] : [], lock: true })}">Sets that don’t</a>`;
   }
   if (store.setting('lock') === 'here' && !playsHere(set)) return `This stops when your phone locks. <a href="${esc(set.url)}" target="_blank" rel="noopener">Open it in the ${esc(siteName(set))} app</a>`;
   if (isFilm(set) && !soundOnly) return 'Films stop when your phone locks. <button data-action="just-sound">Play just the sound</button>';
