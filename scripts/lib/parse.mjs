@@ -159,7 +159,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
 
   // A night we have no entry for is still worth having when the title reads like a recording of one:
   // a DJ or MC we know, at a place, with a date from the rave years. Shows, podcasts and studio mixes are not.
-  const NOT_LIVE = /\b(?:radio\w*|\w*fm|podcasts?|studio|essential mix|guest mix|promo|episodes?|ep\.? ?\d+|mini ?mix|mega ?mix|mix ?tapes?|in the mix|classics mix|tribute|interviews?|documentary|trailer|tutorial|album|official|remix(?:es)?|playlist|live ?stream(?:ed)?|twitch|lockdown|quarantine|isolation|compilation|sessions? \d+|shows?|tracklist only)\b/i;
+  const NOT_LIVE = /\b(?:\w*radio\w*|\w*fm|key ?103|kiss ?100|kool london|bbc|breezeblock|peel sessions?|\w+ feed|full album|unmixed|mixed by|podcasts?|studio|essential mix|guest mix|promo|episodes?|ep\.? ?\d+|mini ?mix|mega ?mix|mix ?tapes?|in the mix|classics mix|tribute|interviews?|documentary|trailer|tutorial|album|official|remix(?:es)?|playlist|live ?stream(?:ed)?|twitch|lockdown|quarantine|isolation|compilation|sessions? \d+|shows?|tracklist only)\b/i;
   function liveSet(title, uploader) {
     const t = clean(title);
     if (NOT_LIVE.test(t) || /\b(?:radio|podcast)\b|fm$/i.test(uploader || '')) return false;
