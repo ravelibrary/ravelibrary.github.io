@@ -32,6 +32,7 @@ function archiveOk(r, title) {
   if (!r) return false;
   if ([...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()))) return true;
   if (ARCHIVE_JUNK.test(title)) return false;
+  if (/(?:,|\s)\s?(?:NY|NYC|NJ|CA|PA|OH|TX|FL|MA|IL|MI|WA|CT|MD|VA|NC|GA|CO|MN|WI|AZ)\b/.test(title)) return false; // American bands, not British raves
   const fullDate = Boolean(r.date && r.date.length === 10);
   const firm = r.events.some((id) => !ambiguousIds.has(id));
   if (firm) return fullDate || Boolean(r.year && r.djs.length && /@|\blive\b/i.test(title));
@@ -67,7 +68,8 @@ function addFrom(platform, key, it, extra = {}) {
 for (const [key, it] of Object.entries(readRaw('mixcloud'))) addFrom('mixcloud', key, it);
 for (const [key, it] of Object.entries(readRaw('hearthis'))) addFrom('hearthis', key, it);
 // An Internet Archive item that holds many sets is listed set by set, so the item itself is left out.
-for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi) addFrom('archive', key, it, it.v ? { venue: it.v } : {});
+// One we have not opened yet waits too: without a recording to play directly it would only open a web page.
+for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi && (it.fn || key.includes('/'))) addFrom('archive', key, it, it.v ? { venue: it.v } : {});
 for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it);
 
 // Links added by hand: what Will typed wins over what the title says.
@@ -217,7 +219,9 @@ import('node:fs').then((fs) => fs.writeFileSync(new URL('../data/sets.json', imp
 
 const byEvent = {}; const byConf = [0, 0, 0];
 for (const s of finalSets) { byConf[s.confidence]++; for (const e of s.events) byEvent[e] = (byEvent[e] || 0) + 1; }
-writeJson('data/version.json', { v: out.generated, sets: finalSets.length });
+// The version only changes when the list does, so phones don't fetch the same list twice.
+const v = crypto.createHash('sha1').update(JSON.stringify([packed, out.autoEvents, people.list])).digest('hex').slice(0, 12);
+writeJson('data/version.json', { v, sets: finalSets.length });
 writeJson('data/summary.json', { autoEvents: autoEvents.length - 1, generated: out.generated, sets: finalSets.length, confirmed: byConf[2], likely: byConf[1], unsure: byConf[0], byEvent, ...stats });
 log(`Built ${finalSets.length} sets (${byConf[2]} confirmed, ${byConf[1]} likely, ${byConf[0]} unsure). Merged ${stats.merged} duplicates, skipped ${stats.dead} dead links.`);
 log(Object.entries(byEvent).sort((a, b) => b[1] - a[1]).map(([e, n]) => `  ${e}: ${n}`).join('\n'));
