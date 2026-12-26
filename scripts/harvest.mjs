@@ -284,6 +284,7 @@ async function archive() {
   // Plenty of things share a name with a rave. Only open the ones that also name a DJ or MC we know,
   // carry a date from the rave years, or say in so many words that they are rave recordings.
   const known = new RegExp('\\b(?:' + [...artists.djs, ...artists.mcs].filter((n) => n.length > 4).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'i');
+  has.dj = (t) => known.test(t.replace(/_/g, ' '));
   const worth = (t) => {
     if (/\b(?:podcast|episode|sermon|soundtrack|ost|gameplay|audiobook|discography|album|single|ep)\b/i.test(t)) return false;
     if (parser.liveSet(t, '')) return true;
