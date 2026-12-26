@@ -410,7 +410,8 @@ async function archive() {
     const all = recordings(id, meta, has);
     const by = String(one(meta.metadata?.uploader) || '');
     const year = (t) => parseDate(t).year;
-    const wanted = all.filter((r) => parser.mightMatch(r.title, '') || (packs.has(id) && !(A.strict || []).includes(id) && / @ /.test(r.title) && year(r.title) && year(r.title) <= 2012));
+    // The biggest collections mix club nights with radio shows, so only events we list are taken from those.
+    const wanted = all.filter((r) => (A.eventsOnly || []).includes(id) ? parser.names(r.title) : parser.mightMatch(r.title, '') || (packs.has(id) && !(A.strict || []).includes(id) && / @ /.test(r.title) && year(r.title) && year(r.title) <= 2012));
     if (own && all.length === 1) { Object.assign(own, { l: all[0].length, fn: all[0].key.slice(id.length + 1) }); if (all[0].venue) own.v = all[0].venue; return; }
     if (by && wanted.length) S.people[by] = (S.people[by] || 0) + wanted.length;
     if (own && (!all.length || wanted.length)) own.multi = 1; // nothing long enough to be a set, or listed one by one below
@@ -433,6 +434,7 @@ async function archive() {
     for (const id of A.items || []) { await open(id); save(); await sleep(300); }
     if (flag('packs')) throw new Stop('collections only, as asked');
     log('Internet Archive: searching');
+    for (const k of Object.keys(readRaw('mixesdb'))) if (k.startsWith('archive:')) list.add(k.slice(8).split('/')[0]);
     for (const u of A.uploaders || []) await find(`uploader:(${u}) AND mediatype:(audio OR movies)`, true);
     for (const c of A.collections || []) await find(`collection:(${c}) AND mediatype:(audio OR movies)`);
     for (const e of eventsDoc.events) await find(`title:("${e.name.replace(/^The /, '')}") AND mediatype:(audio OR movies)`);
