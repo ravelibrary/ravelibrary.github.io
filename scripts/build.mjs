@@ -567,7 +567,9 @@ if (pagesFor.length) {
 {
   const from = { y: readRaw('tracks-youtube'), a: readRaw('tracks-archive'), h: readRaw('tracks-hearthis'), o: readRaw('tracks-odysee'), p: {} }, byHand = readJson('data/tracks.json', {});
   const told = readRaw('tracks-podcasts'); for (const [k, it] of Object.entries(readRaw('podcasts'))) if (told[k]) from.p[it.a] = told[k];
-  const listOf = (p, key) => byHand[p + ':' + key] || cleanTracks(from[p]?.[key]);
+  const isDj = (t) => knownNames.has(t.toLowerCase()) || knownNames.has(t.toLowerCase().replace(/^(?:dj|mc) /, ''));
+  const isNight = (t) => parser.events.some((e) => !e.common && e.res.some((r) => { r.lastIndex = 0; return r.test(t); }));
+  const listOf = (p, key) => byHand[p + ':' + key] || cleanTracks(from[p]?.[key], { isDj, isNight });
   stats.lists = 0;
   for (const s of finalSets) {
     s.tracks = listOf(s.platform[0], s.key);
