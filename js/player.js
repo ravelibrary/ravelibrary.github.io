@@ -1,6 +1,6 @@
 // The player dock. Sets play through each site's own embedded player, so the audio never leaves the original upload.
 
-import { PLATFORM_NAME, headline, eventLine, fmtDate, lib, playsHere, spareOf } from './data.js';
+import { PLATFORM_NAME, siteName, headline, eventLine, fmtDate, lib, playsHere, spareOf } from './data.js';
 import { store } from './store.js';
 import { icon, esc } from './ui.js';
 import { musicPage } from './phone.js';
@@ -32,8 +32,9 @@ function embed(set) {
   if (set.platform === 'soundcloud') return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/' + k)}&auto_play=true&show_comments=false&show_teaser=false&visual=false&color=%23ffd84a`, height: 120 };
   if (set.platform === 'odysee') return { src: `https://odysee.com/$/embed/${encodeURI(k)}?autoplay=1`, video: true };
   if (set.platform === 'hearthis') return { src: `https://app.hearthis.at/embed/${encodeURIComponent(set.embed)}/transparent_black/?hcolor=&color=&style=2&block_size=2&block_space=1&background=1&waveform=0&cover=0&autoplay=1&css=`, height: 150 };
-  // The Internet Archive lets a recording be streamed straight from its own address, so the phone's own player is used.
+  // The Internet Archive and podcasts let a recording be streamed straight from its own address, so the phone's own player is used.
   // That keeps going with the screen locked and shows the set on the lock screen.
+  if (set.platform === 'podcast') return { audio: 'https://' + k, height: 56 };
   const file = set.embed ? `${k}/${set.embed}` : k.includes('/') ? k : '';
   if (file) {
     const at = 'https://archive.org/download/' + file.split('/').map(encodeURIComponent).join('/');
@@ -74,10 +75,11 @@ function wire(set, frame) {
       error: async () => {
         if (!stillThis()) return;
         heard = false; setPlaying(false); note.hidden = false;
-        note.textContent = 'The Internet Archive is not answering. Try again in a minute, or open it with the arrow above.';
+        const who = set.platform === 'podcast' ? 'This podcast' : 'The Internet Archive';
+        note.textContent = `${who} is not answering. Try again in a minute, or open it with the arrow above.`;
         const spare = await spareOf(set).catch(() => null);
         if (!spare || current !== set) return;
-        note.innerHTML = `The Internet Archive is not answering. <button class="link" type="button">Play the copy on ${PLATFORM_NAME[spare.platform]}</button>`;
+        note.innerHTML = `${who} is not answering. <button class="link" type="button">Play the copy on ${siteName(spare)}</button>`;
         note.querySelector('button').onclick = () => player.play(spare);
       },
       // With the screen locked, an iPhone goes to sleep the moment a recording ends, so the next one is put on just before that.
@@ -165,7 +167,7 @@ function render(soundOnly = false) {
     </div>
     ${tip ? `<p class="dock-tip">${tip}</p>` : ''}
     <div class="dock-frame" style="${e.video || e.audio ? '' : `height:${e.height}px`}">
-      ${e.audio ? `<p class="dock-note">Starting. The Internet Archive can take a few seconds.</p>` : e.film ? `<video controls autoplay playsinline preload="metadata" src="${esc(e.film)}"></video>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
+      ${e.audio ? `<p class="dock-note">Starting. ${set.platform === 'podcast' ? 'This' : 'The Internet Archive'} can take a few seconds.</p>` : e.film ? `<video controls autoplay playsinline preload="metadata" src="${esc(e.film)}"></video>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
     </div>`;
   document.body.classList.add('has-dock');
   if (e.audio) { tape.src = e.audio; dock.querySelector('.dock-frame').prepend(tape); }
