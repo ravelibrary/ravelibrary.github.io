@@ -4,7 +4,7 @@
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, first: 1, second: 2, third: 3, fourth: 4 };
 const num = (x) => WORDS[x.toLowerCase()] || +x || 0;
 const N = '(\\d{1,2}|one|two|three|four|five|six|i{1,3}|iv|vi?)(?![a-z\\d]|[-./]\\d{1,2}[-./]\\d)'; // not "set 14-11-19"
-const SIDE = [/(?<![a-z])(?:side|face|cara|lato|kant|seite|faccia|strona)[\s.:_-]*([a-h]|\d{1,2}|one|two)(?![a-z\d])/i, /(?<![a-z])tape[\s.:_-]*([a-d])(?![a-z\d])/i, /(?<![a-z\d'’])([a-d])[\s'’-]?(?:side|kant|seite|face|lato)(?![a-z])/i];
+const SIDE = [/(?<![a-z])(?:side|face|cara|lato|kant|seite|faccia|strona)[\s.:_-]*([a-h]|\d{1,2}|one|two)(?![a-z\d])/i, /(?<![a-z])tape[\s.:_-]*([a-d])(?![a-z\d])/i, /(?<![a-z\d'’])([a-d])[\s'’-]?(?:side|kant|seite|face|lato)(?![a-z])/i, /\sS([AB])\s*$/]; // "Dreamscape 22 SB"
 const NUMBERED = [/(?<![a-z])(?:tape|cassette|k7|cd|disc|disk|part|parte|partie|pt)[\s.:#_-]*\d{1,2}[\s_-]?([ab])(?![a-z\d])/i, /(?<![a-z])rec[\s.]*\d[\s.,]*([ab])(?![a-z\d])/i]; // "Tape 1A"
 const LETTER = [/\s[-–]\s([ab])\s[-–]\s/i, /[([]\s*([a-d])\s*[)\]]/i, /[\d)\]][\s_)\].,-]*[\s_-]([a-d])(?:\.mp3)?\s*$/i, /\s[-–]\s([a-d])(?:\.mp3)?\s*$/i];
 const PART = [new RegExp(`(?<![a-z])(?:part|parte|partie|pt|prt|deel|teil|bloco|segment|set|hour|hora|uur|stunde|heure|section|czesc|część)[\\s.:#_-]*${N}`, 'i'), /(?<![a-z\d])p\.? ?(\d)(?![a-z\d]|[-./]\d)/i,
