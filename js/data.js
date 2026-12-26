@@ -3,8 +3,8 @@
 import { B64, LAYOUT, PLATFORM, SHELF, unpack, linkFor, grow, idOf } from './tapes.js';
 export { linkFor, idOf };
 
-export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis', odysee: 'Odysee', web: 'Other sites' };
-export const siteName = (set) => (set.platform === 'web' ? set.key.split('/')[0] : PLATFORM_NAME[set.platform]);
+export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis', odysee: 'Odysee', podcast: 'Podcasts', web: 'Other sites' };
+export const siteName = (set) => (set.platform === 'web' ? set.key.split('/')[0] : set.platform === 'podcast' ? 'a podcast' : PLATFORM_NAME[set.platform]);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // ready turns true once the first part of the list is open, and full once all of it is. Before that only the front page's
@@ -28,7 +28,7 @@ group('nights', (s) => (s.when % 100 ? s.events.map((id) => `${id}/${s.date}`) :
 export const isFilm = (s) => s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key);
 export const staysOn = (s) => !['youtube', 'odysee', 'web'].includes(s.platform) && !isFilm(s);
 // Recordings the app plays itself, straight from their own address, rather than through another site's player.
-export const playsHere = (s) => s.platform === 'archive' && !isFilm(s) && !!(s.embed || s.key.includes('/'));
+export const playsHere = (s) => s.platform === 'podcast' || (s.platform === 'archive' && !isFilm(s) && !!(s.embed || s.key.includes('/')));
 
 export function fmtDate(set) {
   const d = set.date;
@@ -209,7 +209,7 @@ export function loadExtras(set) {
 // The spare copy to fall back on when a set's own site isn't answering: the same set in every way, but played from elsewhere.
 export async function spareOf(set) {
   await loadExtras(set);
-  const other = extrasOf(set)?.alt.find((a) => ['mixcloud', 'youtube', 'soundcloud', 'odysee'].includes(a.platform));
+  const other = extrasOf(set)?.alt.find((a) => ['podcast', 'mixcloud', 'youtube', 'soundcloud', 'odysee'].includes(a.platform));
   return other ? Object.create(set, { id: { value: set.id }, platform: { value: other.platform }, key: { value: other.key }, embed: { value: '' } }) : null;
 }
 
