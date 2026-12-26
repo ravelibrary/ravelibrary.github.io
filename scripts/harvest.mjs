@@ -70,8 +70,21 @@ async function get(url, { tries = 4, timeout = 30000, text = false, post = null 
       continue;
     }
     if (!res.ok) throw new Error(`${res.status} for ${url}`);
-    return text ? res.text() : res.json();
+    // A site can break off half way through an answer, or send an empty one. That is one page missed, not the end of the round.
+    try { const body = await res.text(); return text ? body : JSON.parse(body); }
+    catch (err) {
+      if (attempt < tries) { await sleep(3000 * attempt); continue; }
+      const say = `${host} sent something that could not be read`;
+      if (!summary.notes.includes(say)) summary.notes.push(say);
+      return null;
+    }
   }
+}
+
+// Whatever goes wrong part way through a search, what it has found so far is still saved.
+function halted(who, err) {
+  const say = `${who} ${err instanceof Stop ? 'stopped early' : 'hit a snag'}: ${err.message}`;
+  summary.notes.push(say); log(err instanceof Stop ? say : `${say}\n${err.stack}`);
 }
 
 // Works through a list a few at a time. One slip (a dropped connection, say) is skipped; if a site has to be
@@ -368,9 +381,7 @@ async function mixcloud() {
     await newUploaders();
     await probeAll(Infinity);
   } catch (err) {
-    if (!(err instanceof Stop)) throw err;
-    summary.notes.push('Mixcloud stopped early: ' + err.message);
-    log('Mixcloud stopped early: ' + err.message);
+    halted('Mixcloud', err);
   }
   save(true);
   summary.added.mixcloud = added;
@@ -381,10 +392,11 @@ async function mixcloud() {
 async function hearthis() {
   const raw = readRaw('hearthis');
   let added = 0;
-  state.hearthis ??= {}; state.hearthis.searched ??= {}; state.hearthis.read ??= {};
+  state.hearthis ??= {};
+  if (state.hearthis.v !== 2) Object.assign(state.hearthis, { v: 2, searched: {}, read: {} }); // one round's finds were lost, so ask it everything again
   const take = (res) => {
     for (const x of res) {
-      const key = (x.permalink_url || '').replace(/^https?:\/\/hearthis\.at\//, '').replace(/\/$/, '');
+      const key = (x?.permalink_url || '').replace(/^https?:\/\/hearthis\.at\//, '').replace(/\/$/, '');
       if (!key || !x.id || !x.title || (+x.duration && +x.duration < 600)) continue;
       if (!parser.mightMatch(x.title, x.user?.username)) continue;
       if (!raw[key]) added++;
@@ -420,8 +432,7 @@ async function hearthis() {
     log('HearThis: searching by DJ');
     for (const n of artists.djs) await search(n.includes(' ') ? n : 'DJ ' + n, 3, 30);
   } catch (err) {
-    if (!(err instanceof Stop)) throw err;
-    summary.notes.push('HearThis stopped early: ' + err.message);
+    halted('HearThis', err);
   }
   writeRaw('hearthis', raw);
   summary.added.hearthis = added;
@@ -543,8 +554,7 @@ async function archive() {
       save();
     }
   } catch (err) {
-    if (!(err instanceof Stop)) throw err;
-    summary.notes.push('Internet Archive stopped early: ' + err.message);
+    halted('Internet Archive', err);
   }
   save();
   summary.added.archive = added;
@@ -799,7 +809,7 @@ async function mixesdb() {
     // One of our events, or a DJ or MC we know at any other night of the rave years.
     wanted: (t) => { const r = / @ | - /.test(t) ? read(t) : null; return Boolean(r && ((r.events[0] !== 'other' && !r.autoName) || (/ @ /.test(t) && r.year <= 2008 && [...r.djs, ...r.mcs].some((n) => known.has(n.toLowerCase()))))); },
     held: (t) => { const r = read(t); return Boolean(r?.date?.length === 10 && r.djs.some((d) => have.has(r.date + '|' + d.toLowerCase()))); },
-  }).catch((err) => { if (!(err instanceof Stop)) throw err; summary.notes.push('MixesDB stopped early: ' + err.message); return 0; });
+  }).catch((err) => { halted('MixesDB', err); return 0; });
 }
 
 // ---------- Hobby sites with tapes of their own, looked at once a week ----------
@@ -855,8 +865,7 @@ async function odysee() {
     for (const n of artists.djs) await search(n.includes(' ') ? n : 'DJ ' + n, 40);
     for (const [at, n] of Object.entries(notes.found)) if (n >= 3) await channel(at);
   } catch (err) {
-    if (!(err instanceof Stop)) throw err;
-    summary.notes.push('Odysee stopped early: ' + err.message);
+    halted('Odysee', err);
   }
   writeRaw('odysee', raw);
   summary.added.odysee = added;
