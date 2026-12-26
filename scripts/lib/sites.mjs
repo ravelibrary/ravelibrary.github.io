@@ -56,3 +56,22 @@ export async function readSites({ get, raw, wanted, today, sleep, log }) {
   log('Other sites: ' + Object.keys(raw).length + ' recordings, ' + added + ' new');
   return added;
 }
+
+// ukraves.co.uk keeps a diary of past nights, with links to the sets on YouTube. Only the links are noted, as somewhere to look:
+// what a set is called, who put it up and whether it can be played here all come from YouTube.
+export async function readPointers({ get, notes, sleep, log }) {
+  let added = 0;
+  for (const [list, address] of [['sets', 'https://www.ukraves.co.uk/mixes/streams'], ['mixes', 'https://www.ukraves.co.uk/mixes/other-streams']]) {
+    const have = new Set(notes[list]);
+    for (let page = 1, empty = 0; page <= 400 && empty < 2; page++) {
+      const html = await get(`${address}?sort=date_desc&page=${page}`, { text: true, tries: 3 });
+      const ids = [...(html || '').matchAll(/youtube\.com\/(?:watch\?v=|embed\/)([\w-]{11})(?![\w-])/g)].map((m) => m[1]);
+      empty = ids.length ? 0 : empty + 1; // one page might only have failed to load
+      for (const id of ids) if (!have.has(id)) { have.add(id); added++; }
+      notes[list] = [...have];
+      await sleep(3000);
+    }
+    log(`UK Raves: ${notes[list].length} YouTube links to ${list}`);
+  }
+  return added;
+}
