@@ -1,1 +1,42 @@
-[]
+[
+ {
+  "url": "https://www.youtube.com/watch?v=IU8TR4aw03w",
+  "djs": [
+   "Browny"
+  ],
+  "event": "dizstruxshon"
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=7c27ATrB7ag"
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=6yjnWfUmS1c",
+  "event": "dizstruxshon"
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=z3SmUz8qMzQ"
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=WPrKgxIZIjg",
+  "title": "DJ Spinner MC Domer 10.12.05 Uprising Xmas Party (clip: Are You Ready)",
+  "event": "uprising",
+  "djs": [
+   "Spinner"
+  ],
+  "mcs": [
+   "Domer"
+  ],
+  "date": "2005-12-10"
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=L6HogRhdGSg",
+  "event": "uprising",
+  "djs": [
+   "Spinner"
+  ],
+  "mcs": [
+   "Domer"
+  ],
+  "date": "2005-12-10"
+ }
+]
