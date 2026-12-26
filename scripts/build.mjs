@@ -28,8 +28,10 @@ const stats = { raw: 0, dead: 0, noMatch: 0, hidden: 0, merged: 0 };
 const knownNames = new Set([...artists.djs, ...artists.mcs].map((n) => n.toLowerCase()));
 const ambiguousIds = new Set(parser.events.filter((e) => e.ambiguous).map((e) => e.id));
 const ARCHIVE_JUNK = /\b(?:podcast|episode|ep\.?\s?\d+|s\d+e\d+|digest|season|chapter|sermon|review|interview|album|lp|take \d+|uncut|edition|news|records\]|fm|radio|show|speedrun|vol(?:ume)?\.? ?\d+)\b/i;
+// John Kelly is a DJ and also a US general, and Bad Company is a video game too.
+const NOT_MUSIC = /\b(?:c-?span\d?|testif\w+|hearings?|senate|senator|congress(?:man|ional)?|city council|nominee|battlefield|gameplay|walkthrough|xbox|playstation|ps[2-5]|minecraft|warcraft|sermon|church service|holy mass|lecture|keynote|seminar|webinar|newscast|tv news|mental health|bible|baseball|basketball|football|wrestling|ww[ef]|cartoon|trailer)\b/i;
 function archiveOk(r, title) {
-  if (!r) return false;
+  if (!r || NOT_MUSIC.test(title)) return false;
   if ([...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()))) return true;
   if (ARCHIVE_JUNK.test(title)) return false;
   if (/(?:,|\s)\s?(?:NY|NYC|NJ|CA|PA|OH|TX|FL|MA|IL|MI|WA|CT|MD|VA|NC|GA|CO|MN|WI|AZ)\b/.test(title)) return false; // American bands, not British raves
