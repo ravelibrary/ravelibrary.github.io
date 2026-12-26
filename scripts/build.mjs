@@ -192,9 +192,11 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
 }
 
 // The same tape uploaded twice: keep the best copy and list the others as spare links.
+// Short clips of a set people are still hunting for stay apart, so they never hide the full one when it turns up.
+const clips = new Set(readJson('data/wanted.json', []).flatMap((x) => x.clips || []));
 const groups = new Map();
 for (const s of sets) {
-  if (!s.date || s.date.length < 10 || !s.djs.length) continue;
+  if (!s.date || s.date.length < 10 || !s.djs.length || clips.has(s.key)) continue;
   const sig = [s.events[0], s.date, [...s.djs].sort().join('+'), s.part || ''].join('|').toLowerCase();
   if (!groups.has(sig)) groups.set(sig, []);
   groups.get(sig).push(s);
