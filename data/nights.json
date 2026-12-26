@@ -1,5 +1,5 @@
 {
-"note": "Tidying for the nights the finder names by itself from a title. same: other ways a night is written, under the name to use (or =id, a night in events.json). not: words that are no night. shows: radio shows, podcasts and other things that are no night out at all, left out with everything in them. towns: other ways a town is written, or a club written as one; under an empty name, things that are no town.",
+"note": "Tidying for the nights the finder names by itself from a title. same: other ways a night is written, under the name to use (or =id, a night in events.json). not: words that are no night. shows: radio shows, podcasts and other things that are no night out at all, left out with everything in them. venues: how a hall in the north turns up in a title. towns: other ways a town is written, or a club written as one; under an empty name, things that are no town.",
 "not": ["Belgium", "USA", "Germany", "Spain", "France", "Austria", "Canada", "Australia", "Italy", "Argentina", "Colombia", "Japan", "Holland", "Switzerland", "Czech Republic", "Netherlands", "UK", "England", "Scotland", "Ireland", "Poland", "Croatia", "Bulgaria", "etc", "Club", "Side", "Side A", "Side B", "Side C", "Side D", "Parte A", "Parte B", "Part", "Vol", "Volume", "NYE", "New Year", "London", "Los Angeles", "Amsterdam", "Paris", "Liverpool", "Manchester", "Miami", "NYC", "New York", "Tokyo", "Ibiza", "Berlin", "Frankfurt am Main", "Silvester", "Birthday Night", "The Best", "World Tour", "Mainstage", "Main Stage", "Object 01", "TAPE to Digital", "Non-Stop", "Hardcore Mix", "Hardcore Area", "Eurodance", "Detroit Techno", "Tape", "Home", "Spencer Parker Live", "Live Set", "Studio", "Intro", "Mix", "Set", "Disc", "CD", "CD1", "CD2"],
 "shows": ["Corstens Countdown", "Corsten's Countdown", "Club Life", "Group Therapy", "Trance Around The World", "Future Sound Of Egypt", "Tranceairwaves", "Profound Sounds", "John Digweed Transitions", "Sirius XM", "SiriusXM Music Lounge", "Dark Light Sessions", "Programa", "Puntata", "Five StreetMix", "etc2", "6 Mix on 6 Music", "JJJ Mixup", "1Xtra Drum and Bass M1X", "Identity", "Raw", "The Annual", "Reverse Bass Injection Chapter", "VHS Tape", "University of North Carolina at Pembroke", "Kim Mitzo Thompson"],
 "same": {
@@ -116,6 +116,24 @@
 "The Leisurebowl": ["The Leisurbowl"],
 "Asta, Den Haag": ["Asta", "Asta Den Haag"],
 "Atlantis, Lausanne": ["Atlantis", "Atlantis Festival", "Atlantis 99", "Atlantis Techno Festival", "Atlantis Lausanne"]
+},
+"venues": {
+"Champers, Scarborough": "\\bchampers\\b",
+"Kilpin Leisuredome, Howden": "\\bhowden\\b|\\bkilpin\\b",
+"The Dome, Doncaster": "\\bdoncaster dome\\b|\\bdome,? \\(?doncaster\\b|\\bdizt?st?ruxshon (?:@ |at )?the dome\\b|\\| (?:the )?dome\\b",
+"The Warehouse, Doncaster": "\\bdon(?:caster|csster|ny) warehouse\\b|\\bwarehouse,? \\(?doncaster\\b",
+"The Baths Hall, Scunthorpe": "\\bbath'?s?'? ?hall\\b|\\bscunthorpe\\b",
+"Venue 44, Mansfield": "\\bvenue ?44\\b",
+"The Adelphi, Sheffield": "\\badelphi\\b",
+"The Freightliner, Hull": "\\bfreight ?liners?\\b",
+"The Floral Hall, Hornsea": "\\bhornsea\\b|\\bfloral? hall\\b",
+"Henry's, Mexborough": "\\bhenry['\u2019]?s\\b.*\\bmexborough\\b",
+"Civic Hall, Mexborough": "\\bmexborough civic\\b|\\bcivic hall\\b.*\\bmexborough\\b",
+"The Silhouette, Hull": "\\bsilhouette\\b",
+"The Metrodome, Barnsley": "\\bmetrodome\\b",
+"The Plug, Sheffield": "\\bthe plug\\b|\\| plug\\b",
+"The Palace, Blackpool": "\\bpalace,? blackpool\\b",
+"Sugarcubes, Lincoln": "\\bsugar ?cubes\\b"
 },
 "towns": {
 "London": ["Brixton", "Brixton Academy", "Camden Palace", "Stratford Rex", "Stratford", "Bagleys Warehouse", "Tobacco Dock", "Oval Space", "Wandsworth", "Egg London", "Brixton London", "Electric Brixton", "Hackney"],
