@@ -24,6 +24,12 @@ export function pictureFor(set, size = 160) {
   return '';
 }
 
+// Sets that carry on when a phone's screen locks. YouTube and films are stopped by the phone; other sites open a page of their own.
+export const isFilm = (s) => s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key);
+export const staysOn = (s) => s.platform !== 'youtube' && s.platform !== 'web' && !isFilm(s);
+// Recordings the app plays itself, straight from their own address, rather than through another site's player.
+export const playsHere = (s) => s.platform === 'archive' && !isFilm(s) && !!(s.embed || s.key.includes('/'));
+
 export function fmtDate(set) {
   const d = set.date;
   if (d && d.length === 10) return `${+d.slice(8)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
@@ -122,7 +128,7 @@ export function applyFilters(f, pool = lib.sets) {
     if (f.len?.length && !f.len.some((k) => LENGTHS[k][1](s.duration))) return false;
     if (f.y0 && (!s.year || s.year < f.y0)) return false;
     if (f.y1 && (!s.year || s.year > f.y1)) return false;
-    if (f.lock && s.platform === 'youtube') return false;
+    if ((f.lock || f.hold) && !staysOn(s)) return false;
     if (f.pic && !s.picture && s.platform !== 'youtube' && s.platform !== 'archive') return false;
     if (f.night && s.date !== f.night) return false;
     for (const w of words) if (!s.hay.includes(w)) return false;
