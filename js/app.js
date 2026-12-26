@@ -239,7 +239,7 @@ function home() {
     <section><h2>Your scene</h2><div class="packs">${homePacks()}</div><p class="more"><a href="#/events">All ${lib.events.length} events</a></p></section>
     <section id="years"><h2>Through the years</h2>${homeYears()}</section>
     <section id="added"><h2>Just added</h2><ul class="rows">${blankRows(6)}</ul><p class="more"><a href="${browseLink({ sort: 'added' })}">More new arrivals</a></p></section>
-    <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from where it was shared: Mixcloud, YouTube, SoundCloud, HearThis, Odysee, the Internet Archive or a tape collector’s own site. <a href="#/help">About this app</a></footer>`;
+    <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from where it was shared: Mixcloud, YouTube, SoundCloud, HearThis, Odysee, the Internet Archive, a podcast or a tape collector’s own site. <a href="#/help">About this app</a></footer>`;
   if (lib.ready) fillHome();
 }
 // The two lists on the front page that need the library. They go in as soon as the rest of the list can't change them, and are
@@ -581,12 +581,12 @@ function helpPage(parts, params) {
     <section id="suggest"><h2>Add a set</h2><p class="quiet">Found a recording that is not in here? Paste the link. If it opens and its title reads like a rave set, it goes in by itself, usually within a few hours. Looking for one instead? See the <a href="#/wanted">wanted list</a>.</p>
       ${setForm()}</section>
     <section><h2>How it works</h2>
-      <p>Several times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive, YouTube and Odysee for recordings from these events, and follows up links that ravers send in. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
+      <p>Several times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive, YouTube, Odysee and podcasts for recordings from these events, and follows up links that ravers send in. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
       <p>Old tapes are labelled by hand, so some details will be wrong or missing. Each set carries one of three marks.</p>
       <dl class="marks"><dt>Full details</dt><dd>The upload names the event, the DJ and the date.</dd><dt>Partial</dt><dd>The event is clear but something is missing, usually the date.</dd><dt>Unsure match</dt><dd>It might not be from the event at all. These are hidden unless you switch them on.</dd></dl>
       <button class="option${store.setting('unsure') ? ' is-on' : ''}" data-action="setting-unsure" aria-pressed="${!!store.setting('unsure')}"><span>Show unsure matches everywhere<small>${plural(unsure, 'set')} of ${num(s)}</small></span>${icon('check')}</button>
       <p class="quiet">Spotted a mistake? Open the set and tap Report a problem.</p></section>
-    <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them. Some recordings were tracked down through <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, where fans write down what was played, and <a href="https://www.ukraves.co.uk" target="_blank" rel="noopener">UK Raves</a>, a diary of past nights.</p>
+    <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them. Some recordings were tracked down through <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, where fans write down what was played, <a href="https://www.ukraves.co.uk" target="_blank" rel="noopener">UK Raves</a>, a diary of past nights, and the <a href="https://podcastindex.org" target="_blank" rel="noopener">Podcast Index</a>, an open list of every podcast.</p>
       <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
       <p class="quiet">The app adds one to a public total when somebody opens it, plays a set, or has a set carry on or stop as their phone locks. It doesn’t know or keep who you are. <a href="#/visitors">See the totals</a></p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
@@ -620,7 +620,7 @@ function lockedPage() {
     <section><h2>If it still stops</h2><ul class="steps plain">
       <li>Press play on the lock screen. If that does nothing, unlock the phone and press play in the app.</li>
       ${phone ? remedies() : '<li>Close any other tabs that are playing something, then turn the phone off and on again.</li>'}
-    </ul>${store.setting('mixapp') ? mixSwitch() : ''}<p class="quiet">Queued sets from the Internet Archive follow on by themselves with the phone locked. The rest wait until you unlock it.</p></section>
+    </ul>${store.setting('mixapp') ? mixSwitch() : ''}<p class="quiet">Queued sets from the Internet Archive and podcasts follow on by themselves with the phone locked. The rest wait until you unlock it.</p></section>
     <div class="hero-actions"><button class="btn" data-action="share-locked">${icon('share')}Send this page to a friend</button></div>`;
 }
 
@@ -662,7 +662,7 @@ function testBox() {
 const drawTest = () => { const box = view.querySelector('#test'); if (box) box.innerHTML = testBox(); };
 
 function testStep(step) {
-  const pool = lib.sets.filter((s) => s.conf === 2 && s.duration > 2400 && (step === 'archive' ? playsHere(s) : s.platform === 'mixcloud') && lib.eventById.get(s.events[0])?.core);
+  const pool = lib.sets.filter((s) => s.conf === 2 && s.duration > 2400 && (step === 'archive' ? s.platform === 'archive' && playsHere(s) : s.platform === 'mixcloud') && lib.eventById.get(s.events[0])?.core);
   const set = pool[Math.floor(Math.random() * pool.length)]; if (!set) return toast('No sets yet');
   test = step === 'archive' ? { step, id: set.id } : { ...test, step, id: set.id, note: '' };
   player.play(set, true); drawTest();
@@ -837,12 +837,12 @@ function details(set) {
         ${fact('Arena', esc(set.arena))}
         ${fact('Sound', esc(set.genres.join(', ')))}
         ${fact('Length', esc([fmtLength(set.duration), set.part].filter(Boolean).join(', ')))}
-        ${set.platform === 'web' ? fact('Shared by', esc(siteName(set))) : fact('Uploaded by', `${esc(set.uploader)} on ${PLATFORM_NAME[set.platform]}`)}
+        ${set.platform === 'web' ? fact('Shared by', esc(siteName(set))) : set.platform === 'podcast' ? fact('Podcast', esc(set.uploader)) : fact('Uploaded by', `${esc(set.uploader)} on ${PLATFORM_NAME[set.platform]}`)}
         ${fact('Upload title', esc(set.title))}
       </dl>
       <p class="quiet mark c${set.conf}">${mark}</p>
       <div class="chips">
-        <a class="chip" href="${esc(set.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(set))}${icon('out')}</a>
+        <a class="chip" href="${esc(set.url)}" target="_blank" rel="noopener">${set.platform === 'podcast' ? 'Open the podcast' : `Open on ${esc(siteName(set))}`}${icon('out')}</a>
         <span data-more="${set.id}">${moreLinks(set)}</span>
         ${night.length > 1 ? `<a class="chip" href="#/night/${e.id}/${set.date}">All ${night.length} sets from this night</a>` : ''}
       </div>
