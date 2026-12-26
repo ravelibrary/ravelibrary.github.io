@@ -3,15 +3,12 @@
 import { PLATFORM_NAME, siteName, headline, eventLine, fmtDate, lib, playsHere, spareOf } from './data.js';
 import { store } from './store.js';
 import { icon, esc } from './ui.js';
-import { musicPage } from './phone.js';
 
 let current = null;
 let dock = null;
 let scTimer = null;
 let onUnlock = false; // the queue is waiting for the phone to be unlocked
-let gauge = null; // asks the player how far it has got, in seconds. Not every site's player can say
 let heard = false; // whether it is really making a noise, as opposed to being told to
-let left = null; // where the set had got to when the screen went off
 const scripts = new Map();
 
 function loadScript(src) {
@@ -48,18 +45,19 @@ function embed(set) {
 const tape = document.createElement('audio');
 tape.controls = true; tape.preload = 'auto';
 let handlers = {};
-for (const ev of ['playing', 'waiting', 'pause', 'ended', 'error', 'timeupdate', 'stalled']) tape.addEventListener(ev, () => { if (left && ev !== 'timeupdate') left.log.push(`${ev} ${Math.round((Date.now() - left.at) / 1000)}s`); handlers[ev]?.(); });
+for (const ev of ['playing', 'waiting', 'pause', 'ended', 'error', 'timeupdate', 'stalled']) tape.addEventListener(ev, () => handlers[ev]?.());
 
 function setPlaying(on) { dock?.classList.toggle('is-playing', on); }
-// Sets that open somewhere else: a collector's own site, or Mixcloud's app if that switch is on.
-export const elsewhere = (set) => set.platform === 'web' || (set.platform === 'mixcloud' && !!store.setting('mixapp'));
-// A real link, because that is what a phone hands to an app.
+// Sets that open somewhere else: a collector's own site.
+export const elsewhere = (set) => set.platform === 'web';
 function goTo(url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
-function sound(on) { heard = on; setPlaying(on); if (left) left.log.push(`${on ? 'play' : 'pause'} ${Math.round((Date.now() - left.at) / 1000)}s`); }
+function sound(on) { heard = on; setPlaying(on); }
+// Tells the phone this page plays music, not sound effects. Players from other sites can't say so for themselves.
+function musicPage() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones don't have it */ } }
 
 function wire(set, frame) {
   const stillThis = () => current && current.id === set.id;
-  gauge = null; heard = false;
+  heard = false;
   // Another site's player puts its own name on the lock screen, so ours is taken off first.
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = null;
@@ -85,7 +83,6 @@ function wire(set, frame) {
       // With the screen locked, an iPhone goes to sleep the moment a recording ends, so the next one is put on just before that.
       timeupdate: () => { if (document.hidden && stillThis() && frame.duration > 60 && frame.duration - frame.currentTime < 1.5 && store.queue().some((id) => { const s = lib.byId.get(id); return s && playsHere(s); })) player.next(true); },
     };
-    gauge = async () => frame.currentTime;
     if (frame === tape) handlers = on; else for (const [k, fn] of Object.entries(on)) frame.addEventListener(k, fn);
     frame.play()?.catch((err) => { if (err.name === 'NotAllowedError') note.hidden = true; }); // the phone wants a tap on the play button first
     if ('mediaSession' in navigator) {
@@ -103,7 +100,6 @@ function wire(set, frame) {
       if (!stillThis() || !window.Mixcloud) return;
       const w = window.Mixcloud.PlayerWidget(frame);
       w.ready.then(() => {
-        if (stillThis()) gauge = () => w.getPosition();
         w.events.play.on(() => stillThis() && sound(true));
         w.events.pause.on(() => stillThis() && sound(false));
         w.events.progress.on(() => { if (stillThis() && !heard) sound(true); }); // it may have started before we were listening
@@ -114,7 +110,6 @@ function wire(set, frame) {
     loadScript('https://w.soundcloud.com/player/api.js').then(() => {
       if (!stillThis() || !window.SC) return;
       const w = window.SC.Widget(frame);
-      gauge = () => new Promise((done) => w.getPosition((ms) => done(ms / 1000)));
       w.bind(window.SC.Widget.Events.PLAY, () => {
         if (!stillThis()) return;
         sound(true);
@@ -144,16 +139,14 @@ window.addEventListener('message', (ev) => {
   if (st === 1) setPlaying(true); else if (st === 2) setPlaying(false); else if (st === 0) player.next(true);
 });
 
-function render(soundOnly = false) {
+function render() {
   dock = document.getElementById('dock');
   if (!current || !playsHere(current)) { handlers = {}; if (tape.src) { tape.pause(); tape.removeAttribute('src'); tape.load(); } }
-  if (!current) { gauge = null; dock.hidden = true; dock.innerHTML = ''; document.body.classList.remove('has-dock'); return; }
+  if (!current) { dock.hidden = true; dock.innerHTML = ''; document.body.classList.remove('has-dock'); return; }
   const set = current;
-  const own = embed(set);
-  const e = own.film && soundOnly ? { audio: own.film, height: 56 } : own;
+  const e = embed(set);
   const queued = store.queue().length;
   const event = lib.eventById.get(set.events[0]);
-  const tip = player.tipFor?.(set, soundOnly) || '';
   dock.hidden = false;
   dock.className = 'dock' + (e.video ? ' dock-video' : '') + (set.crate ? ' dock-crate' : '');
   dock.style.setProperty('--c1', event?.colors?.[0] || '#FF4D97');
@@ -170,7 +163,6 @@ function render(soundOnly = false) {
       <a class="icon-btn" href="${esc(set.url)}" target="_blank" rel="noopener" aria-label="Open on ${PLATFORM_NAME[set.platform]}">${icon('out')}</a>
       <button class="icon-btn" data-action="stop" aria-label="Close player">${icon('close')}</button>
     </div>
-    ${tip ? `<p class="dock-tip">${tip}</p>` : ''}
     <div class="dock-frame" style="${e.video || e.audio || set.crate ? '' : `height:${e.height}px`}">
       ${e.audio ? `<p class="dock-note">Starting. ${set.platform === 'podcast' ? 'This' : 'The Internet Archive'} can take a few seconds.</p>` : e.film ? `<video controls autoplay playsinline preload="metadata" src="${esc(e.film)}"></video>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
     </div>`;
@@ -181,26 +173,10 @@ function render(soundOnly = false) {
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && onUnlock) { onUnlock = false; player.next(true); } });
 
-// When the screen goes off, note how far the set has got. When it comes back on, see whether the set kept up. That is how
-// the app finds out what carries on with this phone locked, instead of guessing. 'moved' is null if it wasn't playing.
-document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) {
-    left = current ? { set: current, at: Date.now(), from: gauge && heard ? gauge() : null, log: [] } : null;
-    return;
-  }
-  const note = left; left = null;
-  if (!note || current !== note.set) return; // a queued set has taken over, so it plainly carried on
-  const away = (Date.now() - note.at) / 1000;
-  const soon = (answer) => Promise.race([answer, new Promise((done) => setTimeout(() => done(null), 4000))]);
-  const from = await soon(note.from), to = note.from && gauge ? await soon(gauge()) : null;
-  const moved = !note.from ? null : from === null || to === null ? 0 : Math.max(0, to - from); // no answer means the player has been shut down
-  document.dispatchEvent(new CustomEvent('player:away', { detail: { set: note.set, away, moved, log: note.log } }));
-});
-
 export const player = {
   current: () => current,
-  play(set, here = false) {
-    if (elsewhere(set) && !here) { store.played(set.id); store.dequeue(set.id); goTo(set.url); return; }
+  play(set) {
+    if (elsewhere(set)) { store.played(set.id); store.dequeue(set.id); goTo(set.url); return; }
     current = set; onUnlock = false;
     musicPage();
     if (!set.crate) { store.played(set.id); store.dequeue(set.id); }
@@ -217,14 +193,6 @@ export const player = {
     const set = asleep ? waiting.find(playsHere) : waiting[0];
     if (set) this.play(set);
     else if (auto) { setPlaying(false); onUnlock = asleep && waiting.length > 0; }
-  },
-  justSound() { if (current) { render(true); setPlaying(true); } },
-  // Puts a message in the line above the player.
-  say(html) {
-    if (!current || !dock) return;
-    let line = dock.querySelector('.dock-tip');
-    if (!line) { line = document.createElement('p'); line.className = 'dock-tip'; dock.querySelector('.dock-bar').after(line); }
-    line.innerHTML = html;
   },
   stop() { current = null; clearInterval(scTimer); render(); document.dispatchEvent(new CustomEvent('player:change')); },
   refresh() {
