@@ -1,4 +1,4 @@
-import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, staysOn, isFilm, playsHere, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
+import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, staysOn, isFilm, playsHere, PLATFORM_NAME, siteName, crateSet, LENGTHS, SORTS } from './data.js';
 import { store } from './store.js';
 import { player, elsewhere } from './player.js';
 import { pin } from './board.js';
@@ -63,7 +63,7 @@ function route() {
   if (page !== 'locked') test = null;
   if (!keepSheet) closeSheet();
   observer?.disconnect();
-  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, locked: lockedPage };
+  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, crates: cratesPage, locked: lockedPage };
   document.body.dataset.page = page;
   (!pages[page] || enough(page, parts, params) ? pages[page] || home : opening)(parts, params);
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-on', a.dataset.nav === navFor(page)));
@@ -74,7 +74,7 @@ function route() {
 }
 // The front page, the events and the phone check can be shown before the list has arrived. The first part of it is enough for
 // "Your scene" and the biggest names. Everything else waits for the rest.
-const EARLY = ['home', 'events', 'locked', 'visitors'];
+const EARLY = ['home', 'events', 'locked', 'visitors', 'crates'];
 function enough(page, parts, params) {
   if (lib.full || EARLY.includes(page)) return true;
   if (!lib.ready) return false;
@@ -89,7 +89,7 @@ const opening = () => {
 };
 let onceOpen = null;
 const whenReady = (fn) => { if (lib.ready) return fn(); onceOpen = fn; toast('One moment, the library is still opening'); };
-const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help', locked: 'help' }[page] || 'home');
+const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', crates: 'events', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help', locked: 'help' }[page] || 'home');
 
 // ---------- Building blocks ----------
 
@@ -230,6 +230,7 @@ function home() {
       <div class="hero-actions">
         <button class="btn" data-action="lucky">${icon('dice')}Lucky dip</button>
         <a class="btn" href="#/artists">${icon('people')}DJs and MCs</a>
+        <a class="btn" href="#/crates">${icon('crate')}Crates</a>
         <a class="btn" href="#/wanted">${icon('flag')}Wanted sets</a>
         <a class="btn" href="#/help">${icon('help')}Help</a>
       </div>
@@ -420,6 +421,7 @@ function eventPage(parts, params) {
     </header>
     ${sets.length ? `
       ${histogram(yearHistogram(sets), (y) => browseLink({ e: [e.id], y0: y, y1: y }))}
+      <p class="crate-line" id="crate-line" data-event="${e.id}">${crateLine(e.id)}</p>
       <div class="tabs" role="tablist">
         ${[['nights', 'Nights', nights.length], ['all', 'All sets', sets.length], ['djs', 'DJs', countBy(sets, (s) => s.djs).length], ['mcs', 'MCs', countBy(sets, (s) => s.mcs).length], ['flyers', 'Flyers', null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/event/${e.id}${k === 'nights' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}
       </div>
@@ -582,6 +584,7 @@ function helpPage(parts, params) {
       ${setForm()}</section>
     <section><h2>How it works</h2>
       <p>Several times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive, YouTube, Odysee and podcasts for recordings from these events, and follows up links that ravers send in. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
+      <p>SoundCloud does not let an app copy its lists. Its big collections are in the <a href="#/crates">crates</a>, just as their owners keep them, and play here in SoundCloud’s own player.</p>
       <p>Old tapes are labelled by hand, so some details will be wrong or missing. Each set carries one of three marks.</p>
       <dl class="marks"><dt>Full details</dt><dd>The upload names the event, the DJ and the date.</dd><dt>Partial</dt><dd>The event is clear but something is missing, usually the date.</dd><dt>Unsure match</dt><dd>It might not be from the event at all. These are hidden unless you switch them on.</dd></dl>
       <button class="option${store.setting('unsure') ? ' is-on' : ''}" data-action="setting-unsure" aria-pressed="${!!store.setting('unsure')}"><span>Show unsure matches everywhere<small>${plural(unsure, 'set')} of ${num(s)}</small></span>${icon('check')}</button>
@@ -790,6 +793,26 @@ function wantedPage(parts, params) {
   if (params.ask) requestAnimationFrame(() => view.querySelector('#ask')?.scrollIntoView());
 }
 
+// ---------- Crates ----------
+// Whole collections that live on SoundCloud, picked by hand. They play here, in SoundCloud's own player.
+
+const cratesFor = (id) => lib.crates.filter((c) => c.e.includes(id));
+function crateLine(id) {
+  const n = cratesFor(id).length;
+  return n ? `<a href="#/crates?e=${id}">${icon('crate')}${n === 1 ? 'A crate of these on SoundCloud' : `${n} crates of these on SoundCloud`}</a>` : '';
+}
+function cratesPage(parts, params) {
+  const e = lib.eventById.get(params.e), some = e ? cratesFor(e.id) : lib.crates;
+  view.innerHTML = `${pageHead(e ? `${e.name} crates` : 'Crates', 'Whole collections that live on SoundCloud. Tap one and it plays here, with a list of what is in it.', e ? '#/event/' + e.id : '#/')}
+    <ul class="rows">${some.map((c) => `<li class="row${player.current()?.key === c.u ? ' is-current' : ''}" style="${eventStyle({ events: c.e })}" data-crate="${esc(c.u)}">
+      <button class="row-main" data-action="crate" data-crate="${esc(c.u)}">
+        <span class="art" aria-hidden="true">${icon('crate')}</span>
+        <span class="row-text"><strong>${esc(c.t)}</strong>${c.s ? `<span class="row-event"><span>${esc(c.s)}</span></span>` : ''}<span class="row-meta">${c.n ? `<span>${plural(c.n, 'set')}</span>` : ''}${c.by && c.by !== c.t ? `<span>${esc(c.by)}</span>` : ''}</span></span>
+      </button></li>`).join('')}</ul>
+    ${e && some.length < lib.crates.length ? '<p class="more"><a href="#/crates">All the crates</a></p>' : ''}
+    <p class="quiet">SoundCloud does not let an app copy its lists, so sets that are only in a crate do not come up when you search.</p>`;
+}
+
 // ---------- Set details ----------
 
 async function setPage(parts) {
@@ -899,7 +922,13 @@ const actions = {
   },
   queue(el) { toast(store.enqueue(el.dataset.id) ? 'Added to queue' : 'Already in the queue'); player.refresh(); if (!player.current()) player.next(); },
   next() { player.next(); },
-  stop() { const prev = player.current()?.id; player.stop(); if (prev) refreshRows(prev); },
+  crate(el) {
+    const c = lib.crates.find((x) => x.u === el.dataset.crate), prev = player.current()?.id; if (!c) return;
+    player.play(crateSet(c)); if (prev) refreshRows(prev);
+    document.querySelectorAll('.row[data-crate]').forEach((li) => li.classList.toggle('is-current', li.dataset.crate === c.u));
+  },
+  'crate-list'(el) { const small = document.getElementById('dock').classList.toggle('is-small'); el.setAttribute('aria-expanded', !small); },
+  stop() { const prev = player.current()?.id; player.stop(); if (prev) refreshRows(prev); document.querySelectorAll('.row.is-current[data-crate]').forEach((li) => li.classList.remove('is-current')); },
   'close-sheet': closeSheet,
   share(el) { const set = lib.byId.get(el.dataset.id); if (set) shareOrCopy({ title: 'Rave Library', text: `${headline(set)}, ${eventLine(set)} ${fmtDate(set)}`.trim(), url: `${location.origin}${location.pathname}#/set/${set.id}` }); },
   'share-page'() { shareOrCopy({ title: 'Rave Library', text: view.querySelector('h1')?.textContent.trim(), url: location.href }); },
@@ -1021,7 +1050,7 @@ async function start() {
   let up = false;
   const show = (what) => {
     const page = document.body.dataset.page;
-    if (what === 'extras') { if (lib.ready && (['flyers', 'wanted', 'night'].includes(page) || /tab=flyers/.test(location.hash))) route(); return; }
+    if (what === 'extras') { const line = document.getElementById('crate-line'); if (line) line.innerHTML = crateLine(line.dataset.event); if (page === 'crates') route(); else if (lib.ready && (['flyers', 'wanted', 'night'].includes(page) || /tab=flyers/.test(location.hash))) route(); return; }
     // The front page is only topped up once it is showing, so nothing jumps and nobody loses what they were typing.
     if (up && page === 'home') { if (lib.ready) fillHome(); if (lib.full) countHome(); }
     else if (!up || view.querySelector('.loading')) { up = true; lastHash = ''; route(); }
