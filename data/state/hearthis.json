@@ -674,9 +674,27 @@
   "h5": 4,
   "h7dkxtdf": 4,
   "haniel-vd": 4,
-  "hansjorg-stettler": 4
+  "hansjorg-stettler": 4,
+  "hansjrg-stettler-yi": 4,
+  "hard-n-fast": 4,
+  "hardcore": 4,
+  "hardfix": 4,
+  "hardrecordz": 4,
+  "harlemoverdrive": 4
  },
  "runs": [
+  {
+   "started": "2026-12-26T20:49:13.659Z",
+   "requests": 101,
+   "added": {
+    "tracks": 23,
+    "hearthis": 70
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-26T20:59:16.621Z"
+  },
   {
    "started": "2026-12-26T19:49:00.937Z",
    "requests": 631,
