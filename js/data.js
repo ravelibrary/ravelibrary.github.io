@@ -56,14 +56,14 @@ export async function loadLibrary() {
   // The big list of sets is fetched once per library update, then served from the phone's own copy.
   let version = '';
   try { version = (await get('data/version.json')).v || ''; } catch { /* first deploy: no version file yet */ }
+  const flyers = get('data/flyers.json').catch(() => []); // an extra: the library still opens without them
   const [ev, raw] = await Promise.all([get('data/events.json'), version ? fetch(`data/sets.json?v=${encodeURIComponent(version)}`).then((r) => { if (!r.ok) throw new Error('sets ' + r.status); return r.json(); }) : get('data/sets.json')]);
   const auto = (raw.autoEvents || []).map((e) => ({ ...e, group: 'archive', auto: true, genres: [], match: [] }));
   lib.groups = auto.length ? [...ev.groups, { id: 'archive', name: 'More from the archives' }] : ev.groups;
   lib.events = [...ev.events, ...auto].map((e) => ({ ...e, sets: [], years: [null, null] }));
   lib.eventById = new Map(lib.events.map((e) => [e.id, e]));
   lib.generated = raw.generated;
-  // Flyers are an extra: the library opens without waiting for them.
-  get('data/flyers.json').then((list) => { lib.flyers = list.filter((f) => f.f && lib.eventById.has(f.e)); document.dispatchEvent(new CustomEvent('flyers:ready')); }).catch(() => {});
+  lib.flyers = (await flyers).filter((f) => f.f && lib.eventById.has(f.e));
 
   lib.sets = raw.sets.map((r) => {
     const s = {
