@@ -93,7 +93,7 @@ const PALETTE = [['#FF4D97', '#FFD84A'], ['#3FE0D0', '#7A5CFF'], ['#FF7A3D', '#F
 // the plain event ("Warning") with the rest kept as the night's name.
 const autoKey = (n) => n.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const NOT_EVENTS = new Set(['hardcore', 'arena', 'bangkok', 'dizzyuk', 'uncle dugs', 'melvin', 'hcore', 'reload', 'north radical', 'jungle', 'old skool', 'oldskool', 'live', 'rave', 'techno', 'house', 'drum & bass']);
-const isNotEvent = (n) => NOT_EVENTS.has(n.toLowerCase()) || knownNames.has(n.toLowerCase()) || /\b(?:fm|radio|b2b)\b/i.test(n) || /^(?:dj|mc)\b/i.test(n) || /\s&\s(?:steal|def)\b/i.test(n);
+const isNotEvent = (n) => NOT_EVENTS.has(n.toLowerCase()) || knownNames.has(n.toLowerCase()) || /\b(?:fm|radio|b2b)\b/i.test(n) || /^(?:uk rave (?:mix)?tapes|rave library online|rave ?downloads|rave preservation|rave archive|175bpm|golden era|media timeline|t saturday night|warehouse|bagleys?|the leisurebowl|sanctuary|planet|retro|code|void)\b/i.test(n) || /^(?:dj|mc)\b/i.test(n) || /\s&\s(?:steal|def)\b/i.test(n);
 for (const s of sets) if (s.autoName) {
   s.autoName = s.autoName.replace(/[~\s]+$/, '').trim();
   if (!s.autoName || isNotEvent(s.autoName)) { s.autoDrop = true; }
