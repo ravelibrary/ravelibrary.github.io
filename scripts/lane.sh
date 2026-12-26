@@ -11,7 +11,7 @@ git config user.email "actions@users.noreply.github.com"
 
 save() {
   # The finished list is made fresh each time the app is published, so it isn't kept in the history.
-  git rm -q --cached --ignore-unmatch data/sets.json data/version.json data/summary.json
+  [ -d data/raw/mixcloud ] && git rm -q --cached --ignore-unmatch data/sets.json data/version.json data/summary.json data/state.json
   git add -A data/raw data/state
   [ -f data/flyers.json ] && git add data/flyers.json
   if git diff --cached --quiet; then echo "Nothing new to save."; return 0; fi
