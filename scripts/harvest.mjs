@@ -856,8 +856,8 @@ async function sites() {
 // Once a month, the YouTube links on sites that keep a diary of past nights. The YouTube search looks them up.
 async function pointers() {
   const P = (state.manual.pointers ??= { sets: [], mixes: [] });
-  if (P.at > daysAgo(30)) return;
-  try { summary.added.pointers = await readPointers({ get, notes: P, sleep, log }); P.at = today; } catch (err) { halted('Pointers', err); }
+  if (P.v === 2 && P.at > daysAgo(30)) return;
+  try { summary.added.pointers = await readPointers({ get, notes: P, sleep, log }); P.v = 2; P.at = today; } catch (err) { halted('Pointers', err); }
 }
 
 // ---------- Odysee ----------
