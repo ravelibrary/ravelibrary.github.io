@@ -37,7 +37,7 @@ jobs:
           mkdir -p _site/data
           cp -r index.html manifest.webmanifest manifest-browser.webmanifest sw.js robots.txt css js icons fonts _site/
           cp data/home.json data/lib.json data/rest.json data/version.json _site/data/
-          cp -r data/x _site/data/
+          cp -r data/x data/t _site/data/
           for f in flyers wanted crates; do if [ -f "data/$f.json" ]; then cp "data/$f.json" _site/data/; fi; done
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
