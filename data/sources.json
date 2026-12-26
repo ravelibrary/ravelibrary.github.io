@@ -292,7 +292,15 @@
   "channels": [],
   "channelUnitsPerRun": 5400,
   "channelAt": 1,
-  "playlistUnitsPerRun": 2000
+  "playlistUnitsPerRun": 2000,
+  "playlists": [
+   "PLYAfyJvjqI5jZjjhJbanlRcMgqKu9Ih8t"
+  ]
  },
- "rules": 3
+ "rules": 3,
+ "hearthis": {
+  "accounts": [
+   "mysticalc"
+  ]
+ }
 }
