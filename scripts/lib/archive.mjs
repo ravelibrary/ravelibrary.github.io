@@ -97,6 +97,11 @@ export function readName(file, itemTitle, has) {
   let side = '';
   base = base.replace(/^(?:tape|cd|disc|track)\s*\d+\s*(?:\(?(?:side\s*)?([ab])\)?)?\s*[-.:)]*\s+/i, (x, ab) => { if (ab) side = ' Side ' + ab.toUpperCase(); return ''; }).replace(/^\d{1,3}\s*[-.)]\s+/, '');
   const tidyTop = (t) => squash(t.replace(/_/g, ' ').replace(/^\(\w+\)\s*/, '').replace(/[\u2013\u2014]/g, '-').replace(/ - (?:complete|original|limited|\d+[ -]tape|\d+[ -]cd|tape pack|live set|full).*$/i, '').replace(/\s*\(?\d+[ -](?:tape|cd)[ -]?pack\)?.*$/i, ''));
+  // "slipA" says nothing by itself, so an item about a single set lends its own title.
+  if (!has(base) && has.dj && !has.dj(base) && has(itemTitle) && has.dj(itemTitle)) {
+    const end = /(?:side|part|pt|tape|cd)?[ -]*([ab]|\d{1,2})$/i.exec(base);
+    if (end) return { title: tidyTop(itemTitle) + (/[ab]/i.test(end[1]) ? ' Side ' + end[1].toUpperCase() : ' Part ' + +end[1]), venue: '' };
+  }
   const around = [...folders].reverse().concat(itemTitle).map(tidyTop);
   if (!has(base)) { const c = around.find((t) => has(t)) || (/@| at /i.test(base) ? '' : tidyTop(itemTitle)); if (c) base += ' @ ' + c; }
   if (!has.date(base)) { const c = around.map((t) => has.date(t)).find(Boolean); if (c) base += ' ' + c; }
