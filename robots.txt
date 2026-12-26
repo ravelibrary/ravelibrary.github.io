@@ -1,2 +1,11 @@
+# These fetch the picture and wording shown when somebody shares the link.
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: WhatsApp
+User-agent: Twitterbot
+User-agent: TelegramBot
+User-agent: Discordbot
+Allow: /
+
 User-agent: *
 Disallow: /
