@@ -564,7 +564,7 @@ async function youtube() {
 async function manual() {
   const list = readJson('data/manual.json', []);
   const raw = readRaw('manual');
-  let added = 0;
+  let added = 0, refused = false;
   for (const entry of list) {
     const info = linkInfo(entry.url || '');
     if (!info) { summary.notes.push('Link not recognised: ' + entry.url); continue; }
@@ -575,11 +575,13 @@ async function manual() {
       youtube: `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(entry.url)}`,
       soundcloud: `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(entry.url)}`,
     }[info.platform];
-    let title = entry.title || '', author = '';
+    let title = entry.title || '', author = info.platform === 'soundcloud' ? info.key.split('/')[0] : '';
     try {
-      if (oembed) { const o = await get(oembed, { tries: 2 }); if (o) { title = title || o.title || ''; author = o.author_name || ''; } }
+      if (info.platform === 'soundcloud' && refused) { /* use the title given, or the words in the link */ }
+      else if (oembed) { const o = await get(oembed, { tries: 2 }); if (o) { title = title || o.title || ''; author = o.author_name || ''; } }
       else { const o = await get(`https://archive.org/metadata/${info.key}/metadata`, { tries: 2 }); title = title || o?.result?.title || ''; author = o?.result?.creator || ''; }
-    } catch (err) { if (err instanceof Stop) break; }
+    } catch (err) { if (/budget or time/.test(err.message)) break; if (info.platform === 'soundcloud') refused = true; }
+    if (!title && info.platform === 'soundcloud') title = (info.key.split('/')[1] || '').replace(/-/g, ' ').trim();
     if (!title) { summary.notes.push('Could not read: ' + entry.url); continue; }
     raw[id] = { n: title, u: author, f: today };
     added++;
