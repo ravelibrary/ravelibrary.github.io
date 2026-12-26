@@ -30,15 +30,19 @@ const ambiguousIds = new Set(parser.events.filter((e) => e.ambiguous).map((e) =>
 const ARCHIVE_JUNK = /\b(?:podcast|episode|ep\.?\s?\d+|s\d+e\d+|digest|season|chapter|sermon|review|interview|album|lp|take \d+|uncut|edition|news|records\]|fm|radio|show|speedrun|vol(?:ume)?\.? ?\d+)\b/i;
 // John Kelly is a DJ and also a US general, and Bad Company is a video game too.
 const NOT_MUSIC = /\b(?:c-?span\d?|testif\w+|hearings?|senate|senator|congress(?:man|ional)?|city council|nominee|battlefield|gameplay|walkthrough|xbox|playstation|ps[2-5]|minecraft|warcraft|sermon|church service|holy mass|lecture|keynote|seminar|webinar|newscast|tv news|mental health|bible|baseball|basketball|football|wrestling|ww[ef]|cartoon|trailer)\b/i;
+// The Internet Archive's biggest live music collection is American jam bands, taped and dated just as carefully as raves were.
+const OTHER_SCENES = /\b(?:jerry garcia|grateful dead|ratdog|furthur|phish|trey anastasio|mike gordon|medeski|widespread panic|string cheese|the disco biscuits|umphrey'?s|dave matthews|gov'?t mule|strawberry jam|leftover salmon|yonder mountain|keller williams|sound tribe|blues traveler|warren haynes|allman|bela fleck|big head todd|derek trucks|tedeschi|railroad earth|greensky)\b/i;
 function archiveOk(r, title) {
-  if (!r || NOT_MUSIC.test(title)) return false;
+  if (!r || NOT_MUSIC.test(title) || OTHER_SCENES.test(title)) return false;
   if ([...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()))) return true;
   if (ARCHIVE_JUNK.test(title)) return false;
   if (/(?:,|\s)\s?(?:NY|NYC|NJ|CA|PA|OH|TX|FL|MA|IL|MI|WA|CT|MD|VA|NC|GA|CO|MN|WI|AZ)\b/.test(title)) return false; // American bands, not British raves
   const fullDate = Boolean(r.date && r.date.length === 10);
   const firm = r.events.some((id) => !ambiguousIds.has(id));
   if (firm) return fullDate || Boolean(r.year && r.djs.length && /@|\blive\b/i.test(title));
-  return fullDate && r.year >= 1988 && r.year <= 2012 && /\b(?:dj|mc|rave|hardcore|jungle|techno|house|trance|gabber|live|set|side|tape|part|mix)\b/i.test(title);
+  // "Live" and a date are enough at a night we list; anywhere else the title has to say what kind of music it is.
+  const listed = r.events.some((id) => id !== 'other' && !id.startsWith('a-'));
+  return fullDate && r.year >= 1988 && r.year <= 2012 && (/\b(?:djs?|mcs?|raves?|hardcore|jungle|techno|house|trance|gabber|makina|acid|garage|drum|dnb|d&b|hardstyle)\b/i.test(title) || (listed && /\b(?:live|set|side ?[ab12]?|tape|part|mix)\b/i.test(title)));
 }
 
 // Mixes made at home, competition entries, albums and radio shows often carry an event's name.
