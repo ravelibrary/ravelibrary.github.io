@@ -305,8 +305,9 @@ function browse(parts, params) {
 }
 // Tunes that match what was typed, above the sets that do.
 async function songBox(q, only) {
-  const box = view.querySelector('#songs'), hits = (await findSongs(q)).filter(played);
-  if (!box.isConnected || !hits.length) return;
+  const box = view.querySelector('#songs'), slow = setTimeout(() => { box.innerHTML = '<p class="quiet" role="status">Looking for songs by that name too</p>'; box.hidden = false; }, 700);
+  const hits = (await findSongs(q)).filter(played); clearTimeout(slow); if (!box.isConnected) return;
+  if (!hits.length) return (box.hidden = true);
   box.innerHTML = `<h2>Songs</h2>${songList(hits.slice(0, only ? 12 : 4))}${hits.length > (only ? 12 : 4) ? `<p class="more"><a href="#/songs?q=${enc(q)}">All ${num(hits.length)} songs</a></p>` : ''}`;
   box.hidden = false;
   if (only) view.querySelector('#results').innerHTML = '<p class="quiet">No set has that in its own name. Tap a song above to see the sets it was played in.</p>';
@@ -515,6 +516,7 @@ async function songsPage(parts, params) {
     <div id="results"></div>`;
   const box = view.querySelector('#results');
   if (!haveSongs()) return (box.innerHTML = noSongs());
+  box.innerHTML = '<p class="loading" role="status">Looking through the track lists</p>';
   const hits = q ? (await findSongs(q)).filter(played) : await topSongs();
   if (location.hash !== at || !box.isConnected) return;
   box.innerHTML = hits.length ? `<section><h2>${q ? plural(hits.length, 'song') : 'Played the most'}</h2>${songList(hits.slice(0, 400))}</section>`
@@ -773,8 +775,9 @@ async function hangTunes(set, box, all = false) {
   const list = await tracksOf(set); if (!box.isConnected) return;
   if (!list.length) { box.innerHTML = haveSongs() ? `<p class="quiet">Nobody has written down the tunes in this one yet. <button class="link" data-action="add-tunes" data-id="${set.id}">Add them</button></p>` : ''; return; }
   const most = 12, some = all || list.length <= most + 3 ? list : list.slice(0, most), timed = list.some((t) => t.at >= 0), skips = canSkip(set);
-  box.innerHTML = `<h3>Tracks played</h3><ol${timed ? ' class="timed"' : ''}>${some.map((t) => `<li>${timed ? (t.at < 0 ? '<span></span>' : skips ? `<button data-action="play" data-id="${set.id}" data-at="${t.at || 1}" aria-label="Play from ${clock(t.at)}">${clock(t.at)}</button>` : `<span>${clock(t.at)}</span>`) : ''}<a href="${songLink(t.by, t.name)}"><strong>${esc(t.name)}</strong>${t.by ? `<span>${esc(t.by)}</span>` : ''}</a></li>`).join('')}</ol>
-    ${some.length < list.length ? `<button class="link" data-action="all-tunes" data-id="${set.id}">All ${list.length} tracks</button>` : ''}`;
+  const few = set.duration > 1200 && list.length < set.duration / 600; // a tune or two that somebody named, rather than the lot
+  box.innerHTML = `<h3>${few ? 'Some of the tracks' : 'Tracks played'}</h3><ol${timed ? ' class="timed"' : ''}>${some.map((t) => `<li>${timed ? (t.at < 0 ? '<span></span>' : skips ? `<button data-action="play" data-id="${set.id}" data-at="${t.at || 1}" aria-label="Play from ${clock(t.at)}">${clock(t.at)}</button>` : `<span>${clock(t.at)}</span>`) : ''}<a href="${songLink(t.by, t.name)}"><strong>${esc(t.name)}</strong>${t.by ? `<span>${esc(t.by)}</span>` : ''}</a></li>`).join('')}</ol>
+    ${some.length < list.length ? `<button class="link" data-action="all-tunes" data-id="${set.id}">All ${list.length} tracks</button>` : ''}${few ? `<p class="quiet"><button class="link" data-action="add-tunes" data-id="${set.id}">Add some more</button></p>` : ''}`;
 }
 function tunesSheet(set) {
   openSheet(`<header class="sheet-head"><h2>Add the tunes</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header>
