@@ -1,6 +1,7 @@
-import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, PLATFORM_NAME, siteName, crateSet, LENGTHS, SORTS } from './data.js';
+import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
+import { haveSongs, findSongs, songSets, tracksOf, topSongs } from './songs.js';
 import { store } from './store.js';
-import { player, elsewhere } from './player.js';
+import { player, elsewhere, canSkip } from './player.js';
 import { pin } from './board.js';
 import { esc, icon, toast, openSheet, closeSheet, shareOrCopy } from './ui.js';
 
@@ -59,7 +60,7 @@ function route() {
   const { parts, params } = parseHash();
   if (!keepSheet) closeSheet();
   observer?.disconnect();
-  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, crates: cratesPage };
+  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, songs: songsPage, song: songPage };
   const page = Object.keys(pages).includes(parts[0]) ? parts[0] : 'home'; // an old link to a page that has gone opens the front page
   document.body.dataset.page = page;
   (enough(page, parts, params) ? pages[page] : opening)(parts, params);
@@ -69,9 +70,9 @@ function route() {
   requestAnimationFrame(() => window.scrollTo(0, y));
   document.title = page === 'home' ? 'Rave Library' : `${view.querySelector('h1')?.firstChild?.textContent?.trim() || 'Rave Library'} | Rave Library`;
 }
-// The front page, the events and the crates can be shown before the list has arrived. The first part of it is enough for
+// The front page and the events can be shown before the list has arrived. The first part of it is enough for
 // "Your scene" and the biggest names. Everything else waits for the rest.
-const EARLY = ['home', 'events', 'visitors', 'crates'];
+const EARLY = ['home', 'events', 'visitors'];
 function enough(page, parts, params) {
   if (lib.full || EARLY.includes(page)) return true;
   if (!lib.ready) return false;
@@ -86,7 +87,7 @@ const opening = () => {
 };
 let onceOpen = null;
 const whenReady = (fn) => { if (lib.ready) return fn(); onceOpen = fn; toast('One moment, the library is still opening'); };
-const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', crates: 'events', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help' }[page] || 'home');
+const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', songs: 'songs', song: 'songs', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help' }[page] || 'home');
 
 // ---------- Building blocks ----------
 
@@ -122,18 +123,22 @@ async function hangCover(el) {
 const placeOf = (s) => (s.venue && s.city && !s.venue.includes(s.city) ? `${s.venue}, ${s.city}` : s.venue || s.city);
 const placeOfNight = (sets) => countBy(sets.filter((s) => s.venue), placeOf)[0]?.[0] || countBy(sets, (s) => s.city)[0]?.[0] || '';
 
-function setRow(set, { showEvent = true, inNight = false } = {}) {
+const clock = (at) => { const h = Math.floor(at / 3600), m = Math.floor(at / 60) % 60, s = String(at % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+
+// at: how far in to start, for a tune somebody looked up.
+function setRow(set, { showEvent = true, inNight = false, at = 0 } = {}) {
   const fav = store.isFav(set.id);
   const playing = player.current()?.id === set.id;
   const meta = [];
+  if (at) meta.push(`<span class="at">${canSkip(set) ? 'Starts at' : 'Played at'} ${clock(at)}</span>`);
   if (set.mcs.length) meta.push(`<span class="mcs">MC${set.mcs.length > 1 ? 's' : ''} ${esc(set.mcs.join(', '))}</span>`);
   if (!inNight && placeOf(set)) meta.push(`<span>${esc(placeOf(set))}</span>`); // the night's own page says it once, at the top
   if (set.arena) meta.push(`<span>${esc(set.arena)}</span>`);
   if (set.part) meta.push(`<span>${esc(set.part)}</span>`);
   if (set.duration) meta.push(`<span>${fmtLength(set.duration)}</span>`);
   if (elsewhere(set)) meta.push(`<span>Plays on ${esc(siteName(set))}</span>`);
-  return `<li class="row${playing ? ' is-current' : ''}${store.wasPlayed(set.id) ? ' was-played' : ''}" style="${eventStyle(set)}" data-set="${set.id}" data-ev="${inNight ? 2 : showEvent ? 1 : 0}">
-    <button class="row-main" data-action="play" data-id="${set.id}" aria-label="Play ${esc(headline(set))}, ${esc(eventLine(set))} ${esc(fmtDate(set))}">
+  return `<li class="row${playing ? ' is-current' : ''}${store.wasPlayed(set.id) ? ' was-played' : ''}" style="${eventStyle(set)}" data-set="${set.id}" data-ev="${inNight ? 2 : showEvent ? 1 : 0}"${at ? ` data-at="${at}"` : ''}>
+    <button class="row-main" data-action="play" data-id="${set.id}"${at ? ` data-at="${at}"` : ''} aria-label="Play ${esc(headline(set))}, ${esc(eventLine(set))} ${esc(fmtDate(set))}${at ? ' from ' + clock(at) : ''}">
       ${art(set)}
       <span class="row-text">
         <strong>${esc(headline(set))}</strong>
@@ -156,7 +161,7 @@ function renderList(target, sets, opts = {}) {
   target.innerHTML = '<ul class="rows"></ul><div class="sentinel"></div>';
   const ul = target.querySelector('ul');
   const more = () => {
-    ul.insertAdjacentHTML('beforeend', sets.slice(shown, shown + step).map((s) => setRow(s, opts)).join(''));
+    ul.insertAdjacentHTML('beforeend', sets.slice(shown, shown + step).map((s) => setRow(s, opts.ats ? { ...opts, at: opts.ats.get(s.id) } : opts)).join(''));
     shown += step;
     if (shown >= sets.length) { observer?.unobserve(target.querySelector('.sentinel')); target.querySelector('.sentinel').remove(); }
   };
@@ -214,13 +219,13 @@ function home() {
       ${shelf}
       <form class="search" data-action="search" role="search">
         ${icon('search')}
-        <input type="search" name="q" placeholder="DJ, MC, event, venue or year" aria-label="Search the library" autocomplete="off" enterkeyhint="search">
+        <input type="search" name="q" placeholder="DJ, MC, event, year or song" aria-label="Search the library" autocomplete="off" enterkeyhint="search">
         <button class="btn primary" type="submit">Search</button>
       </form>
       <div class="hero-actions">
         <button class="btn" data-action="lucky">${icon('dice')}Lucky dip</button>
         <a class="btn" href="#/artists">${icon('people')}DJs and MCs</a>
-        <a class="btn" href="#/crates">${icon('crate')}Crates</a>
+        <a class="btn" href="#/songs">${icon('note')}Songs</a>
         <a class="btn" href="#/wanted">${icon('flag')}Wanted sets</a>
         <a class="btn" href="#/help">${icon('help')}Help</a>
       </div>
@@ -274,7 +279,7 @@ function browse(parts, params) {
     ${pageHead('Browse', '')}
     <form class="search" data-action="search" role="search">
       ${icon('search')}
-      <input type="search" name="q" value="${esc(f.q)}" placeholder="DJ, MC, event, venue or year" aria-label="Search the library" autocomplete="off" enterkeyhint="search">
+      <input type="search" name="q" value="${esc(f.q)}" placeholder="DJ, MC, event, year or song" aria-label="Search the library" autocomplete="off" enterkeyhint="search">
       <button class="btn primary" type="submit">Search</button>
     </form>
     <div class="facets" role="group" aria-label="Filters">
@@ -285,6 +290,7 @@ function browse(parts, params) {
       }).join('')}
     </div>
     ${any ? `<div class="active">${activeChips(f, 'browse')}<a class="clear" href="${browseLink({ q: f.q, sort: f.sort })}">Clear filters</a></div>` : ''}
+    <section id="songs" hidden></section>
     <div class="result-bar">
       <strong aria-live="polite">${plural(results.length, 'set')}</strong>
       <label>Sort <select data-action="sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${(f.sort || 'date') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -295,6 +301,15 @@ function browse(parts, params) {
   else target.innerHTML = lib.sets.length
     ? empty('Nothing matches that', 'Try fewer filters or a different spelling. Old tapes are often labelled loosely. If you are after one set in particular, put it on the wanted list and other ravers can help.', `<a class="btn" href="#/browse">Start again</a> <a class="btn" href="#/wanted?ask=1">Ask for a set</a>`)
     : empty('No sets yet', 'The set finder has not finished its first run.');
+  if (f.q && lib.full) songBox(f.q, !results.length);
+}
+// Tunes that match what was typed, above the sets that do.
+async function songBox(q, only) {
+  const box = view.querySelector('#songs'), hits = (await findSongs(q)).filter(played);
+  if (!box.isConnected || !hits.length) return;
+  box.innerHTML = `<h2>Songs</h2>${songList(hits.slice(0, only ? 12 : 4))}${hits.length > (only ? 12 : 4) ? `<p class="more"><a href="#/songs?q=${enc(q)}">All ${num(hits.length)} songs</a></p>` : ''}`;
+  box.hidden = false;
+  if (only) view.querySelector('#results').innerHTML = '<p class="quiet">No set has that in its own name. Tap a song above to see the sets it was played in.</p>';
 }
 
 function facetSheet(key) {
@@ -407,7 +422,6 @@ function eventPage(parts, params) {
     </header>
     ${sets.length ? `
       ${histogram(yearHistogram(sets), (y) => browseLink({ e: [e.id], y0: y, y1: y }))}
-      <p class="crate-line" id="crate-line" data-event="${e.id}">${crateLine(e.id)}</p>
       <div class="tabs" role="tablist">
         ${[['nights', 'Nights', nights.length], ['all', 'All sets', sets.length], ['djs', 'DJs', countBy(sets, (s) => s.djs).length], ['mcs', 'MCs', countBy(sets, (s) => s.mcs).length], ['flyers', 'Flyers', null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/event/${e.id}${k === 'nights' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}
       </div>
@@ -486,6 +500,45 @@ function personPage(parts) {
   renderList(view.querySelector('#results'), applyFilters({ unsure: true }, all));
 }
 
+// ---------- Songs ----------
+// Tunes can be looked up in any set that somebody has written a track list for.
+
+const played = (x) => { x.count ??= x.at.reduce((n, at, i) => (i % 2 || !lib.sets[at] || !shown(lib.sets[at]) ? n : n + 1), 0); return x.count; };
+const songLink = (by, name) => `#/song?by=${enc(by)}&name=${enc(name)}`;
+const songList = (some) => `<ul class="songs">${some.map((x) => `<li><a href="${songLink(x.by, x.name)}"><span><strong>${esc(x.name)}</strong>${x.by ? `<span>${esc(x.by)}</span>` : ''}</span><b>${plural(x.count ?? x.sets, 'set')}</b></a></li>`).join('')}</ul>`;
+const noSongs = () => empty('The track lists are not here yet', 'They arrive with the newest copy of the library, so check your connection and try again in a minute.');
+
+async function songsPage(parts, params) {
+  const q = params.q ? decodeURIComponent(params.q) : '', at = location.hash;
+  view.innerHTML = `${pageHead('Songs', haveSongs() ? `${num(lib.songs.tunes)} different tunes, from ${plural(lib.songs.sets, 'set')} where somebody wrote down what was played.` : '')}
+    <form class="search" data-action="find-song" role="search">${icon('search')}<input type="search" name="q" value="${esc(q)}" placeholder="Song or artist" aria-label="Find a song" autocomplete="off" enterkeyhint="search"><button class="btn primary" type="submit">Search</button></form>
+    <div id="results"></div>`;
+  const box = view.querySelector('#results');
+  if (!haveSongs()) return (box.innerHTML = noSongs());
+  const hits = q ? (await findSongs(q)).filter(played) : await topSongs();
+  if (location.hash !== at || !box.isConnected) return;
+  box.innerHTML = hits.length ? `<section><h2>${q ? plural(hits.length, 'song') : 'Played the most'}</h2>${songList(hits.slice(0, 400))}</section>`
+    : q ? empty('No song by that name', 'Try one word of the title, or just the artist. Plenty of tapes have no track list, so it may well have been played without anybody writing it down.') : noSongs();
+}
+
+async function songPage(parts, params) {
+  const by = decodeURIComponent(params.by || ''), name = decodeURIComponent(params.name || ''), at = location.hash;
+  const head = (n) => pageHead(name || 'Song', [by && `<a href="#/songs?q=${enc(by)}">${esc(by)}</a>`, n && plural(n, 'set')].filter(Boolean).join('<i></i>'), '#/songs');
+  view.innerHTML = `${head(0)}<p class="loading" role="status">Looking through the track lists</p>`;
+  const hits = (await songSets(by, name)).filter(([s]) => shown(s));
+  if (location.hash !== at) return;
+  if (!hits.length) return (view.innerHTML = head(0) + (haveSongs() ? empty('Nothing here', 'That song is not in any track list at the moment.', '<a class="btn" href="#/songs">Songs</a>') : noSongs()));
+  // Sets that can be started right at the tune come first.
+  const ats = new Map(hits.filter((x) => x[1] > 0).map(([s, t]) => [s.id, t])), sets = applyFilters({ unsure: true }, hits.map((x) => x[0]));
+  sets.sort((a, b) => ats.has(b.id) - ats.has(a.id));
+  view.innerHTML = `${head(hits.length)}
+    <div class="hero-actions"><button class="btn" data-action="share-page">${icon('share')}Share</button></div>
+    ${ats.size ? '<p class="quiet">Where somebody noted the time, the set starts at the tune.</p>' : ''}
+    <div id="results"></div>`;
+  renderList(view.querySelector('#results'), sets, { ats });
+  document.title = `${name} | Rave Library`;
+}
+
 // ---------- Flyers and artwork ----------
 
 function flyersPage(parts, params) {
@@ -558,7 +611,9 @@ function helpPage(parts, params) {
       ${setForm()}</section>
     <section><h2>How it works</h2>
       <p>Several times a day a finder looks through public uploads on Mixcloud, HearThis, the Internet Archive, YouTube, Odysee and podcasts for recordings from these events, and follows up links that ravers send in. It reads each upload's title to work out the event, the date, the DJ and the MC. It never copies the audio: every set plays from its original upload, so if an uploader takes a tape down it disappears from here too.</p>
-      <p>SoundCloud does not let an app copy its lists. Its big collections are in the <a href="#/crates">crates</a>, just as their owners keep them, and play here in SoundCloud’s own player.</p>
+      <p>Where somebody has written down what was played, the set has a track list, and searching finds the songs in it. Tap a time to go straight to that tune. Plenty of old tapes were never written down, and Mixcloud does not share its track lists with apps. If you know the tunes in a set, open it and add them.</p>
+      <p>SoundCloud does not let an app copy its lists either, so only single sets from there are in here.${lib.crates.length ? ' These collections are worth a look on SoundCloud itself:' : ''}</p>
+      ${lib.crates.length ? `<div class="chips">${lib.crates.map((c) => `<a class="chip" href="https://soundcloud.com/${esc(c.u)}" target="_blank" rel="noopener">${esc(c.t)}${icon('out')}</a>`).join('')}</div>` : ''}
       <p>Old tapes are labelled by hand, so some details will be wrong or missing. Each set carries one of three marks.</p>
       <dl class="marks"><dt>Full details</dt><dd>The upload names the event, the DJ and the date.</dd><dt>Partial</dt><dd>The event is clear but something is missing, usually the date.</dd><dt>Unsure match</dt><dd>It might not be from the event at all. These are hidden unless you switch them on.</dd></dl>
       <button class="option${store.setting('unsure') ? ' is-on' : ''}" data-action="setting-unsure" aria-pressed="${!!store.setting('unsure')}"><span>Show unsure matches everywhere<small>${plural(unsure, 'set')} of ${num(s)}</small></span>${icon('check')}</button>
@@ -650,26 +705,6 @@ function wantedPage(parts, params) {
   if (params.ask) requestAnimationFrame(() => view.querySelector('#ask')?.scrollIntoView());
 }
 
-// ---------- Crates ----------
-// Whole collections that live on SoundCloud, picked by hand. They play here, in SoundCloud's own player.
-
-const cratesFor = (id) => lib.crates.filter((c) => c.e.includes(id));
-function crateLine(id) {
-  const n = cratesFor(id).length;
-  return n ? `<a href="#/crates?e=${id}">${icon('crate')}${n === 1 ? 'A crate of these on SoundCloud' : `${n} crates of these on SoundCloud`}</a>` : '';
-}
-function cratesPage(parts, params) {
-  const e = lib.eventById.get(params.e), some = e ? cratesFor(e.id) : lib.crates;
-  view.innerHTML = `${pageHead(e ? `${e.name} crates` : 'Crates', 'Whole collections that live on SoundCloud. Tap one and it plays here, with a list of what is in it.', e ? '#/event/' + e.id : '#/')}
-    <ul class="rows">${some.map((c) => `<li class="row${player.current()?.key === c.u ? ' is-current' : ''}" style="${eventStyle({ events: c.e })}" data-crate="${esc(c.u)}">
-      <button class="row-main" data-action="crate" data-crate="${esc(c.u)}">
-        <span class="art" aria-hidden="true">${icon('crate')}</span>
-        <span class="row-text"><strong>${esc(c.t)}</strong>${c.s ? `<span class="row-event"><span>${esc(c.s)}</span></span>` : ''}<span class="row-meta">${c.n ? `<span>${plural(c.n, 'set')}</span>` : ''}${c.by && c.by !== c.t ? `<span>${esc(c.by)}</span>` : ''}</span></span>
-      </button></li>`).join('')}</ul>
-    ${e && some.length < lib.crates.length ? '<p class="more"><a href="#/crates">All the crates</a></p>' : ''}
-    <p class="quiet">SoundCloud does not let an app copy its lists, so sets that are only in a crate do not come up when you search.</p>`;
-}
-
 // ---------- Set details ----------
 
 async function setPage(parts) {
@@ -726,10 +761,29 @@ function details(set) {
         <span data-more="${set.id}">${moreLinks(set)}</span>
         ${night.length > 1 ? `<a class="chip" href="#/night/${e.id}/${set.date}">All ${night.length} sets from this night</a>` : ''}
       </div>
+      <section class="tunes" id="tunes"></section>
       <label class="note">Your note<textarea rows="2" data-action="note" data-id="${set.id}" placeholder="Tune IDs, who you were with, anything">${esc(store.note(set.id))}</textarea></label>
       <button class="link" data-action="report" data-id="${set.id}">${icon('flag')}Report a problem with this set</button>
     </div>`, { wide: true });
   if (!extrasOf(set)) loadExtras(set).then(() => { const box = document.querySelector(`[data-more="${set.id}"]`); if (box) box.innerHTML = moreLinks(set); });
+  hangTunes(set, document.getElementById('tunes'));
+}
+// What was played, in order. With a time beside a tune, tapping it goes straight there.
+async function hangTunes(set, box, all = false) {
+  const list = await tracksOf(set); if (!box.isConnected) return;
+  if (!list.length) { box.innerHTML = haveSongs() ? `<p class="quiet">Nobody has written down the tunes in this one yet. <button class="link" data-action="add-tunes" data-id="${set.id}">Add them</button></p>` : ''; return; }
+  const most = 12, some = all || list.length <= most + 3 ? list : list.slice(0, most), timed = list.some((t) => t.at >= 0), skips = canSkip(set);
+  box.innerHTML = `<h3>Tracks played</h3><ol${timed ? ' class="timed"' : ''}>${some.map((t) => `<li>${timed ? (t.at < 0 ? '<span></span>' : skips ? `<button data-action="play" data-id="${set.id}" data-at="${t.at || 1}" aria-label="Play from ${clock(t.at)}">${clock(t.at)}</button>` : `<span>${clock(t.at)}</span>`) : ''}<a href="${songLink(t.by, t.name)}"><strong>${esc(t.name)}</strong>${t.by ? `<span>${esc(t.by)}</span>` : ''}</a></li>`).join('')}</ol>
+    ${some.length < list.length ? `<button class="link" data-action="all-tunes" data-id="${set.id}">All ${list.length} tracks</button>` : ''}`;
+}
+function tunesSheet(set) {
+  openSheet(`<header class="sheet-head"><h2>Add the tunes</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header>
+    <form class="sheet-body form" data-action="send-tunes" data-id="${set.id}">
+      <p class="quiet">${esc([headline(set), eventLine(set), fmtDate(set)].filter(Boolean).join(', '))}</p>
+      <label>One tune on each line, artist first<textarea name="tunes" rows="9" maxlength="3000" required placeholder="Baby D - Let Me Be Your Fantasy&#10;12:40 Awesome 3 - Don’t Go"></textarea></label>
+      <p class="quiet">Put the time in front if you know it. This goes on a public noticeboard without your name.</p>
+      <div class="hero-actions"><button class="btn primary" type="submit">Send the tunes</button></div>
+    </form>`);
 }
 // Spare copies and a tracklist, if there are any.
 function moreLinks(set) {
@@ -765,12 +819,12 @@ function refreshRows(id) {
   document.querySelectorAll(`[data-set="${id}"]`).forEach((li) => {
     const set = lib.byId.get(id); if (!set) return;
     const note = li.querySelector('.row-note')?.outerHTML || '';
-    li.outerHTML = setRow(set, { showEvent: li.dataset.ev === '1', inNight: li.dataset.ev === '2' }).replace('</li>', note + '</li>');
+    li.outerHTML = setRow(set, { showEvent: li.dataset.ev === '1', inNight: li.dataset.ev === '2', at: +li.dataset.at || 0 }).replace('</li>', note + '</li>');
   });
 }
 
 const actions = {
-  play(el) { const set = lib.byId.get(el.dataset.id); if (!set) return; const prev = player.current()?.id; player.play(set); closeSheet(); if (prev) refreshRows(prev); refreshRows(set.id); },
+  play(el) { const set = lib.byId.get(el.dataset.id), at = +el.dataset.at || 0; if (!set) return; const prev = player.current()?.id; player.play(set, canSkip(set) ? at : 0); closeSheet(); if (prev) refreshRows(prev); refreshRows(set.id); },
   details(el) { const set = lib.byId.get(el.dataset.id); if (set) details(set); },
   fav(el) {
     const on = store.toggleFav(el.dataset.id);
@@ -779,13 +833,7 @@ const actions = {
   },
   queue(el) { toast(store.enqueue(el.dataset.id) ? 'Added to queue' : 'Already in the queue'); player.refresh(); if (!player.current()) player.next(); },
   next() { player.next(); },
-  crate(el) {
-    const c = lib.crates.find((x) => x.u === el.dataset.crate), prev = player.current()?.id; if (!c) return;
-    player.play(crateSet(c)); if (prev) refreshRows(prev);
-    document.querySelectorAll('.row[data-crate]').forEach((li) => li.classList.toggle('is-current', li.dataset.crate === c.u));
-  },
-  'crate-list'(el) { const small = document.getElementById('dock').classList.toggle('is-small'); el.setAttribute('aria-expanded', !small); },
-  stop() { const prev = player.current()?.id; player.stop(); if (prev) refreshRows(prev); document.querySelectorAll('.row.is-current[data-crate]').forEach((li) => li.classList.remove('is-current')); },
+  stop() { const prev = player.current()?.id; player.stop(); if (prev) refreshRows(prev); },
   'close-sheet': closeSheet,
   share(el) { const set = lib.byId.get(el.dataset.id); if (set) shareOrCopy({ title: 'Rave Library', text: `${headline(set)}, ${eventLine(set)} ${fmtDate(set)}`.trim(), url: `${location.origin}${location.pathname}#/set/${set.id}` }); },
   'share-page'() { shareOrCopy({ title: 'Rave Library', text: view.querySelector('h1')?.textContent.trim(), url: location.href }); },
@@ -817,6 +865,8 @@ const actions = {
     a.download = 'rave-library-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
   report(el) { const set = lib.byId.get(el.dataset.id); if (set) reportSheet(set); },
+  'add-tunes'(el) { const set = lib.byId.get(el.dataset.id); if (set) tunesSheet(set); },
+  'all-tunes'(el) { const set = lib.byId.get(el.dataset.id); if (set) hangTunes(set, el.closest('.tunes'), true); },
   have(el) {
     const x = lib.wanted.find((o) => o.id === el.dataset.id); if (!x) return;
     openSheet(`<header class="sheet-head"><h2>${esc(wantName(x))}</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header><div class="sheet-body"><p class="quiet">${esc([wantNight(x), fmtDate(x)].filter(Boolean).join(', '))}. If it is on a tape in a drawer, upload it to Mixcloud or YouTube first, then paste the link here.</p>${setForm(x)}</div>`);
@@ -843,6 +893,12 @@ document.addEventListener('submit', (ev) => {
     const f = parts[0] === 'browse' ? filtersFrom(params) : {};
     location.hash = browseLink({ ...f, q: form.q.value.trim() });
     form.q.blur();
+  } else if (act === 'find-song') {
+    const q = form.q.value.trim(); location.hash = '#/songs' + (q ? '?q=' + enc(q) : ''); form.q.blur();
+  } else if (act === 'send-tunes') {
+    const set = lib.byId.get(form.dataset.id);
+    if (form.tunes.value.trim().split(/\n+/).length < 3) return toast('Send at least three tunes, one on each line');
+    send(form, 'tunes', { of: set.platform[0] + ':' + set.key, set: `${headline(set)}, ${eventLine(set)} ${fmtDate(set)}`, tunes: form.tunes.value }, 'Thanks. They will be checked and added within a few hours.');
   } else if (act === 'find-artist') {
     location.hash = `#/artists?${form.dataset.role === 'mc' ? 'role=mc&' : ''}q=${enc(form.q.value.trim())}`;
   } else if (act === 'suggest') {
@@ -895,7 +951,7 @@ async function start() {
   let up = false;
   const show = (what) => {
     const page = document.body.dataset.page;
-    if (what === 'extras') { const line = document.getElementById('crate-line'); if (line) line.innerHTML = crateLine(line.dataset.event); if (page === 'crates') route(); else if (lib.ready && (['flyers', 'wanted', 'night'].includes(page) || /tab=flyers/.test(location.hash))) route(); return; }
+    if (what === 'extras') { if (lib.ready && (['flyers', 'wanted', 'night'].includes(page) || /tab=flyers/.test(location.hash))) route(); return; }
     // The front page is only topped up once it is showing, so nothing jumps and nobody loses what they were typing.
     if (up && page === 'home') { if (lib.ready) fillHome(); if (lib.full) countHome(); }
     else if (!up || view.querySelector('.loading')) { up = true; lastHash = ''; route(); }
