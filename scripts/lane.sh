@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Searches one source in rounds. What each round finds is saved and published before the next one starts,
+# so nothing is lost if a long search is cut short, and the library keeps growing while it runs.
+#   LANE     which source (mixcloud, archive, youtube, hearthis, mixesdb, manual)
+#   MINUTES  how long to keep going altogether
+#   ROUND    how long each round lasts, in minutes
+set -u
+MINUTES="${MINUTES:-320}"; ROUND="${ROUND:-60}"; BUDGET="${BUDGET:-20000}"; CHECKS="${CHECKS:-300}"
+git config user.name "rave-library-bot"
+git config user.email "actions@users.noreply.github.com"
+
+save() {
+  # The finished list is made fresh each time the app is published, so it isn't kept in the history.
+  git rm -q --cached --ignore-unmatch data/sets.json data/version.json data/summary.json
+  git add -A data/raw data/state
+  [ -f data/flyers.json ] && git add data/flyers.json
+  if git diff --cached --quiet; then echo "Nothing new to save."; return 0; fi
+  git commit -qm "$LANE: what the search found, $(date -u '+%d %b %H:%M')"
+  for try in 1 2 3 4 5 6 7 8; do
+    if git pull -q --rebase origin main && git push -q origin HEAD:main; then
+      gh workflow run deploy.yml --ref main || echo "Saved, but publishing has to wait for the next change."
+      return 0
+    fi
+    git rebase --abort 2>/dev/null
+    sleep $(( RANDOM % 20 + 5 ))
+  done
+  echo "Could not save this round."; return 1
+}
+
+end=$(( $(date +%s) + MINUTES * 60 ))
+first=1
+while :; do
+  left=$(( (end - $(date +%s)) / 60 ))
+  [ "$left" -lt 3 ] && break
+  [ "$left" -lt "$ROUND" ] && ROUND="$left"
+  node scripts/harvest.mjs --lane "$LANE" --minutes "$ROUND" --budget "$BUDGET"
+  code=$?
+  if [ "$first" = 1 ]; then
+    case "$LANE" in mixcloud|archive|youtube) node scripts/check-links.mjs --only "$LANE" --count "$CHECKS" || true;; esac
+    first=0
+  fi
+  save || exit 1
+  [ "$code" = 10 ] || break   # 10 means it ran out of time with more to look at
+done
+echo "Finished."
