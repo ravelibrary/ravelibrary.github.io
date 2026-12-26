@@ -314,6 +314,17 @@ input:focus, textarea:focus, select:focus { outline: 0; border-color: var(--cyan
 textarea { resize: vertical; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 22px; }
 .steps { list-style: decimal; padding-left: 22px; display: grid; gap: 4px; }
+.steps.plain { list-style: disc; max-width: 62ch; }
+.steps + .quiet { margin-top: 12px; }
+
+/* What needs changing on this phone */
+.checks { display: grid; gap: 10px; margin-top: 20px; max-width: 640px; }
+.check { display: flex; gap: 12px; padding: 14px 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--pink); border-radius: 4px; }
+.check > .ic { flex: none; width: 26px; height: 26px; color: var(--pink); }
+.check h2 { margin: 0 0 4px; font-size: 22px; }
+.check .quiet { margin-top: 10px; }
+.check.is-ok { border-left-color: var(--cyan); }
+.check.is-ok > .ic { color: var(--cyan); }
 .marks { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 14px 0; max-width: 66ch; }
 .marks dt { font: 600 17px/1.4 var(--tight); white-space: nowrap; }
 .marks dd { color: var(--mute); }
@@ -337,6 +348,7 @@ textarea { resize: vertical; }
 .dock { position: fixed; inset: auto 0 calc(var(--nav-h) + var(--safe-b)) 0; z-index: 40; background: #0d0a1a; border-top: 3px solid; border-image: linear-gradient(90deg, var(--c1), var(--c2)) 1; }
 body.has-dock { --dock-h: 210px; }
 body.has-dock:has(.dock-video) { --dock-h: calc(56px + min(56.25vw, 34dvh)); }
+body.has-dock:has(.dock-video):has(.dock-tip) { --dock-h: calc(110px + min(56.25vw, 34dvh)); }
 .dock-bar { display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; }
 .reels { display: flex; gap: 3px; color: var(--mute); margin-right: 8px; }
 .reels .ic { width: 20px; height: 20px; }
@@ -351,6 +363,8 @@ body.has-dock:has(.dock-video) { --dock-h: calc(56px + min(56.25vw, 34dvh)); }
 .dock-frame audio { display: block; width: 100%; height: 48px; color-scheme: dark; }
 .dock-frame video { display: block; width: 100%; height: 100%; background: #000; }
 .dock-note { margin: 0; padding: 4px 14px 8px; font-size: 13px; opacity: .75; }
+.dock-tip { margin: 0; padding: 7px 14px; font-size: 14.5px; line-height: 1.35; color: var(--ink); background: var(--hi); }
+.dock-tip a, .dock-tip button { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .dock-video .dock-frame { aspect-ratio: 16 / 9; max-height: 34dvh; margin: 0 auto; }
 @media (min-width: 900px) {
   .dock { inset: auto 0 0 216px; }
