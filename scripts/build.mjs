@@ -75,6 +75,13 @@ function addFrom(platform, key, it, extra = {}) {
 
 for (const [key, it] of Object.entries(readRaw('mixcloud'))) addFrom('mixcloud', key, it);
 for (const [key, it] of Object.entries(readRaw('hearthis'))) addFrom('hearthis', key, it);
+// Odysee's rave channels post records and albums as well, "Title (1996 React Music)", so a set there has to say it was live or give its night.
+const RELEASE = /\b(?:e\.?p\.?|l\.?p\.?|albums?|singles?|remix(?:es)?|vinyl rip|bootleg|compilation|box ?set|records|recordings|discography|\d{4},? [\w' ]*(?:music|records|recordings|label))\b/i;
+for (const [key, it] of Object.entries(readRaw('odysee'))) {
+  if (NOT_MUSIC.test(it.n) || /\b(?:marley|full concert|documentary|interview)\b/i.test(it.n)) continue;
+  const live = /@|\blive\b|\brecorded (?:at|live)\b|\bset\b|\btape\b|\bside ?[ab12]\b/i.test(it.n), r = parser.parse({ title: it.n, uploader: '', tags: [] });
+  if (r && (live || r.date?.length === 10) && (/@|\blive (?:at|@|from|in|set|pa|mix)\b/i.test(it.n) || !RELEASE.test(it.n))) addFrom('odysee', key, { ...it, u: it.u });
+}
 // An Internet Archive item that holds many sets is listed set by set, so the item itself is left out.
 // One we have not opened yet waits too: without a recording to play directly it would only open a web page.
 // Collections that were misread stay out until they have been read again.
