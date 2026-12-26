@@ -581,7 +581,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const primary = (accepted.find((h) => h.e.partOf) || accepted[0]).e;
     const useGenres = genres.length ? genres.slice(0, 2) : (primary.genres || []).slice(0, 2);
 
-    let score = (isTrusted ? 2 : 0) + (accepted.some((h) => !h.e.ambiguous) ? 2 : accepted.some((h) => !h.weak) ? 1 : 0)
+    let score = (isTrusted ? 2 : 0) + (item.keen ? 1 : 0) + (accepted.some((h) => !h.e.ambiguous) ? 2 : accepted.some((h) => !h.weak) ? 1 : 0)
       + (date.date && date.date.length === 10 ? 1 : date.year ? 0.5 : 0) + (out.dj.size || out.mc.size ? 1 : 0)
       + (SIDE.test(title) && accepted.some((h) => !h.e.ambiguous) ? 0.5 : 0); // "Side A" says it is off a tape
     // With no date to go on: somebody we know at a rave night ("Clarkee at Dreamscape 11", "Mickey Finn @ One Nation"), or a numbered tape.
@@ -607,7 +607,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       events: [...new Set([...accepted].sort((x, y) => (y.e.partOf ? 1 : 0) - (x.e.partOf ? 1 : 0)).map((h) => h.e.id))],
       edition, date: date.date, year: date.year, part, arena, venue,
       city: town || out.city || primary.city || null,
-      djs: billed(out.dj), mcs: billed(out.mc), genres: useGenres, confidence, weak: accepted.every((h) => h.weak), trusted: isTrusted, autoName: guessed ? guessed.name : null,
+      djs: billed(out.dj), mcs: billed(out.mc), genres: useGenres, confidence, weak: accepted.every((h) => h.weak), fallback: Boolean(item.near), trusted: isTrusted, autoName: guessed ? guessed.name : null,
     };
   }
 
