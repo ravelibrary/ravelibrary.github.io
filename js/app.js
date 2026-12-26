@@ -1,4 +1,4 @@
-import { lib, loadLibrary, applyFilters, countBy, yearHistogram, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, linkFor, fold, PLATFORM_NAME, LENGTHS, SORTS } from './data.js';
+import { lib, loadLibrary, applyFilters, countBy, yearHistogram, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, linkFor, fold, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
 import { store } from './store.js';
 import { player } from './player.js';
 import { pin } from './board.js';
@@ -96,6 +96,7 @@ function setRow(set, { showEvent = true, inNight = false } = {}) {
   if (set.arena) meta.push(`<span>${esc(set.arena)}</span>`);
   if (set.part) meta.push(`<span>${esc(set.part)}</span>`);
   if (set.duration) meta.push(`<span>${fmtLength(set.duration)}</span>`);
+  if (set.platform === 'web') meta.push(`<span>Plays on ${esc(siteName(set))}</span>`);
   return `<li class="row${playing ? ' is-current' : ''}${store.wasPlayed(set.id) ? ' was-played' : ''}" style="${eventStyle(set)}" data-set="${set.id}" data-ev="${inNight ? 2 : showEvent ? 1 : 0}">
     <button class="row-main" data-action="play" data-id="${set.id}" aria-label="Play ${esc(headline(set))}, ${esc(eventLine(set))} ${esc(fmtDate(set))}">
       ${art(set)}
@@ -191,7 +192,7 @@ function home() {
     <section><h2>Your scene</h2><div class="packs">${core.map(pack).join('')}</div><p class="more"><a href="#/events">All ${lib.events.length} events</a></p></section>
     ${sets.length ? `<section><h2>Through the years</h2>${histogram(sets, (y) => browseLink({ y0: y, y1: y }))}</section>` : ''}
     ${added.length ? `<section><h2>Just added</h2><ul class="rows">${added.map((s) => setRow(s)).join('')}</ul><p class="more"><a href="${browseLink({ sort: 'added' })}">More new arrivals</a></p></section>` : ''}
-    <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from its original upload on Mixcloud, YouTube, SoundCloud, HearThis or the Internet Archive. <a href="#/help">About this app</a></footer>`;
+    <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from where it was shared: Mixcloud, YouTube, SoundCloud, HearThis, the Internet Archive or a tape collector’s own site. <a href="#/help">About this app</a></footer>`;
 }
 
 // ---------- Browse ----------
@@ -635,13 +636,13 @@ function details(set) {
         ${fact('Arena', esc(set.arena))}
         ${fact('Sound', esc(set.genres.join(', ')))}
         ${fact('Length', esc([fmtLength(set.duration), set.part].filter(Boolean).join(', ')))}
-        ${fact('Uploaded by', `${esc(set.uploader)} on ${PLATFORM_NAME[set.platform]}`)}
+        ${set.platform === 'web' ? fact('Shared by', esc(siteName(set))) : fact('Uploaded by', `${esc(set.uploader)} on ${PLATFORM_NAME[set.platform]}`)}
         ${fact('Upload title', esc(set.title))}
       </dl>
       <p class="quiet mark c${set.conf}">${mark}</p>
       <div class="chips">
-        <a class="chip" href="${esc(set.url)}" target="_blank" rel="noopener">Open on ${PLATFORM_NAME[set.platform]}${icon('out')}</a>
-        ${set.alt.map((a) => `<a class="chip" href="${esc(linkFor(a.platform, a.key))}" target="_blank" rel="noopener">Another copy on ${PLATFORM_NAME[a.platform]}${icon('out')}</a>`).join('')}
+        <a class="chip" href="${esc(set.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(set))}${icon('out')}</a>
+        ${set.alt.map((a) => `<a class="chip" href="${esc(linkFor(a.platform, a.key))}" target="_blank" rel="noopener">Another copy on ${esc(siteName(a))}${icon('out')}</a>`).join('')}
         ${set.page ? `<a class="chip" href="https://www.mixesdb.com/w/${esc(set.page)}" target="_blank" rel="noopener">Tracklist page on MixesDB${icon('out')}</a>` : ''}
         ${night.length > 1 ? `<a class="chip" href="#/night/${e.id}/${set.date}">All ${night.length} sets from this night</a>` : ''}
       </div>
@@ -695,9 +696,9 @@ const actions = {
   'close-sheet': closeSheet,
   share(el) { const set = lib.byId.get(el.dataset.id); if (set) shareOrCopy({ title: 'Rave Library', text: `${headline(set)}, ${eventLine(set)} ${fmtDate(set)}`.trim(), url: `${location.origin}${location.pathname}#/set/${set.id}` }); },
   'share-page'() { shareOrCopy({ title: 'Rave Library', text: view.querySelector('h1')?.textContent.trim(), url: location.href }); },
-  lucky() { const pool = visible(); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); },
+  lucky() { const pool = visible().filter((s) => s.platform !== 'web'); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); },
   'play-night'(el) {
-    const sets = applyFilters({ unsure: true, sort: 'az' }, (lib.nights.get(el.dataset.night) || []).filter((s) => s.conf > 0 || store.setting('unsure')));
+    const sets = applyFilters({ unsure: true, sort: 'az' }, (lib.nights.get(el.dataset.night) || []).filter((s) => s.platform !== 'web' && (s.conf > 0 || store.setting('unsure'))));
     if (!sets.length) return;
     store.clearQueue(); sets.slice(1).forEach((s) => store.enqueue(s.id));
     player.play(sets[0]); refreshRows(sets[0].id); toast(`Playing ${plural(sets.length, 'set')} in order`);

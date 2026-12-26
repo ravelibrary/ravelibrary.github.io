@@ -129,6 +129,8 @@ function render() {
 export const player = {
   current: () => current,
   play(set) {
+    // Hobby sites play from their own page, so that is where the listener goes.
+    if (set.platform === 'web') { store.played(set.id); store.dequeue(set.id); window.open(set.url, '_blank', 'noopener'); return; }
     current = set;
     store.played(set.id);
     store.dequeue(set.id);
@@ -137,8 +139,9 @@ export const player = {
     document.dispatchEvent(new CustomEvent('player:change'));
   },
   next(auto = false) {
-    const id = store.shiftQueue();
-    const set = id && lib.byId.get(id);
+    let id, set;
+    // A set that plays on another site can't follow on by itself, so it is passed over.
+    while ((id = store.shiftQueue())) { set = lib.byId.get(id); if (set && !(auto && set.platform === 'web')) break; set = null; }
     if (set) this.play(set);
     else if (auto) setPlaying(false);
   },

@@ -12,12 +12,13 @@ import { readJson, writeJson, writeRaw, readRaw, sleep, log } from './lib/io.mjs
 import { makeParser, parseDate } from './lib/parse.mjs';
 import { recordings } from './lib/archive.mjs';
 import { readMixesdb, layOut } from './lib/mixesdb.mjs';
+import { readSites } from './lib/sites.mjs';
 import { linkInfo } from './lib/links.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytchannels', 'ytplaylists', 'youtube'], hearthis: ['hearthis'], mixesdb: ['mixesdb'], manual: ['board', 'manual'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytchannels', 'ytplaylists', 'youtube'], hearthis: ['hearthis'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -323,11 +324,11 @@ async function hearthis() {
   };
   const pages = async (url, most) => {
     for (let page = 1; page <= most; page++) {
-      const res = await get(`${url}&page=${page}&count=20`, { tries: 2 });
+      const res = await get(`${url}&page=${page}&count=20`, { tries: 5 });
       if (!Array.isArray(res) || !res.length) break;
       take(res);
       if (res.length < 20) break;
-      await sleep(1200);
+      await sleep(2200);
     }
   };
   const search = async (term, most, days) => {
@@ -335,14 +336,14 @@ async function hearthis() {
     if (state.hearthis.searched[k] > daysAgo(days)) return;
     await pages(`https://api-v2.hearthis.at/search?t=${encodeURIComponent(term)}`, most);
     state.hearthis.searched[k] = today;
-    await sleep(1200);
+    await sleep(2200);
   };
   try {
     log('HearThis: searching by event');
     const order = [...eventsDoc.events].sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
     for (const e of order) for (const term of (e.search || [e.name]).slice(0, e.core ? 6 : 2)) await search(term, e.core ? 10 : 4, 6);
     log('HearThis: reading accounts');
-    for (const user of new Set(Object.keys(raw).map((k) => k.split('/')[0]))) {
+    for (const user of new Set([...(sources.hearthis?.accounts || []), ...Object.keys(raw).map((k) => k.split('/')[0])])) {
       if (state.hearthis.read[user] >= RULES) continue;
       await pages(`https://api-v2.hearthis.at/${encodeURIComponent(user)}/?type=tracks`, 50);
       state.hearthis.read[user] = RULES;
@@ -691,6 +692,16 @@ async function mixesdb() {
   }).catch((err) => { if (!(err instanceof Stop)) throw err; summary.notes.push('MixesDB stopped early: ' + err.message); return 0; });
 }
 
+// ---------- Hobby sites with tapes of their own, looked at once a week ----------
+
+async function sites() {
+  if (state.manual.sites > daysAgo(7)) return;
+  const raw = readRaw('sites');
+  summary.added.sites = await readSites({ get, raw, today, sleep, log, wanted: (t) => parser.mightMatch(t, '') });
+  writeRaw('sites', raw);
+  state.manual.sites = today;
+}
+
 // ---------- Links added by hand (data/manual.json) ----------
 
 // People send links, requests and corrections from the app without needing an account. They are pinned to a
@@ -773,7 +784,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { board, flyers, mixcloud, hearthis, archive, youtube, ytplaylists, ytchannels, mixesdb, manual };
+const jobs = { board, sites, flyers, mixcloud, hearthis, archive, youtube, ytplaylists, ytchannels, mixesdb, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
