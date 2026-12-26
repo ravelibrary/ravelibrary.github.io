@@ -245,6 +245,14 @@ for (const s of sets) if (s.autoName) {
   for (const [k, m] of spelt) { const best = [...m].sort((x, y) => y[1] - x[1])[0][0]; spelt.set(k, best.length > 3 && best === best.toUpperCase() ? best[0] + best.slice(1).toLowerCase() : best); }
   for (const s of sets) if (s.city) s.city = spelt.get(plain(s.city)) || s.city;
 }
+// Northern titles mention the hall in passing, if at all. One tape that says where a night was tells us about all the others.
+{
+  const halls = Object.entries(written.venues || {}).map(([name, re]) => [name.split(', '), new RegExp(re, 'i')]);
+  const north = new Set(parser.events.filter((e) => e.group === 'yorkshire' || e.group === 'northeast').map((e) => e.id));
+  const ours = sets.filter((s) => north.has(s.events[0])), at = new Map(), night = (s) => (s.date?.length === 10 ? s.events[0] + s.date : '');
+  for (const s of ours) { const said = [s.title, s.venue, s.city].join(' | '), hall = halls.find(([, re]) => re.test(said))?.[0]; if (hall) { [s.venue, s.city] = hall; if (night(s)) at.set(night(s), hall); } }
+  for (const s of ours) if (!s.venue && at.has(night(s))) [s.venue, s.city] = at.get(night(s));
+}
 { let at = 0; for (const s of sets) if (!s.gone) sets[at++] = s; stats.radio = (stats.radio || 0) + sets.length - at; sets.length = at; }
 {
   const tally = new Map();
