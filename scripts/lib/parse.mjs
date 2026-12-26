@@ -176,6 +176,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     if (known && d.year && d.year <= 2012 && (at || withMc || fullDate)) return true;
     if (known && at && fullDate) return true;
     if (at && d.year && d.year <= 2005) return true;
+    if (/\btape ?packs?\b/i.test(t) && d.year && d.year <= 2010) return true; // "Amazon, Original Junglists (1995) 8 tape pack"
     if (/\bmix\b/i.test(t)) return false;
     const side = SIDE.test(t);
     if ((known || LABELLED.test(t)) && ((d.year && d.year <= 2007 && (fullDate || side || at || withMc)) || (!d.year && side))) return true;
