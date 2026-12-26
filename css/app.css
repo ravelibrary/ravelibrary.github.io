@@ -61,6 +61,10 @@ ul, ol { list-style: none; }
 #view { max-width: 1120px; margin: 0 auto; padding: 16px 14px 0; outline: none; }
 #view > section, #view > .tabs, #view > .years, #view > .hero-actions { margin-top: 28px; }
 .loading { color: var(--mute); padding: 40px 0; }
+#bar { position: fixed; inset: 0 0 auto 0; z-index: 40; width: 100%; height: 3px; border: 0; appearance: none; -webkit-appearance: none; background: transparent; }
+#bar::-webkit-progress-bar { background: transparent; }
+#bar::-webkit-progress-value { background: var(--hi); transition: width 0.2s linear; }
+#bar::-moz-progress-bar { background: var(--hi); }
 
 @media (min-width: 900px) {
   body { padding-left: 216px; padding-bottom: calc(var(--dock-h) + 40px); }
@@ -167,6 +171,8 @@ section > p + p { margin-top: 10px; }
 /* ---------- Set rows ---------- */
 
 .rows { display: grid; gap: 6px; }
+.row.is-blank { height: 74px; opacity: 0.6; }
+[data-more] { display: contents; }
 .row { position: relative; display: flex; align-items: stretch; background: var(--ink-2); border-radius: 4px; overflow: hidden; flex-wrap: wrap; }
 .row::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(180deg, var(--c1), var(--c2)); }
 .row-main { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; padding: 9px 4px 9px 15px; }
@@ -255,7 +261,6 @@ select { background: var(--ink-2); border: 1px solid var(--line); border-radius:
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 16px; }
 .tile { position: relative; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: linear-gradient(155deg, var(--c1), var(--c2)); text-decoration: none; }
 .tile img { width: 100%; height: 100%; object-fit: cover; }
-.tile.no-img img { display: none; }
 .tile span { position: absolute; inset: auto 0 0 0; padding: 26px 9px 8px; background: linear-gradient(transparent, rgb(13 10 26 / 0.94)); display: flex; flex-direction: column; }
 .tile strong { font: 600 17px/1.1 var(--tight); }
 .tile time { font: 500 13.5px/1.2 var(--tight); color: var(--mute); }
