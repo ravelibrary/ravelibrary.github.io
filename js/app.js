@@ -1,4 +1,4 @@
-import { lib, loadLibrary, applyFilters, countBy, yearHistogram, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, linkFor, fold, staysOn, isFilm, playsHere, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
+import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, linkFor, idOf, fold, staysOn, isFilm, playsHere, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
 import { store } from './store.js';
 import { player } from './player.js';
 import { pin } from './board.js';
@@ -64,13 +64,18 @@ function route() {
   observer?.disconnect();
   const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, locked: lockedPage };
   document.body.dataset.page = page;
-  (pages[page] || home)(parts, params);
+  (lib.ready || EARLY.includes(page) || !pages[page] ? pages[page] || home : opening)(parts, params);
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-on', a.dataset.nav === navFor(page)));
   const y = scrolls.get(location.hash) || 0;
   lastHash = location.hash;
   requestAnimationFrame(() => window.scrollTo(0, y));
   document.title = page === 'home' ? 'Rave Library' : `${view.querySelector('h1')?.firstChild?.textContent?.trim() || 'Rave Library'} | Rave Library`;
 }
+// The front page, the events and the phone check can be shown before the full list has arrived. Everything else waits for it.
+const EARLY = ['home', 'events', 'locked', 'visitors'];
+const opening = () => { view.innerHTML = '<p class="loading" role="status">Opening the library</p>'; };
+let onceOpen = null;
+const whenReady = (fn) => { if (lib.ready) return fn(); onceOpen = fn; toast('One moment, the library is still opening'); };
 const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help', locked: 'help' }[page] || 'home');
 
 // ---------- Building blocks ----------
@@ -82,10 +87,26 @@ function eventStyle(set) {
 
 const initials = (e) => esc((e?.name || '?').replace(/^The /, '').slice(0, 2));
 
+const pic = (src) => `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
 function art(set, size = 112) {
   const src = pictureFor(set, size);
   const e = lib.eventById.get(set.events[0]);
-  return `<span class="art" aria-hidden="true">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<b>${initials(e)}</b></span>`;
+  return `<span class="art${size > 200 ? ' big' : ''}" aria-hidden="true"${src ? '' : cover(set, size)}>${src ? pic(src) : ''}<b>${initials(e)}</b></span>`;
+}
+
+// Covers arrive in small files of their own, fetched as the rows that need them come on screen.
+const coverWatch = new IntersectionObserver((seen) => { for (const x of seen) if (x.isIntersecting) { coverWatch.unobserve(x.target); hangCover(x.target); } }, { rootMargin: '300px' });
+let coverTimer = 0;
+const watchCovers = () => { coverTimer ||= setTimeout(() => { coverTimer = 0; document.querySelectorAll('[data-cover]').forEach((el) => coverWatch.observe(el)); }, 0); };
+function cover(set, size) { if (!set.hasCover) return ''; watchCovers(); return ` data-cover="${set.id}" data-size="${size}"`; }
+let hung = new Set(); // on the artwork page a cover used for several nights is only shown once
+async function hangCover(el) {
+  const set = lib.byId.get(el.dataset.cover); if (!set) return;
+  await loadExtras(set);
+  const src = pictureFor(set, +el.dataset.size); if (!src || !el.dataset.cover) return;
+  delete el.dataset.cover;
+  if (el.classList.contains('tile')) { if (hung.has(src)) return el.remove(); hung.add(src); }
+  el.insertAdjacentHTML('afterbegin', pic(src));
 }
 
 function setRow(set, { showEvent = true, inNight = false } = {}) {
@@ -134,8 +155,7 @@ function renderList(target, sets, opts = {}) {
   }
 }
 
-function histogram(sets, linkOf) {
-  const data = yearHistogram(sets);
+function histogram(data, linkOf) {
   if (data.filter((d) => d[1]).length < 4) return '';
   const max = Math.max(...data.map((d) => d[1]));
   return `<div class="years" role="list" aria-label="Sets by year">${data.map(([y, n]) => {
@@ -145,11 +165,13 @@ function histogram(sets, linkOf) {
   }).join('')}</div>`;
 }
 
+const sizeOf = (e) => (store.setting('unsure') ? e.all : e.sure);
 function pack(e) {
+  const n = sizeOf(e);
   const yrs = e.years[0] ? (e.years[0] === e.years[1] ? e.years[0] : `${e.years[0]} to ${e.years[1]}`) : '';
   return `<a class="pack" href="#/event/${e.id}" style="--c1:${e.colors[0]};--c2:${e.colors[1]}">
     <span class="pack-name">${esc(e.name)}</span>
-    <span class="pack-foot"><b>${e.sets.length ? plural(e.sets.length, 'set') : 'Still looking'}</b>${yrs ? `<span>${yrs}</span>` : ''}</span>
+    <span class="pack-foot"><b>${n ? plural(n, 'set') : 'Still looking'}</b>${yrs ? `<span>${yrs}</span>` : ''}</span>
   </a>`;
 }
 
@@ -164,20 +186,23 @@ const heldNote = (list) => { const n = held(list); return n ? `<p class="quiet">
 
 // ---------- Home ----------
 
+const blankRows = (n) => '<li class="row is-blank"></li>'.repeat(n);
 function home() {
-  const sets = visible();
-  const withSets = lib.events.filter((e) => e.sets.length);
+  const unsure = store.setting('unsure'), lock = store.setting('lock');
+  const { total, years } = lib.front;
+  const count = lock ? (unsure ? total.allOn : total.sureOn) : unsure ? total.all : total.sure;
+  const withSets = lib.events.filter(sizeOf);
   const core = lib.events.filter((e) => e.core);
-  const recent = store.history().map((h) => lib.byId.get(h.id)).filter(Boolean).slice(0, 4);
-  const added = [...sets].filter((s) => s.added).sort((a, b) => b.added.localeCompare(a.added) || b.plays - a.plays).slice(0, 6);
+  const played = Math.min(4, store.history().length);
+  const byYear = lib.ready && (unsure || lock) ? yearHistogram(visible()) : yearRow(new Map(Object.entries(years).map(([y, n]) => [+y, n])));
   const shelved = withSets.filter((e) => !e.auto);
-  const shelf = shelved.length ? `<nav class="shelf" aria-label="Events, sized by number of sets">${shelved.map((e) => `<a href="#/event/${e.id}" style="--c1:${e.colors[0]};--c2:${e.colors[1]};flex-grow:${Math.sqrt(e.sets.length).toFixed(2)}" title="${esc(e.name)}: ${plural(e.sets.length, 'set')}"><span>${esc(e.name)}</span></a>`).join('')}</nav>` : '';
+  const shelf = shelved.length ? `<nav class="shelf" aria-label="Events, sized by number of sets">${shelved.map((e) => `<a href="#/event/${e.id}" style="--c1:${e.colors[0]};--c2:${e.colors[1]};flex-grow:${Math.sqrt(sizeOf(e)).toFixed(2)}" title="${esc(e.name)}: ${plural(sizeOf(e), 'set')}"><span>${esc(e.name)}</span></a>`).join('')}</nav>` : '';
   const updated = lib.generated ? new Date(lib.generated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
   view.innerHTML = `
     <section class="hero">
       <h1 class="wordmark">Rave<br>Library</h1>
-      <p class="hero-sub">${sets.length ? `${plural(sets.length, 'live set')} from ${plural(withSets.length, 'event')}, free to stream. Tap a spine to open a tape pack.` : 'Live sets from the raves, free to stream.'}</p>
+      <p class="hero-sub">${plural(count, 'live set')} from ${plural(withSets.length, 'event')}, free to stream. Tap a spine to open a tape pack.</p>
       ${trouble ? `<p class="tip">${esc(where)}, so the music will stop when your phone locks. <a href="#/locked">Fix it</a></p>` : ''}
       ${shelf}
       <form class="search" data-action="search" role="search">
@@ -193,12 +218,19 @@ function home() {
       </div>
       ${phone ? holdSwitch() : ''}
     </section>
-    ${sets.length ? '' : empty('The shelves are being stocked', 'The set finder has not finished its first run yet. Check back shortly, or see Help for how sets get added.', '<a class="btn" href="#/help">How it works</a>')}
-    ${recent.length ? `<section><h2>Carry on listening</h2><ul class="rows">${recent.map((s) => setRow(s)).join('')}</ul></section>` : ''}
+    <section id="recent"${played ? '' : ' hidden'}><h2>Carry on listening</h2><ul class="rows">${blankRows(played)}</ul></section>
     <section><h2>Your scene</h2><div class="packs">${core.map(pack).join('')}</div><p class="more"><a href="#/events">All ${lib.events.length} events</a></p></section>
-    ${sets.length ? `<section><h2>Through the years</h2>${histogram(sets, (y) => browseLink({ y0: y, y1: y }))}</section>` : ''}
-    ${added.length ? `<section><h2>Just added</h2><ul class="rows">${added.map((s) => setRow(s)).join('')}</ul><p class="more"><a href="${browseLink({ sort: 'added' })}">More new arrivals</a></p></section>` : ''}
+    <section><h2>Through the years</h2>${histogram(byYear, (y) => browseLink({ y0: y, y1: y }))}</section>
+    <section id="added"><h2>Just added</h2><ul class="rows">${blankRows(6)}</ul><p class="more"><a href="${browseLink({ sort: 'added' })}">More new arrivals</a></p></section>
     <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from where it was shared: Mixcloud, YouTube, SoundCloud, HearThis, the Internet Archive or a tape collector’s own site. <a href="#/help">About this app</a></footer>`;
+  if (lib.ready) fillHome();
+}
+// The two lists on the front page that need the full library.
+function fillHome() {
+  const put = (id, sets) => { const box = view.querySelector(id); if (!box) return; box.hidden = !sets.length; box.querySelector('ul').innerHTML = sets.map((s) => setRow(s)).join(''); };
+  const recent = [];
+  for (const h of store.history()) { const s = lib.byId.get(h.id); if (s) recent.push(s); if (recent.length === 4) break; }
+  put('#recent', recent); put('#added', newest(6, shown));
 }
 
 // ---------- Browse ----------
@@ -301,7 +333,7 @@ function updateFilters(change) {
 function eventsPage() {
   view.innerHTML = pageHead('Events', `${lib.events.length} nights, clubs and festivals. More get added as they turn up.`) +
     lib.groups.map((g) => {
-      const evs = lib.events.filter((e) => e.group === g.id).sort((a, b) => b.sets.length - a.sets.length || a.name.localeCompare(b.name));
+      const evs = lib.events.filter((e) => e.group === g.id).sort((a, b) => sizeOf(b) - sizeOf(a) || a.name.localeCompare(b.name));
       return evs.length ? `<section><h2>${esc(g.name)}</h2><div class="packs">${evs.map(pack).join('')}</div></section>` : '';
     }).join('');
 }
@@ -334,7 +366,7 @@ function nightsOf(e) {
 
 function nightCard(e, date, sets) {
   const edition = countBy(sets, (s) => s.edition)[0]?.[0] || '';
-  const cover = sets.find((s) => pictureFor(s));
+  const cover = sets.find(hasPicture);
   const djs = countBy(sets, (s) => s.djs).slice(0, 6).map((d) => d[0]).join(', ');
   const mcs = countBy(sets, (s) => s.mcs).slice(0, 6).map((d) => d[0]).join(', ');
   return `<a class="night" href="#/night/${e.id}/${date}" style="--c1:${e.colors[0]};--c2:${e.colors[1]}">
@@ -358,7 +390,7 @@ function eventPage(parts, params) {
       <p>${[e.city, lib.groups.find((g) => g.id === e.group)?.name, sets.length ? plural(sets.length, 'set') : '', e.years[0] ? (e.years[0] === e.years[1] ? e.years[0] : `${e.years[0]} to ${e.years[1]}`) : ''].filter(Boolean).map(esc).join('<i></i>')}</p>
     </header>
     ${sets.length ? `
-      ${histogram(sets, (y) => browseLink({ e: [e.id], y0: y, y1: y }))}
+      ${histogram(yearHistogram(sets), (y) => browseLink({ e: [e.id], y0: y, y1: y }))}
       <div class="tabs" role="tablist">
         ${[['nights', 'Nights', nights.length], ['all', 'All sets', sets.length], ['djs', 'DJs', countBy(sets, (s) => s.djs).length], ['mcs', 'MCs', countBy(sets, (s) => s.mcs).length], ['flyers', 'Flyers', null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/event/${e.id}${k === 'nights' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}
       </div>
@@ -436,7 +468,7 @@ function personPage(parts) {
   const evs = countBy(all, (s) => s.events);
   const other = (role === 'mc' ? lib.djs : lib.mcs).has(name);
   view.innerHTML = `${pageHead(name, `${role === 'mc' ? 'MC' : 'DJ'}<i></i>${plural(all.length, 'set')}${other ? `<i></i><a href="#/${role === 'mc' ? 'dj' : 'mc'}/${enc(name)}">Also listed as ${role === 'mc' ? 'a DJ' : 'an MC'}</a>` : ''}`, '#/artists' + (role === 'mc' ? '?role=mc' : ''))}
-    ${histogram(all, (y) => browseLink({ [role]: [name], y0: y, y1: y }))}
+    ${histogram(yearHistogram(all), (y) => browseLink({ [role]: [name], y0: y, y1: y }))}
     <section><h2>Played at</h2><div class="chips">${evs.map(([id, c]) => chipLink(lib.eventById.get(id)?.name || id, browseLink({ [role]: [name], e: [id] }), c)).join('')}</div></section>
     <div class="hero-actions"><a class="btn" href="${browseLink({ [role]: [name] })}">${icon('filter')}Filter these sets</a><button class="btn" data-action="share-page">${icon('share')}Share</button></div>
     <div id="results"></div>`;
@@ -448,17 +480,15 @@ function personPage(parts) {
 
 function flyersPage(parts, params) {
   const pick = params.e || '';
-  const seen = new Set(); const tiles = [];
+  hung = new Set(); const tiles = [];
   for (const [key, sets] of lib.nights) {
     const [id, date] = key.split('/');
     if (pick && id !== pick) continue;
-    const cover = sets.find((s) => s.platform === 'mixcloud' && s.picture && (s.conf > 0 || store.setting('unsure')));
-    if (!cover || seen.has(cover.picture)) continue;
-    seen.add(cover.picture);
-    tiles.push({ id, date, cover, n: sets.length });
+    const front = sets.find((s) => s.platform === 'mixcloud' && s.hasCover && (s.conf > 0 || store.setting('unsure')));
+    if (front) tiles.push({ id, date, front });
   }
   tiles.sort((a, b) => a.date.localeCompare(b.date));
-  const evs = lib.events.filter((e) => e.sets.length).sort((a, b) => b.sets.length - a.sets.length);
+  const evs = lib.events.filter(sizeOf).sort((a, b) => sizeOf(b) - sizeOf(a));
   const originals = lib.flyers.filter((f) => !pick || f.e === pick);
   view.innerHTML = `${pageHead('Flyers and artwork', 'Original flyers first, then cover art from the uploads, one per night. Tap a cover to open its tape pack.')}
     <div class="facets"><a class="chip${pick ? '' : ' is-on'}" href="#/flyers">All events</a>${evs.slice(0, 40).map((e) => `<a class="chip${pick === e.id ? ' is-on' : ''}" href="#/flyers?e=${e.id}">${esc(e.name)}</a>`).join('')}</div>
@@ -469,7 +499,7 @@ function flyersPage(parts, params) {
   const more = () => {
     wall.insertAdjacentHTML('beforeend', tiles.slice(shown, shown + 48).map((t) => {
       const e = lib.eventById.get(t.id);
-      return `<a class="tile" href="#/night/${t.id}/${t.date}" style="--c1:${e.colors[0]};--c2:${e.colors[1]}"><img src="${esc(pictureFor(t.cover, 320))}" alt="" loading="lazy" decoding="async" onerror="this.closest('.tile').classList.add('no-img')"><span><strong>${esc(e.name)}</strong><time>${fmtNight(t.date)}</time></span></a>`;
+      return `<a class="tile" href="#/night/${t.id}/${t.date}" style="--c1:${e.colors[0]};--c2:${e.colors[1]}"${cover(t.front, 320)}><span><strong>${esc(e.name)}</strong><time>${fmtNight(t.date)}</time></span></a>`;
     }).join(''));
     shown += 48;
     if (shown >= tiles.length) view.querySelector('.sentinel')?.remove();
@@ -507,7 +537,7 @@ function savedPage(parts, params) {
 // ---------- Help ----------
 
 function helpPage(parts, params) {
-  const s = lib.sets.length; const unsure = lib.sets.filter((x) => x.conf === 0).length;
+  const s = lib.front.total.all; const unsure = s - lib.front.total.sure;
   view.innerHTML = `${pageHead('Help', '')}
     <section><h2>Put it on your phone</h2>
       <div class="cols">
@@ -621,7 +651,8 @@ document.addEventListener('player:change', () => { const id = player.current()?.
 
 const wantName = (x) => [...x.djs, ...x.mcs.map((m) => 'MC ' + m)].join(' & ') || lib.eventById.get(x.event)?.name || 'A set';
 const wantNight = (x) => [lib.eventById.get(x.event)?.name, x.night].filter(Boolean).join(': ');
-const turnedUp = (x) => (x.date && x.djs.length ? lib.sets.filter((s) => s.date === x.date && !x.clips.includes(s.key) && (!x.event || s.events.includes(x.event)) && x.djs.some((d) => s.djs.includes(d))) : []);
+const setAt = (key) => ['youtube', 'mixcloud', 'archive', 'hearthis', 'soundcloud'].map((p) => lib.byId.get(idOf(p, key))).find(Boolean);
+const turnedUp = (x) => (x.date && x.djs.length ? lib.sets.filter((s) => s.date === x.date && (!x.event || s.events.includes(x.event)) && x.djs.some((d) => s.djs.includes(d)) && !x.clips.includes(s.key)) : []);
 
 function setForm(want) {
   return `<form class="form" data-action="suggest"${want ? ` data-want="${esc(want.id)}"` : ''}>
@@ -645,7 +676,7 @@ function wantedPage(parts, params) {
       <h2>${esc(wantName(x))}</h2>
       <p>${esc(wantNight(x))}${x.date || x.year ? `<time>${esc(fmtDate(x))}</time>` : ''}</p>
       ${x.note ? `<p class="quiet">${esc(x.note)}</p>` : ''}
-      <div class="hero-actions"><button class="btn" data-action="have" data-id="${esc(x.id)}">I know where it is</button>${lib.sets.filter((s) => x.clips.includes(s.key)).slice(0, 2).map((s, i) => `<button class="btn" data-action="play" data-id="${s.id}">${icon('play')}Clip ${i + 1}</button>`).join('')}</div></li>`).join('')}</ul>` : empty('Nothing on the list', 'Every set people have asked for has turned up. Ask for another below.')}
+      <div class="hero-actions"><button class="btn" data-action="have" data-id="${esc(x.id)}">I know where it is</button>${x.clips.map(setAt).filter(Boolean).slice(0, 2).map((s, i) => `<button class="btn" data-action="play" data-id="${s.id}">${icon('play')}Clip ${i + 1}</button>`).join('')}</div></li>`).join('')}</ul>` : empty('Nothing on the list', 'Every set people have asked for has turned up. Ask for another below.')}
     ${done.length ? `<section><h2>Turned up</h2><ul class="rows">${done.map((r) => setRow(r.hits[0])).join('')}</ul></section>` : ''}
     <section id="ask"><h2>Ask for a set</h2>
       <p class="quiet">Say who was playing and which night. It joins this list within a few hours, and the finder looks for it every day.</p>
@@ -676,12 +707,11 @@ function details(set) {
   const links = (names, role) => names.map((n) => `<a href="#/${role}/${enc(n)}">${esc(n)}</a>`).join(', ');
   const night = set.date.length === 10 && e ? lib.nights.get(`${e.id}/${set.date}`) || [] : [];
   const mark = ['Unsure match: this might not be from the event at all.', 'Partial details: the event is clear but something is missing.', 'Full details: the upload names the event, the DJ and the date.'][set.conf];
-  const big = pictureFor(set, 320);
   openSheet(`
     <header class="sheet-head"><h2>Set details</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header>
     <div class="sheet-body detail" style="${eventStyle(set)}">
       <div class="detail-top">
-        <span class="art big" aria-hidden="true">${big ? `<img src="${esc(big)}" alt="" onerror="this.remove()">` : ''}<b>${initials(e)}</b></span>
+        ${art(set, 320)}
         <div><h3>${esc(headline(set))}</h3><p>${esc(eventLine(set))}</p><p><time>${esc(fmtDate(set))}</time></p></div>
       </div>
       <div class="detail-actions">
@@ -705,13 +735,19 @@ function details(set) {
       <p class="quiet mark c${set.conf}">${mark}</p>
       <div class="chips">
         <a class="chip" href="${esc(set.url)}" target="_blank" rel="noopener">Open on ${esc(siteName(set))}${icon('out')}</a>
-        ${set.alt.map((a) => `<a class="chip" href="${esc(linkFor(a.platform, a.key))}" target="_blank" rel="noopener">Another copy on ${esc(siteName(a))}${icon('out')}</a>`).join('')}
-        ${set.page ? `<a class="chip" href="https://www.mixesdb.com/w/${esc(set.page)}" target="_blank" rel="noopener">Tracklist page on MixesDB${icon('out')}</a>` : ''}
+        <span data-more="${set.id}">${moreLinks(set)}</span>
         ${night.length > 1 ? `<a class="chip" href="#/night/${e.id}/${set.date}">All ${night.length} sets from this night</a>` : ''}
       </div>
       <label class="note">Your note<textarea rows="2" data-action="note" data-id="${set.id}" placeholder="Tune IDs, who you were with, anything">${esc(store.note(set.id))}</textarea></label>
       <button class="link" data-action="report" data-id="${set.id}">${icon('flag')}Report a problem with this set</button>
     </div>`, { wide: true });
+  if (!extrasOf(set)) loadExtras(set).then(() => { const box = document.querySelector(`[data-more="${set.id}"]`); if (box) box.innerHTML = moreLinks(set); });
+}
+// Spare copies and a tracklist, if there are any.
+function moreLinks(set) {
+  const { alt = [], page = '' } = extrasOf(set) || {};
+  return alt.map((a) => `<a class="chip" href="${esc(linkFor(a.platform, a.key))}" target="_blank" rel="noopener">Another copy on ${esc(siteName(a))}${icon('out')}</a>`).join('')
+    + (page ? `<a class="chip" href="https://www.mixesdb.com/w/${esc(page)}" target="_blank" rel="noopener">Tracklist page on MixesDB${icon('out')}</a>` : '');
 }
 
 function reportSheet(set) {
@@ -759,7 +795,7 @@ const actions = {
   'close-sheet': closeSheet,
   share(el) { const set = lib.byId.get(el.dataset.id); if (set) shareOrCopy({ title: 'Rave Library', text: `${headline(set)}, ${eventLine(set)} ${fmtDate(set)}`.trim(), url: `${location.origin}${location.pathname}#/set/${set.id}` }); },
   'share-page'() { shareOrCopy({ title: 'Rave Library', text: view.querySelector('h1')?.textContent.trim(), url: location.href }); },
-  lucky() { const pool = visible().filter((s) => s.platform !== 'web'); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); },
+  lucky() { whenReady(() => { const pool = visible().filter((s) => s.platform !== 'web'); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); }); },
   'play-night'(el) {
     const sets = applyFilters({ unsure: true, sort: 'az' }, (lib.nights.get(el.dataset.night) || []).filter((s) => s.platform !== 'web' && shown(s)));
     if (!sets.length) return;
@@ -780,9 +816,11 @@ const actions = {
   async 'copy-address'() { const url = 'https://ravelibrary.github.io/#/locked'; try { await navigator.clipboard.writeText(url); toast(`Copied. Paste it into ${right}.`); } catch { window.prompt('Copy this:', url); } },
   'share-locked'() { shareOrCopy({ title: 'Rave Library', text: 'How to keep the Rave Library playing with your phone locked', url: 'https://ravelibrary.github.io/#/locked' }); },
   'test-lock'() {
-    const pool = lib.sets.filter((s) => s.conf === 2 && playsHere(s) && s.duration > 1500 && lib.eventById.get(s.events[0])?.core);
-    const set = pool[Math.floor(Math.random() * pool.length)]; if (!set) return toast('No sets yet');
-    player.play(set); toast('Now lock your phone');
+    whenReady(() => {
+      const pool = lib.sets.filter((s) => s.conf === 2 && s.duration > 1500 && playsHere(s) && lib.eventById.get(s.events[0])?.core);
+      const set = pool[Math.floor(Math.random() * pool.length)]; if (!set) return toast('No sets yet');
+      player.play(set); toast('Now lock your phone');
+    });
   },
   'toggle-pic'(el) { const on = !el.classList.contains('is-on'); el.classList.toggle('is-on', on); updateFilters({ pic: on }); },
   'toggle-top'(el) { const on = !el.classList.contains('is-on'); el.classList.toggle('is-on', on); updateFilters({ conf: on ? 'top' : '' }); },
@@ -801,7 +839,7 @@ const actions = {
     const x = lib.wanted.find((o) => o.id === el.dataset.id); if (!x) return;
     openSheet(`<header class="sheet-head"><h2>${esc(wantName(x))}</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header><div class="sheet-body"><p class="quiet">${esc([wantNight(x), fmtDate(x)].filter(Boolean).join(', '))}. If it is on a tape in a drawer, upload it to Mixcloud or YouTube first, then paste the link here.</p>${setForm(x)}</div>`);
   },
-  async refresh() { toast('Checking for updates'); try { await loadLibrary(); lastHash = ''; route(); toast('Up to date'); const reg = await navigator.serviceWorker?.getRegistration(); reg?.update(); } catch { toast('Could not reach the library. Check your connection.'); } },
+  async refresh() { toast('Checking for updates'); try { const more = await checkForUpdates(); lastHash = ''; route(); toast(more ? 'New sets are in' : 'Up to date'); const reg = await navigator.serviceWorker?.getRegistration(); reg?.update(); } catch { toast('Could not reach the library. Check your connection.'); } },
 };
 
 let armed = null;
@@ -864,16 +902,27 @@ window.addEventListener('hashchange', route);
 // ---------- Start ----------
 
 async function start() {
-  try {
-    await loadLibrary();
-  } catch (err) {
-    view.innerHTML = empty('The library did not load', 'Check your connection, then try again.', '<button class="btn primary" onclick="location.reload()">Try again</button>');
-    return;
-  }
   // Links that hand the page from one browser to another carry the page in the address, as the part after # can get lost.
   const go = new URLSearchParams(location.search).get('go') || '';
   if (/^[\w/?=&%.,-]{1,300}$/.test(go)) history.replaceState(null, '', `${location.pathname}#/${go}`);
-  route();
+  const bar = document.getElementById('bar');
+  let up = false;
+  const show = (what) => {
+    const page = document.body.dataset.page;
+    if (what === 'extras') { if (lib.ready && (['flyers', 'wanted', 'night'].includes(page) || /tab=flyers/.test(location.hash))) route(); return; }
+    // The front page is only topped up once it is showing, so nothing jumps and nobody loses what they were typing.
+    if (up && page === 'home' && !store.setting('unsure') && !store.setting('lock')) { if (lib.ready) fillHome(); }
+    else if (!up || (what === 'list' && !EARLY.includes(page)) || page === 'home') { up = true; lastHash = ''; route(); }
+    if (what === 'newer') watchCovers();
+    if (lib.ready && onceOpen) { const fn = onceOpen; onceOpen = null; fn(); }
+  };
+  try {
+    await openLibrary({ show, progress: (done) => { bar.hidden = done >= 1; bar.value = done; } });
+  } catch {
+    view.innerHTML = empty('The library did not load', 'Check your connection, then try again.', '<button class="btn primary" onclick="location.reload()">Try again</button>');
+  }
+  bar.hidden = true;
+  if (!up) return;
   countVisit();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
