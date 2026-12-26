@@ -13,13 +13,13 @@ import { readJson, writeJson, writeRaw, readRaw, sleep, log } from './lib/io.mjs
 import { makeParser, parseDate } from './lib/parse.mjs';
 import { recordings } from './lib/archive.mjs';
 import { readMixesdb, layOut } from './lib/mixesdb.mjs';
-import { readSites } from './lib/sites.mjs';
+import { readSites, readPointers } from './lib/sites.mjs';
 import { linkInfo } from './lib/links.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -692,6 +692,37 @@ async function ytchannels() {
 
 // Playlists that ravers have already put together. Finding them costs 100 units a search, but reading
 // one costs a single unit for 50 videos, and they lead to channels we have not met.
+// YouTube links that other rave sites point to (see "pointers"). Fifty can be looked up for the price of one.
+async function ytlinks() {
+  const key = process.env.YT_API_KEY;
+  const P = state.manual?.pointers;
+  if (!key || !P) return;
+  const raw = readRaw('youtube'), seen = (state.youtube.pointed ??= {});
+  let added = 0;
+  try {
+    // Somebody has already sorted the sets from the studio and radio mixes, so a set goes in whatever its title says.
+    for (const [list, mark] of [[P.sets || [], { pin: 1 }], [P.mixes || [], { k: 1 }]]) {
+      const ids = list.filter((id) => !raw[id] && !seen[id]);
+      for (let i = 0; i < ids.length; i += 50) {
+        const some = ids.slice(i, i + 50);
+        const v = await get(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,status&id=${some.join(',')}&key=${key}`, { tries: 1 });
+        for (const x of v?.items || []) {
+          const l = isoSeconds(x.contentDetails?.duration);
+          if (x.status?.embeddable === false || (l && l < 900)) continue;
+          raw[x.id] = { ...ytItem(x), ...mark }; added++;
+        }
+        for (const id of some) seen[id] = today;
+        await sleep(120);
+      }
+    }
+    log(`YouTube: ${added} sets that other sites point to`);
+  } catch (err) {
+    summary.notes.push('YouTube links stopped early: ' + err.message.replace(key, 'KEY'));
+  }
+  writeRaw('youtube', raw);
+  summary.added.ytlinks = added;
+}
+
 async function ytplaylists() {
   const key = process.env.YT_API_KEY;
   if (!key) return;
@@ -820,6 +851,13 @@ async function sites() {
   summary.added.sites = await readSites({ get, raw, today, sleep, log, wanted: (t) => parser.mightMatch(t, '') });
   writeRaw('sites', raw);
   state.manual.sites = today;
+}
+
+// Once a month, the YouTube links on sites that keep a diary of past nights. The YouTube search looks them up.
+async function pointers() {
+  const P = (state.manual.pointers ??= { sets: [], mixes: [] });
+  if (P.at > daysAgo(30)) return;
+  try { summary.added.pointers = await readPointers({ get, notes: P, sleep, log }); P.at = today; } catch (err) { halted('Pointers', err); }
 }
 
 // ---------- Odysee ----------
@@ -953,7 +991,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { board, sites, flyers, mixcloud, hearthis, odysee, archive, youtube, ytplaylists, ytchannels, mixesdb, manual };
+const jobs = { board, sites, pointers, flyers, mixcloud, hearthis, odysee, archive, youtube, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
