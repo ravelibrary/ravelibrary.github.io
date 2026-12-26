@@ -43,7 +43,7 @@ const ALONE = new Set(('hell die fresh storm juice hooligan dream rush vibes nip
 const WORDS = new Set(('space turbo odyssey madness electro reality mental freestyle synergy kaos rage hectic strawberry stafford massive energy technodrome ' +
   'species frisky fun dt nrg impact escape mystery dna frantic transitions eruption fallout infinity friction fluid logistics gemini aphrodite euphony ' +
   'crossfade viper jet joker rocking terrorist lively demonic sugars obie live easy pendulum heist vortex ' +
-  'trance retro energize power tempo wizard hyper future lunatic hurricane rhyme peaches quest force demo face dance 007 unity cougar').split(' '));
+  'trance retro energize tdk power tempo wizard hyper future lunatic hurricane rhyme peaches quest force demo face dance 007 unity cougar').split(' '));
 const FIRST_NAMES = 'aaron|adam|adrian|alan|alex|allan|andre|andrew|andy|anthony|antony|barry|ben|bob|brian|bruce|carl|chris|christian|claudio|colin|craig|dan|daniel|danny|darren|dave|david|dean|dominic|doug|ed|eddie|eric|frank|gareth|gary|gavin|geoff|george|glen|glenn|graeme|graham|greg|harry|ian|jack|jackie|jake|james|jamie|jason|jeff|jeremy|jim|jimmy|joe|joel|joey|john|johnny|jon|jonathan|jordan|josh|julian|justin|karl|keith|ken|kenny|kev|kevin|kyle|laurent|lee|leon|lewis|liam|louis|luke|marc|marco|mark|martin|martyn|matt|matthew|michael|mick|mike|mikey|nathan|neil|nick|nigel|oliver|ollie|paul|pete|peter|phil|philip|ray|rich|richard|rick|rob|robert|robin|roger|ron|ross|roy|ryan|sam|sean|sergio|shane|shaun|simon|stefan|stephen|steve|steven|stuart|terry|thomas|tim|todd|tom|tommy|tony|trevor|tyler|victor|vincent|wayne|will|william';
 
 const PLACES = new Set(('sunderland newcastle doncaster leeds sheffield scarborough hull howden york manchester liverpool coventry stoke ' +
@@ -88,6 +88,8 @@ function oneOf(list) {
 // once saved to a computer have look-alikes for the signs it won't allow in a name.
 const clean = (s) => s.replace(/(?:\p{Extended_Pictographic}[\u200D\uFE0F]*|[°•★☆♫♪►●])+/gu, ' , ').replace(/''|＂/g, '"').replace(/：/g, ':').replace(/[⧸／∕⁄]/g, '/').replace(/｜/g, '|').replace(/？/g, '?').replace(/＊/g, '*')
   .replace(/&amp;| amp /ig, ' & ').replace(/\bammo\s*-\s*t\b/ig, 'Ammo-T').replace(/\btechno\s*-\s*t\b/ig, 'Techno T').replace(/\bpaul ?(?:&|\*|- | -|-0| 0) ?o?\b(?=\s*(?:@|$|[-,&(]|mc|b2b|\d|uprising))/ig, 'Paul O').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').replace(/\bmike\s+['"(]*ruff\s?cut['")]*(?:\s+lloyd)?/ig, 'Mike Ruff Cut Lloyd').replace(/[\u2018\u2019\u0060\u00B4]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/_/g, ' ').replace(/\s+/g, ' ')
+  // "Sasha.Shelleys.Laserdome.15.2.91" has dots for spaces.
+  .replace(/^\S+$/, (w) => ((w.match(/\.(?=[a-z])/gi) || []).length >= 2 ? w.replace(/(?<=[a-z])\.(?=\S)|(?<=\d)\.(?=[a-z])/gi, ' ') : w))
   // "D J Adrian Street", "M C Natz" and "N Y E".
   .replace(/(?<![\p{L}\p{N}.'&-])([dm]) ([jc])(?='?s? [\p{L}\p{N}]{2})/giu, (m, a, b) => (/^(?:dj|mc)$/i.test(a + b) ? a + b : m)).replace(/\bn y e\b/ig, 'NYE').trim();
 
@@ -291,6 +293,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const d = parseDate(t);
     const who = hasPerson(t) || ANY_LABEL.test(t);
     const side = SIDE.test(t);
+    if (/\bdjs?\b.*\bmc'?s?\b/i.test(t)) return true; // "DJ Rob ~ MC Banks"
     if (d.year && d.year <= 2010) return who || side || /@|\blive\b/i.test(t) || Boolean(d.date && d.date.length === 10);
     return !d.year && who && side;
   }
@@ -379,14 +382,15 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const title = clean(item.title || '');
     const uploader = item.uploader || '';
     const isTrusted = trusted.has(uploader.toLowerCase());
-    let hits = matchEvents(title, uploader);
+    let hits = item.near ? [] : matchEvents(title, uploader);
     const date = parseDate(title);
     let guessed = null;
     if (!hits.length) {
       // Archive accounts we keep in full: read the event name from the title's layout instead.
       if (!item.keepAll && !liveSet(title, uploader) && !(item.collector && tape(title))) return null;
       guessed = guessEvent(title, date);
-      hits = [guessed
+      const near = guessed && item.near?.find((e) => e.res.some((r) => { r.lastIndex = 0; return r.test(guessed.name); }));
+      hits = [near ? { e: near, s: guessed.s, t: guessed.t, sure: true } : guessed
         ? { e: { id: 'a-' + guessed.key, name: guessed.name, auto: true, genres: [] }, s: guessed.s, t: guessed.t }
         : { e: { id: 'other', name: 'Other nights', genres: [] }, s: title.length, t: title.length }];
     }
@@ -398,19 +402,28 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const masked = hits.reduce((t, h) => t.slice(0, h.s) + ' '.repeat(h.t - h.s) + t.slice(h.t), title);
     const anyArtist = hasPerson(masked);
     for (const h of hits) {
-      if (!h.e.ambiguous) { accepted.push(h); continue; }
+      if (!h.e.ambiguous || h.sure) { accepted.push(h); continue; }
       // After Dark closed in 2003: a later "After Dark" with nobody we know on it is most likely somebody's radio show.
       if (h.e.until && date.year > h.e.until && !anyArtist && !isTrusted) { accepted.push({ ...h, weak: true }); continue; }
       // Where the name sits is evidence too: "Fabio @ Quest 9th May 1992" or a title that opens with the event.
       const before = title.slice(0, h.s);
       const numbered = /^ \d{1,3}(?!\d)/.test(title.slice(h.t));
-      const cue = h.s <= 1 || /(?:^|\s)(?:@|at|-|–|—|\|)\s*$/i.test(before) || (anyArtist && /[a-z0-9]-$/i.test(before));
+      const cue = h.s <= 1 || /(?:^|\s)(?:at|-|–|—|\|)\s*$|@\s*$/i.test(before) || (anyArtist && /[a-z0-9]-$/i.test(before));
+      // "Vibes Uprising 25th April 1996", "Hixxy Pleasuredome Lost In Paradise 02-03-1996": somebody we know, then the night, then a
+      // date. And for somebody whose uploads are nearly all rave sets, less will do.
+      const undated = date.span && date.span[1] <= h.s ? before.slice(0, date.span[0]) + before.slice(date.span[1]) : before;
+      const billing = undated.trim() && !undated.replace(anyName, ' ').replace(/(?<![\w'])(?:djs?|mcs?|b2b|vs?|and|with|w\/|live|the|n|x|ft|feat)(?![\w'])|\d{1,2}(?=\s*$)|[\s,&+/|.~:()-]/ig, '') && hasPerson(before);
+      // "Bad Company with MC Fearless at Innovation", "Steve Gurley @ Innovation 2000", "cd1 Maximes Allnighter Aug 05".
+      const at = /(?:@|\bat)\s*["'(]*(?:the\s+(?:sound of\s+)?|club\s+)?$/i.test(before), disc = /^\W*(?:cd|tape|disc) ?\d+\W*$/i.test(before);
+      if ((at && (hasArtist || date.date?.length === 10 || (date.year && date.year <= 2012))) || (disc && date.year)) { accepted.push(h); continue; }
+      if ((date.year && (billing || (hasArtist && !h.e.strict))) || (item.keen && (anyArtist || date.year || cue || billing || SIDE.test(title)))) { accepted.push(h); continue; }
       if (h.e.strict) {
         if (isTrusted || firm.length || (hasMarker && (hasArtist || anyArtist) && date.year) || (cue && anyArtist && date.year)) accepted.push(h);
       } else if (isTrusted || firm.length || hasArtist || (hasMarker && date.year) || (cue && (date.year || anyArtist || numbered))) accepted.push(h);
       else if (hasMarker || cue) accepted.push({ ...h, weak: true });
     }
-    if (!accepted.length) return null;
+    // The night's name may be too ordinary to go on, and the title still read like a recording of a night.
+    if (!accepted.length) return item.near || !(item.keepAll || liveSet(title, uploader) || (item.collector && tape(title))) ? null : parse({ ...item, near: hits.map((h) => h.e) });
 
     // Blank out the event names and the date so what is left is people, edition and venue.
     const chars = title.split('');
@@ -485,7 +498,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     }
 
     work = work.replace(NOT_PEOPLE, ' | ');
-    if (hits.some((h) => h.e.id === 'obsession')) work = work.replace(/\bthe dream\b/ig, () => { edition ??= 'The Dream'; return ' | '; });
+    if (hits.some((h) => h.e.id === 'obsession')) work = work.replace(/\b(?:the dream|(?:the )?(?:third|3rd) dimension|hyperspace|world systems|the quickening|(?:the )?strings of life|summertime mayhem)\b/ig, (m) => { edition ??= edCase(m); return ' | '; });
     // At Helter Skelter, Energy was a night and the Technodrome a room, unless it says DJ.
     if (hits.some((h) => h.e.id === 'helter-skelter')) work = work.replace(/(?<!\b(?:dj'?s?|kevin|kev|nu) )\b(energy|te(?:ch|c|k)nodrome|de[ck]ad[ae]nce)\b(?: (?:tour|arena|room|classics))?/ig, (m, w) => { if (/^e/i.test(w)) edition ??= 'Energy'; else if (/^d/i.test(w)) edition ??= 'Decadance'; else arena ??= 'Technodrome'; return ' | '; });
 
@@ -556,6 +569,10 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     let score = (isTrusted ? 2 : 0) + (accepted.some((h) => !h.e.ambiguous) ? 2 : accepted.some((h) => !h.weak) ? 1 : 0)
       + (date.date && date.date.length === 10 ? 1 : date.year ? 0.5 : 0) + (out.dj.size || out.mc.size ? 1 : 0)
       + (SIDE.test(title) && accepted.some((h) => !h.e.ambiguous) ? 0.5 : 0); // "Side A" says it is off a tape
+    // With no date to go on: somebody we know at a rave night ("Clarkee at Dreamscape 11", "Mickey Finn @ One Nation"), or a numbered tape.
+    const weHold = [...out.dj, ...out.mc].some((n) => dict.has(n.toLowerCase())), rave = !['house', 'festival', 'europe'].includes(primary.group);
+    if (!date.year && accepted.some((h) => !h.weak) && ((weHold && (rave || /@|\blive\b|\bat\b/i.test(title))) || (editionNo && !primary.ambiguous))) score += 0.5;
+    if (date.year && accepted.some((h) => !h.weak) && !out.dj.size && !out.mc.size && /\b(?:cd|tape|disc|side) ?(?:\d|[ab]\b)/i.test(title)) score += 1; // "Maximes Nov 2003 Tape 1"
     // "Somebody @ Quest 1994", or a title that opens with the event and gives the night, is clear enough even if the event's name is an everyday word.
     const plain = accepted.some((h) => !h.weak && ((date.year && /(?:@|\bat)\s*$/i.test(title.slice(0, h.s))) || (h.s <= 1 && date.date?.length === 10))) ? 1 : 0;
     let confidence = score >= 4 && out.dj.size && date.year ? 2 : score + plain >= 2.5 ? 1 : 0;
