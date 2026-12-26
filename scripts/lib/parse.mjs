@@ -89,7 +89,7 @@ export function parseDate(t) {
     if (y) return { date: `${y}-12-31`, year: y, span: [m.index, m.index + m[0].length], keep: 'NYE' };
   }
   // June 98, Dec 1996
-  if ((m = new RegExp(`\\b${MONTH_RE}\\.?\\s+('\\d{2}|\\d{4}|\\d{2})(?!\\d)`, 'i').exec(t))) {
+  if ((m = new RegExp(`\\b${MONTH_RE}\\.?\\s+('\\d{2}|\\d{4}|\\d{2}(?!(?:st|nd|rd|th)?[.,]?\\s+\\d{4}))(?!\\d)`, 'i').exec(t))) {
     const y = yearFrom(m[2]); const mo = MONTHS[m[1].slice(0, 3).toLowerCase()];
     if (y) return { date: `${y}-${pad(mo)}`, year: y, span: [m.index, m.index + m[0].length] };
   }
