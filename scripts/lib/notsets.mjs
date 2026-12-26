@@ -1,0 +1,29 @@
+// Uploads that share a name with one of our nights or DJs and have nothing to do with raves (The Prophet is a gabber DJ, and Thunderdome
+// was a Mad Max film first), and ones where people talk about raves instead of playing at one. The library is for sets, so they stay out.
+
+// On any site: people talking, keep-fit videos, somebody watching a set, wrestling, and rap shows off American radio.
+const ANYWHERE = [
+  /(?<!(?:\+|\b(?:set|mix|with|w|plus|inc|incl|including)\b).*)\binterviews?\b(?!.*\b(?:set|mix)\b)|\b(?:in discussion w|after talks?:|pre talk:|talks rave|lecture\b|untold story|rave history -|rave culture explained|line-?up review|vlog|behind the scenes|(?:the )?making of (?!a dj)|speed ?run|event walkthrough|festival walkthrough|warrior workout|red race|tweeka tv|infomercial|campaign launch|sent to prison|serial killer|held at gunpoint|poetry after dark)\b/i,
+  /(?<!chain )(?<!chemical )\breactions?\b ?!|\breacts to\b/i,
+  /\becw\b/i,
+  /\b(?:wkcr|rap attack|future flavas|rap exchange|stretch (?:&|and) bobbito)\b|\bmarley marl\b.*\b(?:wbls|in ?control|pete rock|recreates)\b|\bwbls\b.*\bmarley marl\b/i,
+];
+
+// On the open archives, where everything under the sun gets uploaded: sermons, news, films, telly, trains and games.
+const ARCHIVES = [
+  /\b(?:pastor|rev\.? ?dr|reverend|sermons?|advent (?:series|nativity)|jesus|christ the|(?<!jon the )baptist|sabbath|bible study|mouthpiece|prayer|noble drew|god and the prophet|(?:life|finality|way|seerah) of the prophet|prophet (?:muhammad|mohamm?ed|saw|of islam|elijah|isaiah|jeremiah)|isaiah the prophet|the prophet (?:saw|motive)|(?:the )?prophet of (?:islam|yesterday)|shaykh|sheikh|maulana|mufti|serving gods?|vision (?:&|and) impact|vision school)\b/i,
+  /\b(?:trump\W?s?|terrorist attack|protest streams?|civil liberties|coronavirus|warning for americans|news review|political lifer|carlson'?s take|police (?:station|intervention)|kundgebung|menschenkette|stammheim demo|jva stammheim|stammheim jva|fashion content|heat dome|snapshot of the news)\b|\bfree ?\w*ballweg|michael ballweg/i,
+  /\bmad max\b.*\b(?:beyond|thunderdome|fury|fuel)\b|\bthunderdome\b.*\b(?:movie|film|1985|video magazine preview)\b|\bback to the future\b.*(?:\(19(?:85|89|90)\)|laserdisc)|\blaserdisc\b|\brush hour (?:2|3|opening)\b|\brush hour\b.*\b(?:railroad|rail road|woodside|station|mineola|amtrak)\b|\b(?:amc previews|dvdrip|s\d\d?-?e\d\d|monstervision|blank check|junk food dinner|scooby'?s escape|creature feature|warner home video|fast & furious|terraria|dynamite cop|asmr|roleplay|call of the wild|cotwtheangler|jfd \d+|gsb\d+|gbbv \d+|climbtalk|weekly scan|capzeyez|viking myths|lirr|railfan\w*|279,480pts)\b/i,
+  /\b(?:iwgp|championship match|bam bam bigelow|improv thunderdome|\w+ clan record)\b/i,
+  /\b(?:snoop dogg|tim westwood|pearl jam|aerosmith|reo speedwagon|bruce dickinson|ned doheny|herman brood|queen singer|diana krall|jodeci|vomito live|george michael)\b/i,
+  /^SPACE \d\d\.\d\d\.\d\d\b/, // recorded off the telly
+  /\b(?:exxxotica|conscious tribal gathering|maui after dark|storm the wire|disney vacation|dr[os]+phipping|on avatars|phaedo|iliad|koh phi phi with|swiss street parade 20|street parade day 20|summer carnival street parade)\b/i,
+];
+
+// People and shows that only talk, or make something else.
+const NOT_THESE = /^(?:nratv|the current|powerfuljre|city church|community church|windsor baptist|the victory channel|sarah_westall|the tulsi gabbard|bristol broadband|funhaus|revision 3|the daily zeitgeis|project moonbase|sasktel|lunar monkey|therealshookon3|akaku maui|wdis am|andy c\. ngo|soundtrack alley|highly combustible|mosaique fm|billboard battalion|matplaysgames|chicagoevent|chicago event|alles ?verschw|brother malachi|gilbert lachance|climbtalk|4cornersradio2|mondaynightflaw)/i;
+
+// Uncle Dugs numbers his days out, and posts whole sets and old videos beside them.
+const DIARY = /^(?:\d{2,3}(?:\.|\s[A-Z]{4,}\b)|[Ee][Pp] \d|PROBABLY THE|Rave Diaries)/;
+
+export const notASet = (platform, title, by = '') => NOT_THESE.test(by.trim()) || (/^run come follow uncle/i.test(by) && DIARY.test(title)) || ANYWHERE.some((re) => re.test(title)) || (/^(?:archive|odysee|youtube)$/.test(platform) && ARCHIVES.some((re) => re.test(title)));
