@@ -18,6 +18,7 @@ const parser = makeParser(eventsDoc, artists, trustedUploaders);
 
 const shortId = (platform, key) => platform[0] + crypto.createHash('sha1').update(platform + ':' + key).digest('base64url').slice(0, 7);
 const keepAll = new Set((sources.mixcloud.keepAll || []).map((u) => u.toLowerCase()));
+const archivePacks = new Set(sources.archive?.items || []); // rave collections, trusted as a whole
 const sets = [];
 const stats = { raw: 0, dead: 0, noMatch: 0, hidden: 0, merged: 0 };
 
@@ -40,9 +41,9 @@ function archiveOk(r, title) {
 function addFrom(platform, key, it, extra = {}) {
   stats.raw++;
   if (it.dead) { stats.dead++; return; }
-  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keepAll: Boolean(it.ka) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
+  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keepAll: (platform === 'archive' && Boolean(it.ka)) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
   if (!r && !extra.events) { stats.noMatch++; return; }
-  if (platform === 'archive' && !it.ka && !extra.events && !archiveOk(r, it.n)) { stats.noMatch++; return; }
+  if (platform === 'archive' && !archivePacks.has(key.split('/')[0]) && !extra.events && !archiveOk(r, it.n)) { stats.noMatch++; return; }
   const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
   const s = {
     id: shortId(platform, key), platform, key, title: it.n.trim(), uploader: it.u || '', duration: it.l || 0,
