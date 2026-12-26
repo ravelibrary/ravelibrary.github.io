@@ -16,6 +16,7 @@ import { readMixesdb, layOut } from './lib/mixesdb.mjs';
 import { readSites, readPointers } from './lib/sites.mjs';
 import { linkInfo } from './lib/links.mjs';
 import { readTracks } from './lib/tracks.mjs';
+import { readTalk, tunesWeKnow } from './lib/talk.mjs';
 import { unpack } from '../js/tapes.js';
 import { keyOf } from './lib/songs.mjs';
 import { notShow, wasOut, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf, spelt } from './lib/podcasts.mjs';
@@ -23,7 +24,7 @@ import { notShow, wasOut, rater, likelyFeeds, fetchFeed, readFeed, plays, siteOf
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['archivetracks', 'flyers', 'archive'], youtube: ['yttracks', 'ytfresh', 'ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], podcasts: ['podcasts'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['archivetracks', 'flyers', 'archive'], youtube: ['yttracks', 'yttalk', 'ytfresh', 'ytlinks', 'ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], podcasts: ['podcasts'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites', 'pointers'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -66,6 +67,7 @@ async function get(url, { tries = 4, timeout = 30000, text = false, post = null 
       await sleep(2000 * attempt); continue;
     }
     if (res.status === 404) return null;
+    if (res.status === 403 && host === 'www.googleapis.com' && /"commentsDisabled"|"videoNotFound"/.test(await res.clone().text().catch(() => ''))) return null; // that video only, not a refusal
     if (res.status === 429 || res.status === 403 || res.status >= 500) {
       const wait = Math.min(+(res.headers.get('retry-after') || 0) * 1000 || 15000 * attempt, 120000);
       log(`  ${res.status} from ${host}, waiting ${Math.round(wait / 1000)}s`);
@@ -408,11 +410,12 @@ const saveTracks = () => { for (const [lane, all] of Object.entries(lists)) writ
 
 // Most of what turns up is never shown, so only what the library holds at the moment is asked about. The site itself says what that is.
 let held = null;
+const heldSets = new Map(); // the videos among them, and which events they are from
 async function inLibrary(platform) {
   if (!held) {
     const at = 'https://ravelibrary.github.io/data/', first = await get(at + 'lib.json', { timeout: 180000 }), rest = first?.more ? await get(at + 'rest.json', { timeout: 180000 }) : null;
     held = new Map();
-    for (const s of unpack(first, rest?.v === first.v ? rest : undefined).sets) { if (!held.has(s.platform)) held.set(s.platform, new Set()); held.get(s.platform).add(s.key); }
+    for (const s of unpack(first, rest?.v === first.v ? rest : undefined).sets) { if (!held.has(s.platform)) held.set(s.platform, new Set()); held.get(s.platform).add(s.key); if (s.platform === 'youtube') heldSets.set(s.key, s.events); }
   }
   return held.get(platform) || new Set();
 }
@@ -455,6 +458,47 @@ async function yttracks() {
       await sleep(80);
     }
   } catch (err) { halted('YouTube track lists', err); }
+}
+
+// What people have said under the videos in the library: sometimes the whole list, more often one tune at a time. Each video costs a
+// unit, so only so many are read in a day, our own scene first and then the ones that have been played the most.
+const everyList = () => ['archive', 'youtube', 'podcasts', 'hearthis', 'odysee'].flatMap((l) => Object.values(lists[l] || readRaw('tracks-' + l)));
+async function yttalk() {
+  const key = process.env.YT_API_KEY, had = listsOf('yttalk'), S = state.youtube, api = 'https://www.googleapis.com/youtube/v3/';
+  if (!key) return;
+  const day = Math.floor(Date.now() / 864e5), reset = new Date(Date.now() - 8 * 36e5).toISOString().slice(0, 10); // the allowance starts again at midnight in California
+  if (S.talk?.day !== reset) S.talk = { day: reset, used: 0 };
+  const cap = sources.youtube.talkPerDay || 2500;
+  let found = 0, looked = 0;
+  try {
+    await inLibrary('youtube');
+    const raw = readRaw('youtube'), ours = new Set(eventsDoc.events.filter((e) => e.core).map((e) => e.id)), core = (id) => heldSets.get(id)?.some((e) => ours.has(e)) || false;
+    // Second copies of a set count as well, because the talk under one of them does for them all.
+    for (const [id, it] of Object.entries(raw)) if (!it.dead && !heldSets.has(id)) { const r = parser.parse({ title: it.n, uploader: it.u, tags: [] }); if (r?.events.some((e) => ours.has(e))) heldSets.set(id, r.events); }
+    // YouTube wants what it says asked for afresh every month. A video where nobody had named anything can wait longer.
+    for (const [id, x] of Object.entries(had)) if (x?.d && (day - x.d >= 29 || !heldSets.has(id))) had[id] = 0;
+    const due = [...heldSets.keys()].filter((id) => { const x = had[id]; return !x || (x.d ? day - x.d >= 26 : day - x >= 120); });
+    const rank = (id) => (had[id]?.d || had[id] === 0 ? 0 : core(id) ? 1 : 2);
+    due.sort((a, b) => rank(a) - rank(b) || (raw[b]?.pc || 0) - (raw[a]?.pc || 0));
+    log(`YouTube: ${due.length} videos whose comments haven't been read lately, ${Math.max(0, cap - S.talk.used)} units to spend on them`);
+    const known = due.length && S.talk.used < cap ? tunesWeKnow(everyList()) : null;
+    for (let i = 0; i < due.length && S.talk.used < cap; i += 50) {
+      const some = due.slice(i, i + 50), v = await get(`${api}videos?part=statistics&id=${some.join(',')}&key=${key}`, { tries: 1 }); S.talk.used++;
+      if (!v?.items) break;
+      const said = new Map(v.items.map((x) => [x.id, +(x.statistics?.commentCount || 0)]));
+      for (const id of some) {
+        if ((said.get(id) || 0) < (core(id) ? 1 : 3)) { had[id] = day; continue; }
+        if (S.talk.used >= cap) break;
+        const c = await get(`${api}commentThreads?part=snippet,replies&videoId=${id}&maxResults=100&order=relevance&textFormat=plainText&key=${key}`, { tries: 1 }); S.talk.used++; looked++;
+        const words = (x) => x?.snippet?.textDisplay || '';
+        const got = readTalk((c?.items || []).map((t) => ({ text: words(t.snippet?.topLevelComment), replies: (t.replies?.comments || []).map(words) })), { ...lookingOut, known, length: raw[id]?.l || 0 });
+        had[id] = got ? { ...got, d: day } : day; if (got) found++;
+        await sleep(60);
+      }
+    }
+    log(`YouTube: read the comments on ${looked} videos, and ${found} of them name tunes`);
+  } catch (err) { halted('YouTube comments', new Stop(err.message.replace(key, 'KEY'))); }
+  summary.added.talk = found;
 }
 
 // ---------- HearThis ----------
@@ -1157,7 +1201,7 @@ async function board() {
     } else if (b.kind === 'tunes') {
       // Tunes that are in somebody else's track list already can go in by themselves. Anything new waits to be looked at first.
       if (!/^[myashop]:[^\s<>"]{3,400}$/.test(b.of || '')) continue;
-      known ??= new Set(['archive', 'youtube', 'podcasts', 'hearthis', 'odysee'].flatMap((l) => Object.values(readRaw('tracks-' + l))).filter(Boolean).flat().filter((x) => x[1]).map((x) => keyOf(x[1], x[2])));
+      known ??= new Set(everyList().filter(Boolean).flat().filter((x) => x[1]).map((x) => keyOf(x[1], x[2])));
       const all = readTracks('Track list\n' + b.tunes, lookingOut), sure = all.filter((x) => known.has(keyOf(x[1], x[2])));
       if (sure.length >= 3 && sure.length >= (byHand[b.of]?.length || 0)) { byHand[b.of] = sure; tunes++; }
       if (sure.length < 3 || sure.length < all.length) inbox.unshift({ at: today, ...b });
@@ -1214,7 +1258,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { board, sites, pointers, flyers, archivetracks, yttracks, mixcloud, hearthis, odysee, podcasts, archive, youtube, ytfresh, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
+const jobs = { board, sites, pointers, flyers, archivetracks, yttracks, yttalk, mixcloud, hearthis, odysee, podcasts, archive, youtube, ytfresh, ytlinks, ytplaylists, ytchannels, mixesdb, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
