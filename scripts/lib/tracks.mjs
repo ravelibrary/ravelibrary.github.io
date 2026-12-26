@@ -1,0 +1,111 @@
+// Track lists. Plenty of uploaders type out what was played underneath their set. This picks the tunes out of what they wrote:
+// who made each one, what it is called and, if they said, how far into the set it comes. Nothing else they wrote is kept.
+//
+// A line-up looks a lot like a track list ("DJ Sy - MC Storm"), and so does a list of somebody's other tapes, so a list has to
+// look right as a whole before any of it is believed.
+
+const CLOCK = '(?:\\d{1,2}[:.])?\\d{1,3}[:.]\\d{2}';
+const secs = (t) => t.split(/[:.]/).map(Number).reduce((a, b) => a * 60 + b, 0);
+const LETTER = /\p{L}|\d/u;
+
+const MARKS = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '–', rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"', hellip: '…' };
+const letter = (n) => { try { return String.fromCodePoint(n); } catch { return ' '; } };
+const plainText = (s) => String(s)
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/<(?:br|\/p|\/div|\/li|\/tr|\/h\d)\b[^>]*>/gi, '\n').replace(/<[a-z/!][^>]*>/gi, ' ')
+  .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (m, d, h, w) => (d ? letter(+d) : h ? letter(parseInt(h, 16)) : MARKS[w.toLowerCase()] ?? m))
+  .replace(/[\u200b-\u200f\u2028\u2029\ufeff\u00ad]/g, '').replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ');
+
+const HEAD = /^\W*(?:(?:full|complete|partial|rough|part|dj)\s+)*(?:track ?-?list(?:ing|s)?|tracks(?: played)?|play ?list|set ?list|tunes(?: played)?|tracklist\W.*)\W*$/i;
+// Never a tune: links, credits and small print. The second lot are only ruled out when the line doesn't read "this - that".
+const NEVER = /https?:|www\.|\.(?:com|net|org|co\.uk|be|de)\b|@\w|#\w+ #\w+|\b(?:subscribe|follow (?:me|us|on|the)|facebook|instagram|twitter|soundcloud|mixcloud|youtube|spotify|patreon|paypal|copyright|all rights|disclaimer|e-?mail|recorded (?:at|live|on|by|in)|ripped (?:by|from|in|at)|mixed by|hosted by|track ?-?list|line ?-?up)\b/i;
+const SELDOM = /\b(?:download|donate|uploaded|bitrate|kbps|khz|flyer|venue|location|admission|tickets?|doors? open|promot(?:er|ed)|enjoy|thanks|credit|please|check out|listen to|click|channel|video|genre|duration|date|tapes?|side [ab12]|cd ?\d|part \d)\b/i;
+const PADDING = /^(?:the )?(?:intro(?:duction)?|outro|speech|talking|interlude|gap|silence|crowd|mc (?:chat|intro)|(?:side|part|cd|disc|tape) ?(?:[ab]|\d+)|start|end|encore|rewind)$/i;
+// The right-hand side of a line-up, or of a list of tapes, and not a title.
+const LINE_UP = /\b(?:mcs?|m\.c\.|b2b|live (?:pa|set|@|at)|pt\.? ?\d|part \d|side [ab12]|tape \d|cd ?\d|main (?:room|arena|stage)|arena|room (?:one|two|three|\d))\b|\b(?:19[89]\d|20[0-2]\d)\b.*\b(?:19[89]\d|20[0-2]\d)\b|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/i;
+const NOBODY = /^(?:id|i\.d\.?|unknown|unkown|untitled|n\/a|tba|tbc|white ?label|\?+|-+|\.+|x+)(?: (?:id|track|artist|title|tune|\?+))?$/i;
+
+const tidy = (s) => s.replace(/\s+/g, ' ').replace(/^[\s"“”'‘’*_~|.,:;•–—-]+(?=[^\s])/, (m) => (/['’]/.test(m) ? "'" : '')).replace(/[\s*_~|,:;•–—-]+$/, '').replace(/^["“](.*)["”]$/, '$1').trim();
+// "Title [XL Recordings]", "Title (Suburban Base 1993)": the label is no part of the name, but "(Slipmatt Remix)" is.
+const noLabel = (s) => s.replace(/\s*[[{][^\]}]*[\]}]\s*$/, (m) => (/\b(?:mix|remix|edit|dub|vip|version|bootleg|rework|refix|instrumental|vocal|original|feat|ft|vs)\b/i.test(m) ? m : '')).trim();
+
+function readLine(line, numbered) {
+  let t = line.trim(), at = null, no = null, mark = false, m;
+  t = t.replace(/^[\s•*·▪■►▶●○◦»>→✅🎵🎶-]+(?=\S)/u, '').replace(/^[A-H]\d{1,2}\s*[.):/-]\s*(?=\S)/, (x) => { mark = true; return ''; });
+  for (let i = 0; i < 3; i++) {
+    if (at === null && (m = new RegExp(`^[[(<{]?\\s*(${CLOCK})\\s*(?:[-–—]\\s*${CLOCK}\\s*)?[\\])>}]?(?=\\s|\\D)\\s*(?:[-–—|:.)]+\\s+|\\s*)`).exec(t)) && !/^\d+\.\d+$/.test(m[1].replace(/^\d+:/, ''))) { at = secs(m[1]); t = t.slice(m[0].length); mark = true; continue; }
+    if (no === null && (m = /^(?:track |tune |no\.? ?|#)?(\d{1,3})\s*(?:[.):\]/|]+|\s?[-–—](?=\s))\s*(?=\S)/i.exec(t))) { no = +m[1]; t = t.slice(m[0].length); mark = true; continue; }
+    if (no === null && numbered && (m = /^(\d{1,3})\s+(?=\S)/.exec(t))) { no = +m[1]; t = t.slice(m[0].length); mark = true; continue; }
+    break;
+  }
+  if (at === null && (m = new RegExp(`\\s*[-–—|[(]*\\s*(?<![\\d:.])(${CLOCK.replaceAll('[:.]', ':')})\\s*[\\])]?$`).exec(t)) && m.index > 4) { at = secs(m[1]); t = t.slice(0, m.index); }
+  t = t.replace(/^(?:w\/|\+|mixed (?:with|into)|into|then)\s+(?=\S)/i, '').trim();
+  if (t.length < 4 || t.length > 150 || !LETTER.test(t)) return null;
+  // "Artist - Title". The dash needs a space on one side at least, or "Jay-Z" and "Re-Con" would be cut in half.
+  const d = /^(.{1,80}?)(?:\s+[-–—~]+\s*|\s*[–—]\s*|\s*-\s+)(\S.*)$/.exec(t);
+  let by = '', name = t;
+  if ((m = /^["“]([^"“”]{2,80})["”]\s*(?:by|[-–—])\s*([^"“”]{2,60})$/i.exec(t))) { name = m[1]; by = m[2]; } // "Out Of Space" by The Prodigy
+  else if (d) { by = d[1]; name = d[2]; }
+  else if (mark && (m = /^(.{2,80}?)\s+by\s+(.{2,60})$/i.exec(t))) { name = m[1]; by = m[2]; }
+  return { by: tidy(noLabel(by)), name: tidy(noLabel(name)), at, no, dash: Boolean(d) || by !== '', raw: t };
+}
+
+// text is what the uploader wrote. isNight() says whether some words name one of our events, isDj() whether they are one of our DJs.
+// Gives back a list of [seconds or -1, who, what], which is empty when there is no track list to be found.
+export function readTracks(text, { isNight = () => false, isDj = () => false } = {}) {
+  let t = plainText(text || '');
+  if (t.length < 60) return [];
+  // All on one line: "1. This - That 2. Him - Her 3. ..."
+  let lines = t.split('\n');
+  if (lines.length < 6 || lines.some((l) => l.length > 400)) lines = lines.flatMap((l) => (l.length < 160 ? [l] : l.split(/(?<=\S)\s+(?=(?:\d{1,2}[.)]|\[?\d{1,2}:\d{2}(?::\d{2})?\]?)\s*\S)/)));
+  // "01 Artist - Title" only counts as a number if the lines go up one at a time: 2 Bad Mice and 808 State are bands.
+  const firsts = lines.map((l) => +(/^\W*(\d{1,3})\s+\S/.exec(l)?.[1] ?? NaN)).filter((n) => n >= 0);
+  const numbered = firsts.length >= 4 && firsts.filter((n, i) => i && n === firsts[i - 1] + 1).length >= (firsts.length - 1) * 0.7;
+
+  // Runs of lines that could be tunes, with room for a stray line ("Side B") here and there.
+  const runs = []; let run = null, gap = 0;
+  for (const line of lines) {
+    if (!line.trim()) { if (run) gap += 0.5; continue; }
+    if (HEAD.test(line)) { run = { list: [], told: true }; runs.push(run); gap = 0; continue; }
+    const x = NEVER.test(line) || (SELDOM.test(line) && !/ [-–—] /.test(line)) ? null : readLine(line, numbered);
+    const fits = x && (x.dash || x.at !== null || x.no !== null || run?.told) && LETTER.test(x.name);
+    if (!fits) { gap++; if (gap > 2) run = null; continue; }
+    if (!run || gap > 3) { run = { list: [], told: false }; runs.push(run); }
+    gap = 0; run.list.push(x);
+  }
+
+  const folk = (t) => { const some = t.split(/\s*(?:[,&+/]|\band\b|\bb2b\b|\bvs?\b\.?|\bft\b\.?|\bfeat\b\.?|\bwith\b)\s*/i).map((x) => x.replace(/^(?:dj|mc)s? /i, '').trim()).filter(Boolean); return some.length > 0 && some.every((x) => isDj(x) || isDj('DJ ' + x)); };
+  const good = [];
+  for (const { list, told } of runs) {
+    const n = list.length; if (n < (told ? 3 : 4)) continue;
+    const share = (f) => list.filter(f).length / n;
+    const dashed = share((x) => x.dash), marked = share((x) => x.at !== null || x.no !== null);
+    // Most lines have to say who and what. Bare names will do under a heading, or with a time or a number on every one.
+    if (dashed < 0.6 && !(n >= 5 && (told || marked >= 0.9))) continue;
+    if (share((x) => LINE_UP.test(x.name) || LINE_UP.test(x.by)) > 0.34) continue;
+    if (share((x) => isNight(x.raw)) > 0.34) continue;
+    // "Sy - Storm", "22:00 Slipmatt": people we know on their own are a line-up. A producer's own tunes have a title as well.
+    if (share((x) => folk(x.name) && (!x.by || folk(x.by))) > 0.3) continue;
+    // Sentences with a dash in: "What a night - we were all there."
+    if (share((x) => /[a-z]{2}[.!]$/.test(x.raw)) > 0.4 || share((x) => /^\p{Ll}/u.test(x.name) && /^\p{Lu}/u.test(x.by)) > (told || marked > 0.8 ? 0.8 : 0.4)) continue;
+    // Every quarter of an hour on the dot is a timetable.
+    const times = list.map((x) => x.at).filter((a) => a !== null);
+    if (times.length >= 4 && times.slice(1).filter((a) => a % 900 === 0).length > times.length * 0.8) continue;
+    if (share((x) => x.raw.length > 110) > 0.3) continue;
+    good.push(...list);
+  }
+  if (good.length < 3) return [];
+
+  // Times have to climb, or they are something else, such as how long each tune is.
+  const times = good.map((x) => x.at), told = times.filter((a) => a !== null);
+  const climbs = told.length >= 3 && told.length >= good.length * 0.5 && told.filter((a, i) => i && a >= told[i - 1]).length >= (told.length - 1) * 0.85 && told.at(-1) - told[0] > 300;
+  const out = [];
+  for (const x of good) {
+    let { by, name } = x;
+    if (NOBODY.test(name) || (NOBODY.test(by) && name.length < 3) || (!by && PADDING.test(name))) continue;
+    if (NOBODY.test(by)) by = '';
+    if (!LETTER.test(name) || name.length < 2 || by.length > 80 || name.length > 110) continue;
+    out.push([climbs && x.at !== null ? x.at : -1, by, name]);
+  }
+  return out.length >= 3 ? out.slice(0, 120) : [];
+}
