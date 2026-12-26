@@ -10,7 +10,7 @@ const files = new Map();
 function file(name) {
   const v = lib.songs?.v; if (!v || lib.songs.of !== lib.from?.v) return Promise.resolve(null);
   const url = `data/t/${name}.json?v=${v}`;
-  if (!files.has(url)) files.set(url, fetch(url).then((r) => (r.ok ? r.json() : null)).then((d) => (d?.v === v ? d : null)).catch(() => { files.delete(url); return null; }));
+  if (!files.has(url)) files.set(url, fetch(url, { priority: 'high' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d?.v === v ? d : null)).catch(() => { files.delete(url); return null; }));
   return files.get(url);
 }
 export const haveSongs = () => Boolean(lib.songs?.sets && lib.songs.of === lib.from?.v);
