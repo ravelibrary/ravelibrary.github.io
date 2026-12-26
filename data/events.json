@@ -23,6 +23,10 @@
     {
       "id": "early",
       "name": "The early days"
+    },
+    {
+      "id": "europe",
+      "name": "Belgium and the Netherlands"
     }
   ],
   "events": [
@@ -3511,6 +3515,844 @@
       "search": [
         "sankeys soap 1990s",
         "sankeys soap manchester"
+      ]
+    },
+    {
+      "id": "colosseum",
+      "name": "The Colosseum",
+      "group": "northeast",
+      "city": "Stockton",
+      "genres": [
+        "Makina",
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bcoll?oss?eum\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "rome",
+        "london",
+        "vauxhall",
+        "ibiza",
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "colosseum stockton rave",
+        "colosseum techno t mc"
+      ]
+    },
+    {
+      "id": "vision",
+      "name": "Vision",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bvision\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "television",
+        "revision",
+        "sound",
+        "tunnel",
+        "trance"
+      ],
+      "search": [
+        "vision warehouse concept 1993 rave",
+        "vision popham rave 1992"
+      ]
+    },
+    {
+      "id": "reincarnation",
+      "name": "Reincarnation",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\breincarnation\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "reincarnation rave 1994"
+      ]
+    },
+    {
+      "id": "thunder-and-joy",
+      "name": "Thunder & Joy",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bthunder (?:&|and|n) joy\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "thunder and joy jungle"
+      ]
+    },
+    {
+      "id": "pure-science",
+      "name": "Pure Science",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Drum & Bass",
+        "Jungle"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bpure science\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "pure science drum and bass"
+      ]
+    },
+    {
+      "id": "best-of-british",
+      "name": "Best of British",
+      "group": "hardcore",
+      "genres": [
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bbest of british\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "classical",
+        "rock",
+        "beat"
+      ],
+      "search": [
+        "best of british drum and bass"
+      ]
+    },
+    {
+      "id": "future-myth",
+      "name": "Future Myth",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bfuture myth\\b"
+      ],
+      "search": [
+        "future myth rave 1993"
+      ]
+    },
+    {
+      "id": "life-utopia",
+      "name": "Life Utopia",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\blife utopia\\b"
+      ],
+      "search": [
+        "life utopia rave"
+      ]
+    },
+    {
+      "id": "strictly-jungle",
+      "name": "Strictly Jungle",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bstrictly jungle\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "strictly jungle rave 1994"
+      ]
+    },
+    {
+      "id": "voodoo-magic",
+      "name": "Voodoo Magic",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bvoodoo magic\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "voodoo magic jungle"
+      ]
+    },
+    {
+      "id": "stush",
+      "name": "Stush",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bstush\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "stush jungle"
+      ]
+    },
+    {
+      "id": "ravelation",
+      "name": "Ravelation",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\brave?lation\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "ravelation rave"
+      ]
+    },
+    {
+      "id": "electrybe",
+      "name": "Electrybe",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\belect?rybe\\b"
+      ],
+      "search": [
+        "electrybe rave"
+      ]
+    },
+    {
+      "id": "kool-skool",
+      "name": "Kool Skool",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bkool skool\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "kool skool rave"
+      ]
+    },
+    {
+      "id": "pull-yer-face",
+      "name": "Pull Yer Face",
+      "group": "early",
+      "city": "Manchester",
+      "genres": [
+        "Hardcore",
+        "Techno"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bpull y(?:er|our) face\\b"
+      ],
+      "search": [
+        "pull yer face bowlers"
+      ]
+    },
+    {
+      "id": "entropy",
+      "name": "Entropy",
+      "group": "early",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bentropy\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "entropy rave 1991"
+      ]
+    },
+    {
+      "id": "love-decade",
+      "name": "Love Decade",
+      "group": "early",
+      "city": "Yorkshire",
+      "genres": [
+        "House",
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\blove decade\\b"
+      ],
+      "not": [
+        "remix",
+        "official"
+      ],
+      "search": [
+        "love decade gildersome rave"
+      ]
+    },
+    {
+      "id": "defiance",
+      "name": "Defiance",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bdefiance\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "defiance hardcore rave dj mc"
+      ]
+    },
+    {
+      "id": "tnt",
+      "name": "TNT",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\btnt\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "ac/?dc"
+      ],
+      "search": [
+        "tnt hardcore rave dj mc"
+      ]
+    },
+    {
+      "id": "heat",
+      "name": "Heat",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle",
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bheat\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "heat ?wave",
+        "in the heat",
+        "house",
+        "summer heat",
+        "mix"
+      ],
+      "search": [
+        "heat jungle rave london",
+        "heat vs fever jungle"
+      ]
+    },
+    {
+      "id": "fever",
+      "name": "Fever",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle",
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bfever\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "jungle fever",
+        "disco",
+        "saturday",
+        "house",
+        "mix",
+        "night fever",
+        "dance fever"
+      ],
+      "search": [
+        "fever jungle rave bagleys"
+      ]
+    },
+    {
+      "id": "delight",
+      "name": "Delight at Shelleys",
+      "group": "early",
+      "city": "Stoke",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bdelight\\b.{0,30}\\bshelley",
+        "\\bshelley.{0,30}\\bdelight\\b"
+      ],
+      "search": [
+        "sasha delight shelleys 1991"
+      ]
+    },
+    {
+      "id": "exhale",
+      "name": "Exhale",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bexhale\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "exhale rave"
+      ]
+    },
+    {
+      "id": "rhythm-station",
+      "name": "Rhythm Station",
+      "group": "hardcore",
+      "city": "Aldershot",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\brhythm station\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "rhythm station aldershot rave"
+      ]
+    },
+    {
+      "id": "warehouse-plymouth",
+      "name": "The Warehouse, Plymouth",
+      "group": "hardcore",
+      "city": "Plymouth",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bwarehouse,? plymouth\\b"
+      ],
+      "search": [
+        "warehouse plymouth rave 1994"
+      ]
+    },
+    {
+      "id": "hard-dock",
+      "name": "Hard Dock Cafe",
+      "group": "early",
+      "city": "Liverpool",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bhard dock caf"
+      ],
+      "search": [
+        "hard dock cafe liverpool 1991"
+      ]
+    },
+    {
+      "id": "bassment-barnsley",
+      "name": "The Bassment",
+      "group": "yorkshire",
+      "city": "Barnsley",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bbass?ment,? barnsley\\b",
+        "\\bbarnsley bass?ment\\b"
+      ],
+      "search": [
+        "bassment barnsley rave"
+      ]
+    },
+    {
+      "id": "cherry-moon",
+      "name": "Cherry Moon",
+      "group": "europe",
+      "city": "Lokeren",
+      "genres": [
+        "Techno",
+        "Trance"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bcherry ?moon\\b"
+      ],
+      "not": [
+        "radio",
+        "remix"
+      ],
+      "search": [
+        "cherry moon lokeren live",
+        "cherry moon 1994"
+      ]
+    },
+    {
+      "id": "at-the-villa",
+      "name": "At The Villa",
+      "group": "europe",
+      "city": "Rotselaar",
+      "genres": [
+        "Trance",
+        "House"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bat the villa\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "at the villa rotselaar"
+      ]
+    },
+    {
+      "id": "carat",
+      "name": "Carat",
+      "group": "europe",
+      "city": "Affligem",
+      "genres": [
+        "Trance",
+        "House"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bcarat\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "gold",
+        "diamond"
+      ],
+      "search": [
+        "club carat affligem"
+      ]
+    },
+    {
+      "id": "parkzicht",
+      "name": "Parkzicht",
+      "group": "europe",
+      "city": "Rotterdam",
+      "genres": [
+        "Gabber"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bparkzicht\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "parkzicht rotterdam"
+      ]
+    },
+    {
+      "id": "bonzai",
+      "name": "Bonzai",
+      "group": "europe",
+      "genres": [
+        "Trance"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bbonzai\\b.{0,30}\\b(?:party|night|rave|retro|all ?stars)\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast",
+        "records mix"
+      ],
+      "search": [
+        "bonzai party 1993 live"
+      ]
+    },
+    {
+      "id": "hellraiser",
+      "name": "Hellraiser",
+      "group": "europe",
+      "city": "Amsterdam",
+      "genres": [
+        "Gabber"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bhell ?raiser\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "movie",
+        "film"
+      ],
+      "search": [
+        "hellraiser gabber 1994"
+      ]
+    },
+    {
+      "id": "nightmare-rotterdam",
+      "name": "Nightmare in Rotterdam",
+      "group": "europe",
+      "city": "Rotterdam",
+      "genres": [
+        "Gabber"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bnightmare\\b.{0,15}\\brotterdam\\b"
+      ],
+      "search": [
+        "nightmare in rotterdam"
+      ]
+    },
+    {
+      "id": "multigroove",
+      "name": "Multigroove",
+      "group": "europe",
+      "city": "Amsterdam",
+      "genres": [
+        "Gabber"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bmultigroove\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "multigroove amsterdam"
+      ]
+    },
+    {
+      "id": "i-love-techno",
+      "name": "I Love Techno",
+      "group": "europe",
+      "city": "Ghent",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bi love techno\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "mix"
+      ],
+      "search": [
+        "i love techno ghent live"
       ]
     }
   ]
