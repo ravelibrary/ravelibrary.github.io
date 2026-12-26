@@ -9,6 +9,7 @@ import { layOut } from './lib/mixesdb.mjs';
 import { notShow, wasOut } from './lib/podcasts.mjs';
 import { songs } from './lib/songs.mjs';
 import { cleanTracks } from './lib/tracks.mjs';
+import { notASet } from './lib/notsets.mjs';
 import { pack, playsHere } from './lib/pack.mjs';
 import { apart, copies, pieceOf, pieceName, samePiece } from './lib/piece.mjs';
 import fs from 'node:fs';
@@ -86,6 +87,7 @@ function addFrom(platform, key, it, extra = {}, keen = false, last = false) {
   if (!extra.confidence && platform !== 'archive' && (RADIO.test(it.n) || COMPILED.test(it.n) || (onlyOnAir(it.n) && !r?.events.some((id) => id !== 'other' && !id.startsWith('a-'))))) { stats.radio = (stats.radio || 0) + 1; return; }
   if (!last && OPEN.has(platform) && !Object.keys(extra).length && (!r || r.fallback)) { refused.push([platform, key, it, Boolean(r)]); if (!r) stats.noMatch++; return; }
   if (!r && !extra.events) { if (!last) stats.noMatch++; return; }
+  if (notASet(platform, it.n, it.u)) { stats.notSets = (stats.notSets || 0) + 1; return; }
   if (!extra.confidence && r && !r.trusted) {
     const named = [...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()));
     const era = r.year && r.year <= 2012;
@@ -107,9 +109,15 @@ for (const [key, it] of Object.entries(readRaw('mixcloud'))) addFrom('mixcloud',
 for (const [key, it] of Object.entries(readRaw('hearthis'))) addFrom('hearthis', key, it);
 // Odysee's rave channels post records and albums as well, "Title (1996 React Music)", so a set there has to say it was live or give its night.
 const RELEASE = /\b(?:e\.?p\.?|l\.?p\.?|albums?|singles?|remix(?:es)?|vinyl rip|bootleg|compilation|box ?set|records|recordings|discography|\d{4},? [\w' ]*(?:music|records|recordings|label))\b/i;
+// Anybody can post anything there too (a prison, a fishing game and a political party all share names with raves), so either the upload
+// names somebody we know, or most of what that channel posts does.
+const KEEN_THERE = new Set((sources.odysee?.fine || []).map((c) => c.toLowerCase())), names = (r) => [...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase())), named = new Map();
+for (const [key, it] of Object.entries(readRaw('odysee'))) { const r = parser.parse({ title: it.n, uploader: '', tags: [] }); if (!r) continue; const c = key.split('/')[0].split(':')[0].toLowerCase(), t = named.get(c) || named.set(c, [0, 0]).get(c); t[0]++; if (names(r)) t[1]++; }
+const keenThere = (key) => { const c = key.split('/')[0].split(':')[0].toLowerCase(), [all, some] = named.get(c) || [0, 0]; return KEEN_THERE.has(c) || (some >= 3 && some > all / 2); };
 for (const [key, it] of Object.entries(readRaw('odysee'))) {
   if (NOT_MUSIC.test(it.n) || /\b(?:marley|full concert|documentary|interview)\b/i.test(it.n)) continue;
   const live = /@|\blive\b|\brecorded (?:at|live)\b|\bset\b|\btape\b|\bside ?[ab12]\b/i.test(it.n), r = parser.parse({ title: it.n, uploader: '', tags: [] });
+  if (r && !keenThere(key) && !names(r)) { stats.noMatch++; continue; }
   if (r && (live || r.date?.length === 10) && (/@|\blive (?:at|@|from|in|set|pa|mix)\b/i.test(it.n) || !RELEASE.test(it.n))) addFrom('odysee', key, { ...it, u: it.u });
 }
 // An Internet Archive item that holds many sets is listed set by set, so the item itself is left out.
@@ -563,17 +571,24 @@ if (pagesFor.length) {
 }
 
 // What was played, where somebody has written it down. A copy's list will do if the set has none of its own, but not its times, as
-// two copies hardly ever start at the same moment.
+// two copies hardly ever start at the same moment. What people have said under a video comes in when there is no list with it, or
+// when they give the times and the list doesn't.
 {
   const from = { y: readRaw('tracks-youtube'), a: readRaw('tracks-archive'), h: readRaw('tracks-hearthis'), o: readRaw('tracks-odysee'), p: {} }, byHand = readJson('data/tracks.json', {});
   const told = readRaw('tracks-podcasts'); for (const [k, it] of Object.entries(readRaw('podcasts'))) if (told[k]) from.p[it.a] = told[k];
   const isDj = (t) => knownNames.has(t.toLowerCase()) || knownNames.has(t.toLowerCase().replace(/^(?:dj|mc) /, ''));
   const isNight = (t) => parser.events.some((e) => !e.common && e.res.some((r) => { r.lastIndex = 0; return r.test(t); }));
-  const listOf = (p, key) => byHand[p + ':' + key] || cleanTracks(from[p]?.[key], { isDj, isNight });
-  stats.lists = 0;
+  const talk = readRaw('tracks-yttalk'), clean = (list) => cleanTracks(list, { isDj, isNight }), timed = (list) => list.some((x) => x[0] >= 0);
+  const listOf = (p, key) => {
+    const told = byHand[p + ':' + key] || clean(from[p]?.[key]), said = p === 'y' && !talk[key]?.p ? clean(talk[key]?.t) : null;
+    return told && said ? (timed(said) && !timed(told) && said.length >= told.length * 0.7 ? said : told) : told || said;
+  };
+  const someOf = (p, key) => (p === 'y' && talk[key]?.p ? talk[key].t : null); // only a tune or two
+  stats.lists = 0; stats.someTunes = 0;
   for (const s of finalSets) {
-    s.tracks = listOf(s.platform[0], s.key);
-    if (!s.tracks) { const best = (s.alt || []).map(([p, key]) => listOf(p, key)).filter(Boolean).sort((x, y) => y.length - x.length)[0]; if (best) s.tracks = best.map(([, by, name]) => [-1, by, name]); }
+    const copies = (f) => { const best = (s.alt || []).map(([p, key]) => f(p, key)).filter(Boolean).sort((x, y) => y.length - x.length)[0]; return best && best.map(([, by, name]) => [-1, by, name]); };
+    s.tracks = listOf(s.platform[0], s.key) || copies(listOf);
+    if (!s.tracks) { s.tracks = someOf(s.platform[0], s.key) || copies(someOf); if (s.tracks) stats.someTunes++; }
     if (!s.tracks) continue;
     stats.lists++;
     if (s.duration && s.tracks.some((x) => x[0] > s.duration + 90)) s.tracks = s.tracks.map(([, by, name]) => [-1, by, name]); // the times go with some longer recording
