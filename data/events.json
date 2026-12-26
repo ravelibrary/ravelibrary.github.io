@@ -1482,6 +1482,1095 @@
       "search": [
         "castlemorton"
       ]
+    },
+    {
+      "id": "the-edge",
+      "name": "The Edge",
+      "group": "early",
+      "city": "Coventry",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4FA3",
+        "#3A1B6B"
+      ],
+      "match": [
+        "\\bthe edge\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "edge of",
+        "radio",
+        "podcast",
+        "over the edge",
+        "on the edge",
+        "house music"
+      ],
+      "search": [
+        "the edge coventry rave",
+        "the edge 1993 rave"
+      ]
+    },
+    {
+      "id": "fusion",
+      "name": "Fusion",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#31D7FF",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bfusion\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "jazz",
+        "latin",
+        "afro",
+        "funk",
+        "podcast",
+        "radio",
+        "con-?fusion",
+        "fusion mix",
+        "fusion fm",
+        "soul",
+        "festival"
+      ],
+      "search": [
+        "fusion hastings rave",
+        "fusion hardcore rave"
+      ]
+    },
+    {
+      "id": "desire",
+      "name": "Desire",
+      "group": "hardcore",
+      "city": "Milton Keynes",
+      "genres": [
+        "Jungle",
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFB020",
+        "#8A1C3B"
+      ],
+      "match": [
+        "\\bdesire\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "of desire",
+        "episode",
+        "show",
+        "house"
+      ],
+      "search": [
+        "desire rave jungle",
+        "desire milton keynes rave"
+      ]
+    },
+    {
+      "id": "accelerated-culture",
+      "name": "Accelerated Culture",
+      "group": "hardcore",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#7CF55C",
+        "#12463F"
+      ],
+      "match": [
+        "\\baccelerated culture\\b"
+      ],
+      "search": [
+        "accelerated culture"
+      ]
+    },
+    {
+      "id": "dance-paradise",
+      "name": "Dance Paradise",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FF6B3D",
+        "#4B1450"
+      ],
+      "match": [
+        "\\bdance paradi[sc]e\\b"
+      ],
+      "search": [
+        "dance paradise rave",
+        "dance paradise great yarmouth"
+      ]
+    },
+    {
+      "id": "raveology",
+      "name": "Raveology",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#B388FF",
+        "#1F2B6B"
+      ],
+      "match": [
+        "\\braveology\\b"
+      ],
+      "not": [
+        "episode",
+        "podcast"
+      ],
+      "search": [
+        "raveology"
+      ]
+    },
+    {
+      "id": "warning",
+      "name": "Warning",
+      "group": "hardcore",
+      "city": "Cambridge",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FFE14A",
+        "#A8325E"
+      ],
+      "match": [
+        "\\bwarning\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "explicit",
+        "advance warning",
+        "storm warning",
+        "no warning",
+        "mayday warning"
+      ],
+      "search": [
+        "warning cambridge drum bass",
+        "warning junction drum and bass"
+      ]
+    },
+    {
+      "id": "renegade-hardware",
+      "name": "Renegade Hardware",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#4FF0C8",
+        "#2B2270"
+      ],
+      "match": [
+        "\\brenegade hardware\\b"
+      ],
+      "not": [
+        "podcast"
+      ],
+      "search": [
+        "renegade hardware live",
+        "renegade hardware the end"
+      ]
+    },
+    {
+      "id": "raver-baby",
+      "name": "Raver Baby",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4FA3",
+        "#3A1B6B"
+      ],
+      "match": [
+        "\\braver baby\\b"
+      ],
+      "not": [
+        "podcast",
+        "radio"
+      ],
+      "search": [
+        "raver baby event"
+      ]
+    },
+    {
+      "id": "adrenalin",
+      "name": "Adrenalin",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#31D7FF",
+        "#1B2E7A"
+      ],
+      "match": [
+        "(?<!pure )\\badrenalin\\b(?! stompers)"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "show"
+      ],
+      "search": [
+        "adrenalin rave hardcore"
+      ]
+    },
+    {
+      "id": "dance-trance",
+      "name": "Dance Trance",
+      "group": "early",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFB020",
+        "#8A1C3B"
+      ],
+      "match": [
+        "\\bdance trance\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "show",
+        "classics",
+        "episode",
+        "vocal"
+      ],
+      "search": [
+        "dance trance rave 1992"
+      ]
+    },
+    {
+      "id": "jungle-mania",
+      "name": "Jungle Mania",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#7CF55C",
+        "#12463F"
+      ],
+      "match": [
+        "\\bjungle ?mania\\b"
+      ],
+      "not": [
+        "radio",
+        "just jungle mania"
+      ],
+      "search": [
+        "jungle mania"
+      ]
+    },
+    {
+      "id": "roast",
+      "name": "Roast",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FF6B3D",
+        "#4B1450"
+      ],
+      "match": [
+        "\\broast\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "sunday roast",
+        "coffee",
+        "radio",
+        "podcast",
+        "roasted"
+      ],
+      "search": [
+        "roast jungle rave",
+        "roast linford studios"
+      ]
+    },
+    {
+      "id": "awol",
+      "name": "A.W.O.L.",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#B388FF",
+        "#1F2B6B"
+      ],
+      "match": [
+        "\\ba\\.?w\\.?o\\.?l\\b\\.?"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "awolnation"
+      ],
+      "search": [
+        "awol jungle paradise club",
+        "awol ministry of sound jungle"
+      ]
+    },
+    {
+      "id": "universe",
+      "name": "Universe",
+      "group": "early",
+      "genres": [
+        "Hardcore",
+        "Techno"
+      ],
+      "colors": [
+        "#FFE14A",
+        "#A8325E"
+      ],
+      "match": [
+        "\\buniverse\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "show",
+        "of the universe",
+        "parallel",
+        "the universe",
+        "episode",
+        "trance",
+        "house"
+      ],
+      "search": [
+        "universe rave 1992",
+        "universe big love rave",
+        "universe mind body soul rave"
+      ]
+    },
+    {
+      "id": "garage-nation",
+      "name": "Garage Nation",
+      "group": "house",
+      "city": "London",
+      "genres": [
+        "UK garage"
+      ],
+      "colors": [
+        "#4FF0C8",
+        "#2B2270"
+      ],
+      "match": [
+        "\\bgarage nation\\b"
+      ],
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "garage nation",
+        "garage nation 1998"
+      ]
+    },
+    {
+      "id": "sidewinder",
+      "name": "Sidewinder",
+      "group": "house",
+      "genres": [
+        "UK garage"
+      ],
+      "colors": [
+        "#FF4FA3",
+        "#3A1B6B"
+      ],
+      "match": [
+        "\\bsidewinder\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "sidewinder garage",
+        "sidewinder grime tape pack"
+      ]
+    },
+    {
+      "id": "twice-as-nice",
+      "name": "Twice as Nice",
+      "group": "house",
+      "city": "London",
+      "genres": [
+        "UK garage"
+      ],
+      "colors": [
+        "#31D7FF",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\btwice as nice\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "show",
+        "fantazia"
+      ],
+      "search": [
+        "twice as nice garage live"
+      ]
+    },
+    {
+      "id": "moondance",
+      "name": "Moondance",
+      "group": "early",
+      "city": "London",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FFB020",
+        "#8A1C3B"
+      ],
+      "match": [
+        "\\bmoondance\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "van morrison",
+        "jazz",
+        "podcast"
+      ],
+      "search": [
+        "moondance rave",
+        "moondance old skool"
+      ]
+    },
+    {
+      "id": "labrynth",
+      "name": "Labrynth",
+      "group": "early",
+      "city": "London",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7CF55C",
+        "#12463F"
+      ],
+      "match": [
+        "\\blabrynth\\b"
+      ],
+      "not": [
+        "podcast"
+      ],
+      "search": [
+        "labrynth rave dalston",
+        "labrynth four aces"
+      ]
+    },
+    {
+      "id": "sterns",
+      "name": "Sterns",
+      "group": "early",
+      "city": "Worthing",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF6B3D",
+        "#4B1450"
+      ],
+      "match": [
+        "\\bstern'?s\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "howard",
+        "radio"
+      ],
+      "search": [
+        "sterns worthing rave",
+        "sterns interdance"
+      ]
+    },
+    {
+      "id": "interdance",
+      "name": "Interdance",
+      "group": "early",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#B388FF",
+        "#1F2B6B"
+      ],
+      "match": [
+        "\\bin-?ter[- ]?dance\\b"
+      ],
+      "not": [
+        "international dance"
+      ],
+      "search": [
+        "interdance rave",
+        "inter-dance sterns"
+      ]
+    },
+    {
+      "id": "perception",
+      "name": "Perception",
+      "group": "early",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFE14A",
+        "#A8325E"
+      ],
+      "match": [
+        "\\bperception\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "deep perception",
+        "show",
+        "house",
+        "episode",
+        "progressive",
+        "trance"
+      ],
+      "search": [
+        "perception rave 1992"
+      ]
+    },
+    {
+      "id": "back-to-the-future",
+      "name": "Back to the Future",
+      "group": "early",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#4FF0C8",
+        "#2B2270"
+      ],
+      "match": [
+        "\\bback to the future\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "show",
+        "episode",
+        "soundtrack",
+        "house"
+      ],
+      "search": [
+        "back to the future rave 1989 1990",
+        "back to the future old skool rave"
+      ]
+    },
+    {
+      "id": "metalheadz",
+      "name": "Metalheadz",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FF4FA3",
+        "#3A1B6B"
+      ],
+      "match": [
+        "\\bmetalheadz\\b"
+      ],
+      "not": [
+        "podcast",
+        "radio",
+        "rinse"
+      ],
+      "search": [
+        "metalheadz blue note live",
+        "metalheadz live"
+      ]
+    },
+    {
+      "id": "therapy-sessions",
+      "name": "Therapy Sessions",
+      "group": "hardcore",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#31D7FF",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\btherapy sessions?\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "episode",
+        "house",
+        "soul",
+        "deep"
+      ],
+      "search": [
+        "therapy sessions drum bass live"
+      ]
+    },
+    {
+      "id": "valve",
+      "name": "Valve Sound System",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FFB020",
+        "#8A1C3B"
+      ],
+      "match": [
+        "\\bvalve sound ?system\\b"
+      ],
+      "not": [
+        "inspired"
+      ],
+      "search": [
+        "valve sound system live"
+      ]
+    },
+    {
+      "id": "bang-face",
+      "name": "Bang Face",
+      "group": "festival",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7CF55C",
+        "#12463F"
+      ],
+      "match": [
+        "\\bbang ?face\\b"
+      ],
+      "not": [
+        "podcast"
+      ],
+      "search": [
+        "bangface weekender live",
+        "bangface"
+      ]
+    },
+    {
+      "id": "wigan-pier",
+      "name": "Wigan Pier",
+      "group": "house",
+      "city": "Wigan",
+      "genres": [
+        "Bounce",
+        "Hard house"
+      ],
+      "colors": [
+        "#FF6B3D",
+        "#4B1450"
+      ],
+      "match": [
+        "\\bwigan pier\\b"
+      ],
+      "search": [
+        "wigan pier live",
+        "wigan pier bounce",
+        "wigan pier dj set"
+      ]
+    },
+    {
+      "id": "maximes",
+      "name": "Maximes",
+      "group": "house",
+      "city": "Wigan",
+      "genres": [
+        "Bounce"
+      ],
+      "colors": [
+        "#B388FF",
+        "#1F2B6B"
+      ],
+      "match": [
+        "\\bmaxim(?:e'?s|es)\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "bowlers"
+      ],
+      "search": [
+        "maximes wigan bounce"
+      ]
+    },
+    {
+      "id": "frantic",
+      "name": "Frantic",
+      "group": "house",
+      "city": "London",
+      "genres": [
+        "Hard house"
+      ],
+      "colors": [
+        "#FFE14A",
+        "#A8325E"
+      ],
+      "match": [
+        "\\bfrantic\\b(?! ?&)"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "uprising",
+        "cyanide"
+      ],
+      "search": [
+        "frantic hard house live",
+        "frantic hard dance"
+      ]
+    },
+    {
+      "id": "slinky",
+      "name": "Slinky",
+      "group": "house",
+      "city": "Bournemouth",
+      "genres": [
+        "Trance"
+      ],
+      "colors": [
+        "#4FF0C8",
+        "#2B2270"
+      ],
+      "match": [
+        "\\bslinky\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "funk"
+      ],
+      "search": [
+        "slinky opera house bournemouth trance"
+      ]
+    },
+    {
+      "id": "insomniacz",
+      "name": "Insomniacz",
+      "group": "house",
+      "genres": [
+        "Hard house"
+      ],
+      "colors": [
+        "#FF4FA3",
+        "#3A1B6B"
+      ],
+      "match": [
+        "\\binsomniacz\\b"
+      ],
+      "search": [
+        "insomniacz hard house"
+      ]
+    },
+    {
+      "id": "renaissance",
+      "name": "Renaissance",
+      "group": "house",
+      "city": "Mansfield",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#31D7FF",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\brenaissance\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "classical",
+        "harlem",
+        "podcast",
+        "jazz",
+        "soul"
+      ],
+      "search": [
+        "renaissance mansfield sasha digweed",
+        "renaissance venue 44"
+      ]
+    },
+    {
+      "id": "back-to-basics",
+      "name": "Back to Basics",
+      "group": "house",
+      "city": "Leeds",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FFB020",
+        "#8A1C3B"
+      ],
+      "match": [
+        "\\bback (?:to|2) basics\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "show",
+        "episode",
+        "hip ?hop",
+        "reggae"
+      ],
+      "search": [
+        "back to basics leeds live",
+        "back to basics leeds dave beer"
+      ]
+    },
+    {
+      "id": "ministry-of-sound",
+      "name": "Ministry of Sound",
+      "group": "house",
+      "city": "London",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#7CF55C",
+        "#12463F"
+      ],
+      "match": [
+        "\\bministry of sound\\b"
+      ],
+      "not": [
+        "annual",
+        "compilation",
+        "cd ?\\d",
+        "radio",
+        "chilled",
+        "anthems",
+        "podcast",
+        "sessions vol",
+        "telepathy",
+        "desire",
+        "clubbers guide",
+        "dance nation"
+      ],
+      "search": [
+        "live at ministry of sound",
+        "ministry of sound 1992 live"
+      ]
+    },
+    {
+      "id": "homelands",
+      "name": "Homelands",
+      "group": "festival",
+      "city": "Winchester",
+      "genres": [
+        "Trance",
+        "House"
+      ],
+      "colors": [
+        "#FF6B3D",
+        "#4B1450"
+      ],
+      "match": [
+        "\\bhomelands\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "homelands 1999 live",
+        "homelands festival dj set"
+      ]
+    },
+    {
+      "id": "love-parade",
+      "name": "Love Parade",
+      "group": "festival",
+      "city": "Berlin",
+      "genres": [
+        "Techno",
+        "Trance"
+      ],
+      "colors": [
+        "#B388FF",
+        "#1F2B6B"
+      ],
+      "match": [
+        "\\blove ?parade\\b"
+      ],
+      "not": [
+        "podcast"
+      ],
+      "search": [
+        "love parade berlin live set",
+        "loveparade live"
+      ]
+    },
+    {
+      "id": "mayday",
+      "name": "Mayday",
+      "group": "festival",
+      "city": "Dortmund",
+      "genres": [
+        "Techno",
+        "Trance"
+      ],
+      "colors": [
+        "#FFE14A",
+        "#A8325E"
+      ],
+      "match": [
+        "\\bmayday\\b(?=.*\\b(?:dortmund|westfalenhalle|berlin|frankfurt|k(?:o|ö)ln|germany)\\b)"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "show"
+      ],
+      "search": [
+        "mayday dortmund live set",
+        "mayday dortmund 1995 live"
+      ]
+    },
+    {
+      "id": "thunderdome",
+      "name": "Thunderdome",
+      "group": "festival",
+      "city": "Netherlands",
+      "genres": [
+        "Gabber"
+      ],
+      "colors": [
+        "#4FF0C8",
+        "#2B2270"
+      ],
+      "match": [
+        "\\bthunderdome\\b"
+      ],
+      "not": [
+        "podcast",
+        "radio"
+      ],
+      "search": [
+        "thunderdome gabber live",
+        "thunderdome live set"
+      ]
+    },
+    {
+      "id": "defqon-1",
+      "name": "Defqon.1",
+      "group": "festival",
+      "city": "Netherlands",
+      "genres": [
+        "Hardstyle"
+      ],
+      "colors": [
+        "#FF4FA3",
+        "#3A1B6B"
+      ],
+      "match": [
+        "\\bdefqon\\b"
+      ],
+      "not": [
+        "podcast",
+        "warm ?up mix"
+      ],
+      "search": [
+        "defqon.1 live set",
+        "defqon 1 liveset"
+      ]
+    },
+    {
+      "id": "boomtown",
+      "name": "Boomtown",
+      "group": "festival",
+      "city": "Winchester",
+      "genres": [
+        "Jungle",
+        "Drum & bass"
+      ],
+      "colors": [
+        "#31D7FF",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bboomtown\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "rats"
+      ],
+      "search": [
+        "boomtown fair dj set live"
+      ]
+    },
+    {
+      "id": "glade",
+      "name": "Glade Festival",
+      "group": "festival",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#FFB020",
+        "#8A1C3B"
+      ],
+      "match": [
+        "\\bglade (?:festival|20\\d\\d)\\b"
+      ],
+      "search": [
+        "glade festival live set"
+      ]
     }
   ]
 }
