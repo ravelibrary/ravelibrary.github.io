@@ -13,6 +13,30 @@ export const siteOf = (url) => { try { const h = new URL(url).hostname.split('.'
 // Without the word "podcast", which would make the finder take it for a talk show.
 export const notShow = (name) => name.replace(/\b(?:the )?(?:official )?podcasts?\b/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s:|-]+|[\s:|-]+$/g, '') || name;
 
+// ---------- Telling a set from a show ----------
+
+// "Sasha @ The Palais", "Recorded live at Naughty But Nice". Not the @ of "@djsomebody" or "a tod@s".
+const AT = /(?<!^\W*)(?:(?<=^|[^\w@])@ ?(?=["'(]?\w)|(?<=\w)@ (?=\w)|(?<=[a-z0-9)])@(?=[A-Z]))|^@ (?=\w)/;
+const LIVE = /\b(?:live|recorded) ?(?:at|@|from|in)(?!\w)|\brecorded live\b|\blive ?@/i;
+const SHOW = /\b(?:podcasts?|episod\w*|folge|ep\.? ?\d+|shows?|radio|\w*fm|kiis|guest ?mix|studio|promo|mix ?tape|mixed by|\w*cast|in session|sessions? \d{2,3}(?!\d)|sesi[oó]n|selection|weekly|year ?mix|compilation|album|(?<!dj )demo|megamix|interviews?|entrevistas?|temporada|line-?up|slow jam|twitch|live ?streams?|new (?:tracks|music)|bangers|top \w+ songs|warm ?up|tribute|unofficial|unboxing|discussion)\b|#\s?\d{2,}/i;
+// "01. Orkidea - Revolution", "1st Song", three or more names between slashes: what was played, not who played.
+const TRACKS = /(?:^| - )(?:0?1[.)] ?(?=\p{L})|1 (?=\p{Lu}[\p{L}&. ]+ - ))|\b(?:1st (?:song|track)|track ?list:|hiring|explicit|mash-?ups?)|\/\/.*\/\/.*\/\/|\((?:original|extended|dub|club) mix\)/iu;
+const NUMBERED = /^\W*(?!(?:19|20)\d\d\b)\d{2,4}\s*[-:|](?! ?\d)|^\d{1,2}:\d\d\b/; // "932 - Stargazing", "13:10 - ..."
+const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+// Whether a title reads like a set recorded out somewhere, and not an episode of a show, a list of tunes or a mix made at home.
+// r is what the title was read as, and known holds the DJs and MCs on our list, in small letters.
+export function wasOut(text, show, r, known) {
+  const title = text.replace(/_/g, ' '), people = [...r.djs, ...r.mcs], who = people.some((n) => known.has(n.toLowerCase())), event = r.events[0] !== 'other';
+  if (TRACKS.test(title)) return false;
+  if (AT.test(title) || LIVE.test(title)) return who || Boolean(r.year && (event || r.year <= 2012));
+  if (SHOW.test(title) || SHOW.test(notShow(show)) || NUMBERED.test(title)) return false;
+  // The podcast's own name in the title means an episode, unless the podcast is named after the DJ or the club.
+  const name = fold(notShow(show).split(/\b(?:by|with|presents?|pres|aka)\b|[|:]/i)[0]);
+  if (name.length > 4 && fold(title).includes(name) && !people.some((n) => name.endsWith(fold(n))) && !(event && name.split(' ').length < 3)) return false;
+  return who || Boolean(r.djs.length && ((event && r.year && r.year <= 2012) || (r.date?.length === 10 && r.year <= 2005)));
+}
+
 // ---------- Choosing them ----------
 
 const RAVE = /\b(?:rav(?:e|es|er|ers|ing)|old ?-?sk(?:oo|00|u)l|gabb?ers?|makina|donk|hard ?-?(?:house|dance|trance|tek|core techno)|hardstyle|(?:happy|uk|breakbeat) ?hardcore|jungle|junglists?|drum ?(?:and|&|n|'n'?|\+) ?bass|d ?& ?b|d'?n'?b|speed ?garage|uk ?garage|ukg|bassline|acid ?(?:house|techno|trance)|tape ?packs?|(?:warehouse|squat|free) part(?:y|ies)|tekno)\b/i;
@@ -22,17 +46,17 @@ const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u
 // "The Official DJ Slipmatt Podcast" is Slipmatt's.
 const bare = (s) => plain(s).replace(/\b(?:djs?|mcs?|official|podcasts?|presents?|the|shows?|radio|mix(?:es|tapes?)?|sessions?|live|sets?|music|feed|by)\b|['’]s\b/g, ' ').replace(/[^a-z0-9]+/g, '');
 
-// How likely a podcast is to hold what we are after: 0 not at all, 3 very. isNight() says whether some words name one of our events.
+// How likely a podcast is to hold what we are after: 0 not at all, 4 very. isNight() says whether some words name one of our events.
 export function rater(names, isNight) {
   const known = new Set(names.map(bare).filter((n) => n.length >= 5));
   return (row) => {
     const name = `${row.title || ''} | ${row.itunesAuthor || ''}`, about = `${name} | ${row.itunesOwnerName || ''} | ${String(row.description || '').slice(0, 1500)}`;
     const kinds = String(row.kinds || '').trim(), music = /music/i.test(kinds);
-    if (RAVE.test(name) && (music || MIXES.test(about))) return 3;
+    if (RAVE.test(name) && (music || MIXES.test(about))) return 4;
     const who = [row.title, row.itunesAuthor, row.itunesOwnerName].some((n) => known.has(bare(n)));
-    if (music && (who || RAVE.test(about))) return 2;
-    if (music && (CLUB.test(about) || isNight(name))) return 1;
-    return !kinds && who && MIXES.test(about) ? 1 : 0; // not filed under anything
+    if (music && (who || RAVE.test(about))) return 3;
+    if (music && (CLUB.test(about) || isNight(name))) return 2;
+    return (music || (!kinds && who)) && MIXES.test(about) ? 1 : 0; // "My mixes", or not filed under anything
   };
 }
 
@@ -55,7 +79,7 @@ export async function likelyFeeds({ rate, since = 0, ua, log }) {
     const n = rate(r); if (n) out.push([n, r.id, r.url, String(r.title || '').replace(/\s+/g, ' ').trim().slice(0, 80)]);
   }
   db.close(); fs.rmSync(file, { force: true });
-  log(`Podcasts: ${seen} on the list${cols.includes('description') ? '' : ' (without descriptions)'}, ${out.length} worth reading: ${[3, 2, 1].map((k) => out.filter((x) => x[0] === k).length).join(' + ')}`);
+  log(`Podcasts: ${seen} on the list${cols.includes('description') ? '' : ' (without descriptions)'}, ${out.length} worth reading: ${[4, 3, 2, 1].map((k) => out.filter((x) => x[0] === k).length).join(' + ')}`);
   return out.sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, id, url, title]) => [id, url, title]);
 }
 
