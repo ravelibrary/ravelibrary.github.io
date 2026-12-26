@@ -36,7 +36,7 @@ function archiveOk(r, title) {
   const fullDate = Boolean(r.date && r.date.length === 10);
   const firm = r.events.some((id) => !ambiguousIds.has(id));
   if (firm) return fullDate || Boolean(r.year && r.djs.length && /@|\blive\b/i.test(title));
-  return fullDate && r.year >= 1988 && r.year <= 2012;
+  return fullDate && r.year >= 1988 && r.year <= 2012 && /\b(?:dj|mc|rave|hardcore|jungle|techno|house|trance|gabber|live|set|side|tape|part|mix)\b/i.test(title);
 }
 
 // Mixes made at home, competition entries, albums and radio shows often carry an event's name.
@@ -53,7 +53,7 @@ function addFrom(platform, key, it, extra = {}) {
     const era = r.year && r.year <= 2012;
     if (NEVER.test(it.n) || (!named && !era && NOT_A_NIGHT.test(it.n))) { stats.notLive = (stats.notLive || 0) + 1; return; }
   }
-  if (platform === 'archive' && !archivePacks.has(key.split('/')[0]) && !extra.events && !archiveOk(r, it.n)) { stats.noMatch++; return; }
+  if (platform === 'archive' && !archivePacks.has(key.split('/')[0]) && !extra.events && (!archiveOk(r, it.n) || r.confidence === 0)) { stats.noMatch++; return; }
   const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
   const s = {
     id: shortId(platform, key), platform, key, title: it.n.trim(), uploader: it.u || '', duration: it.l || 0,
@@ -69,7 +69,13 @@ for (const [key, it] of Object.entries(readRaw('mixcloud'))) addFrom('mixcloud',
 for (const [key, it] of Object.entries(readRaw('hearthis'))) addFrom('hearthis', key, it);
 // An Internet Archive item that holds many sets is listed set by set, so the item itself is left out.
 // One we have not opened yet waits too: without a recording to play directly it would only open a web page.
-for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi && (it.fn || key.includes('/'))) addFrom('archive', key, it, it.v ? { venue: it.v } : {});
+// Collections that were misread stay out until they have been read again.
+const archiveNotes = readJson('data/state/archive.json', {});
+const misread = new Set(Object.entries(sources.archive?.again || {}).filter(([id, v]) => archiveNotes.again?.[id] !== v).map(([id]) => id));
+for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi && (it.fn || key.includes('/')) && !misread.has(key.split('/')[0])) {
+  // Some collectors number their files and sign them: "602-Jumping Jack Frost w/ MC-Helter Skelter (...)-KMA".
+  addFrom('archive', key, { ...it, n: it.n.replace(/^\d{2,4}-(?=[A-Z])/, '').replace(/-(?:\d+kbps-)?KMA(?=\s|$)/i, '') }, it.v ? { venue: it.v } : {});
+}
 // A video from a playlist picked by hand always goes in, even when its title doesn't say which night it was.
 for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it, it.pin ? { confidence: 1, ...(parser.parse({ title: it.n, uploader: it.u, tags: [] }) ? {} : { events: ['other'] }) } : {});
 
