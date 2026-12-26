@@ -430,15 +430,17 @@ async function hearthis() {
     await sleep(pause);
   };
   try {
-    log('HearThis: searching by event');
-    const order = [...eventsDoc.events].sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
-    for (const e of order) for (const term of (e.search || [e.name]).slice(0, e.core ? 6 : 2)) await search(term, e.core ? 10 : 4, 6);
+    const nights = async (core) => { for (const e of eventsDoc.events) if (Boolean(e.core) === core) for (const term of (e.search || [e.name]).slice(0, core ? 6 : 2)) await search(term, core ? 10 : 4, core ? 6 : 20); };
+    log('HearThis: searching for our own scene');
+    await nights(true);
     log('HearThis: reading accounts');
     for (const user of new Set([...(sources.hearthis?.accounts || []), ...Object.keys(raw).map((k) => k.split('/')[0]), ...(state.podcasts.hearthis || [])])) {
       if (state.hearthis.read[user] >= RULES) continue;
       await pages(`https://api-v2.hearthis.at/${encodeURIComponent(user)}/?type=tracks`, 50);
       state.hearthis.read[user] = RULES;
     }
+    log('HearThis: searching by event');
+    await nights(false);
     log('HearThis: searching by DJ');
     for (const n of artists.djs) await search(n.includes(' ') ? n : 'DJ ' + n, 3, 30);
   } catch (err) {
