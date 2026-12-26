@@ -5,6 +5,7 @@ test/shots/
 # Made fresh each time the app is published
 data/home.json
 data/lib.json
+data/rest.json
 data/version.json
 data/summary.json
 data/x/
