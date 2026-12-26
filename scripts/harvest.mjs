@@ -8,6 +8,7 @@
 //   node scripts/harvest.mjs --budget 400       cap the number of requests
 //   node scripts/harvest.mjs --full             ignore "already seen" markers and crawl uploaders from the start
 
+import crypto from 'node:crypto';
 import { readJson, writeJson, writeRaw, readRaw, sleep, log } from './lib/io.mjs';
 import { makeParser, parseDate } from './lib/parse.mjs';
 import { recordings } from './lib/archive.mjs';
@@ -198,6 +199,47 @@ async function mixcloud() {
       S.followed[user] = today; save();
     });
   };
+  // Ravers keep lists of their own: the sets they have saved and the playlists they have made. Whoever saved a set from "Your
+  // scene", or runs a tape collection, is asked, as their lists lead to uploads and uploaders that no search turns up.
+  const RAVE_LIST = /\b(?:rave|ravers?|ravin|hard ?core|old ?sk(?:oo|u)l|old school|jungle|makina|bounce|donk|tape ?packs?|gabber|warehouse|techno|90'?s)\b/i;
+  const fans = async (most) => {
+    S.fans ??= {}; S.asked ??= {}; S.fanRead ??= {};
+    const mark = (key) => crypto.createHash('sha1').update(key).digest('base64url').slice(0, 7);
+    const scene = new Map(eventsDoc.events.filter((e) => e.core).map((e) => [e.id, ['yorkshire', 'northeast'].indexOf(e.group) + 1 || 3])); // closest to home first
+    const ours = Object.entries(raw).filter(([key, it]) => !it.dead && !S.asked[mark(key)])
+      .map(([key, it]) => [key, Math.min(...(parser.parse({ title: it.n, uploader: it.u, tags: it.t })?.events || []).map((id) => scene.get(id) || 9), 9)])
+      .filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1]).map(([key]) => key);
+    log(`Mixcloud: asking who saved ${Math.min(most, ours.length)} of ${ours.length} sets from our own scene`);
+    await together(ours.slice(0, most), async (key) => {
+      const res = await get(`https://api.mixcloud.com${key}favorites/?limit=100`, { tries: 2 });
+      for (const x of res?.data || []) if (x.username) S.fans[x.username] = (S.fans[x.username] || 0) + 1;
+      S.asked[mark(key)] = 1; save(); await sleep(150);
+    });
+    const counts = {};
+    for (const it of Object.values(raw)) counts[it.u] = (counts[it.u] || 0) + 1;
+    for (const [u, n] of Object.entries(counts)) if (u && n >= 30) S.fans[u] = Math.max(S.fans[u] || 0, 5);
+    const list = Object.entries(S.fans).filter(([u, n]) => n >= 2 && !(S.fanRead[u] > daysAgo(60))).sort((a, b) => b[1] - a[1]).map(([u]) => u);
+    const before = added;
+    log(`Mixcloud: reading the saved sets and playlists of ${Math.min(most, list.length)} of ${list.length} raver(s)`);
+    await together(list.slice(0, most), async (user) => {
+      const lists = [[`/${encodeURIComponent(user)}/favorites/`, false]];
+      const made = await get(`https://api.mixcloud.com/${encodeURIComponent(user)}/playlists/?limit=100`, { tries: 2 });
+      for (const p of made?.data || []) if (p.key && lists.length < 15 && (parser.names(p.name || '') || RAVE_LIST.test(p.name || ''))) lists.push([p.key + 'cloudcasts/', true]);
+      for (const [path, loose] of lists) {
+        let url = `https://api.mixcloud.com${path}?limit=100`;
+        for (let page = 0; url && page < 5; page++) {
+          const res = await get(url, { tries: 2 });
+          if (!res?.data?.length) break;
+          for (const x of res.data) suggest(x.user?.username, keep(x, false, loose) ? 3 : 0.2);
+          url = res.paging?.next || null;
+          await sleep(150);
+        }
+      }
+      suggest(user, 1);
+      S.fanRead[user] = today; save(); await sleep(150);
+    });
+    log(`  ${added - before} more set(s) from their lists`);
+  };
   const people = async () => {
     const words = [...(C.peopleTerms || []).map((t) => [t, 3, 100]), ...eventsDoc.events.filter((e) => !e.ambiguous).map((e) => [e.name, 1, 30]), ...[...artists.djs.map(dj), ...artists.mcs.map((n) => (/^mc /i.test(n) ? n : 'MC ' + n)), ...(artists.alsoSearch || [])].map((n) => [n, 1, 6])];
     log(`Mixcloud: looking for accounts by ${words.length} names`);
@@ -261,6 +303,7 @@ async function mixcloud() {
     log('Mixcloud: archive uploaders');
     await together(sources.mixcloud.uploaders, async (user) => { await crawl(user); save(); });
     await newUploaders();
+    await fans(2500);
     // Then the ones due another look, those with the most for us first.
     const size = {};
     for (const it of Object.values(raw)) size[it.u] = (size[it.u] || 0) + 1;
