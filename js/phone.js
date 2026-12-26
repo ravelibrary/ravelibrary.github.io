@@ -20,6 +20,8 @@ const other = iphone && !inside ? which(OTHERS) : '';
 // '' when nothing is in the way, otherwise what is: 'icon', 'inside' or 'other'.
 export const trouble = fromIcon ? 'icon' : inside ? 'inside' : other ? 'other' : '';
 export const right = iphone ? 'Safari' : 'Chrome'; // the browser that does it properly on this phone
+// For the lock test: which phone, which browser and which versions, and nothing that says whose it is.
+export const about = [iphone ? 'iPhone' : android ? 'Android' : 'computer', fromIcon ? 'home screen icon' : inside ? 'inside ' + inside : other || (android && which(ANDROID)) || right, (ua.match(/Version\/[\d.]+/) || ua.match(/Chrome\/\d+/) || [''])[0], (ua.match(/OS [\d_]+(?= like)|Android [\d.]+/) || [''])[0].replace(/_/g, '.')].filter(Boolean).join(', ');
 export const where = fromIcon ? 'You opened this from the icon on your home screen' : inside ? `You’re inside ${inside}` : other ? `You’re in ${other}` : `You’re in ${(android && which(ANDROID)) || right}`;
 
 // An address that hands the page over to the right browser. Some apps ignore it, so there are always instructions as well.
