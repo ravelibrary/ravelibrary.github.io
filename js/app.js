@@ -557,7 +557,7 @@ document.addEventListener('player:change', () => { const id = player.current()?.
 
 const wantName = (x) => [...x.djs, ...x.mcs.map((m) => 'MC ' + m)].join(' & ') || lib.eventById.get(x.event)?.name || 'A set';
 const wantNight = (x) => [lib.eventById.get(x.event)?.name, x.night].filter(Boolean).join(': ');
-const turnedUp = (x) => (x.date && x.djs.length ? lib.sets.filter((s) => s.date === x.date && (!x.event || s.events.includes(x.event)) && x.djs.some((d) => s.djs.includes(d))) : []);
+const turnedUp = (x) => (x.date && x.djs.length ? lib.sets.filter((s) => s.date === x.date && !x.clips.includes(s.key) && (!x.event || s.events.includes(x.event)) && x.djs.some((d) => s.djs.includes(d))) : []);
 
 function setForm(want) {
   return `<form class="form" data-action="suggest"${want ? ` data-want="${esc(want.id)}"` : ''}>
@@ -581,7 +581,7 @@ function wantedPage(parts, params) {
       <h2>${esc(wantName(x))}</h2>
       <p>${esc(wantNight(x))}${x.date || x.year ? `<time>${esc(fmtDate(x))}</time>` : ''}</p>
       ${x.note ? `<p class="quiet">${esc(x.note)}</p>` : ''}
-      <button class="btn" data-action="have" data-id="${esc(x.id)}">I know where it is</button></li>`).join('')}</ul>` : empty('Nothing on the list', 'Every set people have asked for has turned up. Ask for another below.')}
+      <div class="hero-actions"><button class="btn" data-action="have" data-id="${esc(x.id)}">I know where it is</button>${lib.sets.filter((s) => x.clips.includes(s.key)).slice(0, 2).map((s, i) => `<button class="btn" data-action="play" data-id="${s.id}">${icon('play')}Clip ${i + 1}</button>`).join('')}</div></li>`).join('')}</ul>` : empty('Nothing on the list', 'Every set people have asked for has turned up. Ask for another below.')}
     ${done.length ? `<section><h2>Turned up</h2><ul class="rows">${done.map((r) => setRow(r.hits[0])).join('')}</ul></section>` : ''}
     <section id="ask"><h2>Ask for a set</h2>
       <p class="quiet">Say who was playing and which night. It joins this list within a few hours, and the finder looks for it every day.</p>
