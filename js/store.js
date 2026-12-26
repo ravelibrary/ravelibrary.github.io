@@ -32,6 +32,14 @@ export const store = {
   note: (id) => mem.notes[id] || '',
   setNote(id, text) { if (text.trim()) mem.notes[id] = text.trim(); else delete mem.notes[id]; save(); },
   notes: () => mem.notes,
+  ids: () => [...new Set([...Object.keys(mem.favs), ...mem.queue, ...mem.history.map((h) => h.id), ...Object.keys(mem.notes)])],
+  swap(old, now) { // a set's better copy takes its place in every list
+    if (mem.favs[old]) { mem.favs[now] ??= mem.favs[old]; delete mem.favs[old]; }
+    if (mem.notes[old]) { mem.notes[now] = [mem.notes[now], mem.notes[old]].filter(Boolean).join('\n'); delete mem.notes[old]; }
+    mem.queue = [...new Set(mem.queue.map((id) => (id === old ? now : id)))];
+    mem.history = mem.history.map((h) => (h.id === old ? { ...h, id: now } : h)).filter((h, i, all) => all.findIndex((x) => x.id === h.id) === i);
+    save();
+  },
   setting: (k) => mem.settings[k],
   set(k, v) { mem.settings[k] = v; save(); },
   exportAll: () => JSON.stringify({ app: 'rave-library', exported: new Date().toISOString(), ...mem }, null, 1),
