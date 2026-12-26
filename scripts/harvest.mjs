@@ -14,7 +14,7 @@ import { linkInfo } from './lib/links.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
-const only = flag('only') ? String(flag('only')).split(',') : ['manual', 'archive', 'youtube', 'ytplaylists', 'ytchannels', 'mixcloud', 'hearthis'];
+const only = flag('only') ? String(flag('only')).split(',') : ['manual', 'flyers', 'archive', 'youtube', 'ytplaylists', 'ytchannels', 'mixcloud', 'hearthis'];
 let budget = +(flag('budget') || 2500);
 const full = !!flag('full');
 const deadline = Date.now() + +(flag('minutes') || 300) * 60000; // stop in good time, so what was found is always saved
@@ -237,7 +237,7 @@ async function hearthis() {
       if (!Array.isArray(res) || !res.length) break;
       take(res);
       if (res.length < 20) break;
-      await sleep(300);
+      await sleep(1200);
     }
   };
   const search = async (term, most, days) => {
@@ -245,7 +245,7 @@ async function hearthis() {
     if (state.hearthis.searched[k] > daysAgo(days)) return;
     await pages(`https://api-v2.hearthis.at/search?t=${encodeURIComponent(term)}`, most);
     state.hearthis.searched[k] = today;
-    await sleep(300);
+    await sleep(1200);
   };
   try {
     log('HearThis: searching by event');
@@ -345,6 +345,49 @@ async function archive() {
   }
   save();
   summary.added.archive = added;
+}
+
+// ---------- Original flyers scanned into the Internet Archive ----------
+// Only the address of each scan is saved. The app shows it from there, next to the night it was for.
+
+const FLYER_EVENTS = [[/amnesia/, 'amnesia-house'], [/raindance/, 'raindance'], [/fantazia/, 'fantazia'], [/pande|pademon|andromed/, 'pandemonium'], [/perception/, 'perception'], [/universe/, 'universe'], [/helter/, 'helter-skelter'], [/obsession/, 'obsession'], [/danceplan/, 'dance-planet'], [/dreamscape|supernova/, 'dreamscape'], [/quest/, 'quest'], [/interdance/, 'interdance'], [/lab[er]+[iy]nth|labrynth/, 'labrynth'], [/worlddance/, 'world-dance'], [/kinetic/, 'club-kinetic'], [/desire/, 'desire'], [/fibre/, 'fibre-optic'], [/vision/, 'vision'], [/dancetrance/, 'dance-trance'], [/entropy/, 'entropy'], [/awol/, 'awol'], [/sunrise/, 'sunrise'], [/energy/, 'energy'], [/biology/, 'biology'], [/adrenalin/, 'adrenalin'], [/quadrant/, 'quadrant-park'], [/spiral/, 'spiral-tribe'], [/moondance/, 'moondance'], [/elevation/, 'elevation'], [/storm/, 'storm'], [/shelley/, 'shelleys'], [/hacienda/, 'hacienda'], [/eclipse|edge|newage/, 'eclipse'], [/uprising/, 'uprising'], [/di[sz]+tru/, 'dizstruxshon'], [/vibealite/, 'vibealite'], [/tribal/, 'tribal-gathering']];
+
+function readFlyer(name) {
+  const dirs = name.toLowerCase().split('/');
+  const base = dirs.pop().replace(/\.[a-z]+$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const dir = dirs.pop() || '';
+  const flat = (s) => s.replace(/[^a-z0-9]+/g, '');
+  const hit = FLYER_EVENTS.find(([r]) => r.test(flat(base))) || FLYER_EVENTS.find(([r]) => r.test(flat(dir)));
+  if (!hit) return null;
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  let date = '', m;
+  if ((m = /^(\d\d)_(\d\d)_(\d\d)/.exec(dir))) date = '19' + m[1] + '-' + m[2] + '-' + m[3];
+  else if ((m = /nye ?(\d\d)/.exec(base))) date = '19' + m[1] + '-12-31';
+  else if ((m = /(\d{1,2})? ?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* ?(?:19)?(8\d|9\d)/.exec(base))) date = '19' + m[3] + '-' + String(months.indexOf(m[2]) + 1).padStart(2, '0') + (+m[1] > 0 && +m[1] < 32 ? '-' + m[1].padStart(2, '0') : '');
+  else if ((m = /(\d\d) (\d\d) (9\d)/.exec(base)) && +m[2] < 13) date = '19' + m[3] + '-' + m[2] + '-' + m[1];
+  else if ((m = /(?:^|\/)(19\d\d)\//.exec(name))) date = m[1];
+  const back = / b(?: \d)?$| back$|\db$/.test(base);
+  return { e: hit[1], d: date, back, pair: dir + '|' + base.replace(/ ?(?:b|f|back|front)$/, '') };
+}
+
+async function flyers() {
+  const found = new Map();
+  for (const id of sources.archive.flyers || []) {
+    const meta = await get('https://archive.org/metadata/' + id, { tries: 2, timeout: 180000 });
+    for (const f of meta?.files || []) {
+      if (!/\.jpe?g$/i.test(f.name) || f.source !== 'original' || /gallery|albumart|folder|cover/i.test(f.name) || +f.size > 4e6) continue;
+      const r = readFlyer(f.name);
+      if (!r) continue;
+      const k = r.e + '|' + r.pair;
+      const row = found.get(k) || { e: r.e, d: r.d };
+      if (r.back) row.b ??= id + '/' + f.name; else row.f ??= id + '/' + f.name;
+      found.set(k, row);
+    }
+    await sleep(500);
+  }
+  const list = [...found.values()].map((r) => (r.f ? r : { e: r.e, d: r.d, f: r.b })).sort((a, b) => a.d.localeCompare(b.d) || a.e.localeCompare(b.e));
+  if (list.length) writeJson('data/flyers.json', list);
+  summary.added.flyers = list.length;
 }
 
 // ---------- YouTube (needs a free API key in the YT_API_KEY secret) ----------
@@ -527,7 +570,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { mixcloud, hearthis, archive, youtube, ytplaylists, ytchannels, manual };
+const jobs = { flyers, mixcloud, hearthis, archive, youtube, ytplaylists, ytchannels, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
