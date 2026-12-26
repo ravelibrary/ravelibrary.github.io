@@ -403,13 +403,22 @@ async function hearthis() {
       raw[key] = { n: x.title, u: x.user?.username || '', l: +x.duration || 0, c: (x.created_at || '').slice(0, 10), p: x.thumb || '', pc: +x.playback_count || 0, id: String(x.id), f: raw[key]?.f || today, ...(raw[key]?.dead ? { dead: raw[key].dead } : {}) };
     }
   };
+  // It asks anybody in a hurry to slow down, so this goes at a walk, and slower still after being asked.
+  let pause = 6000, rests = 0;
+  const ask = async (url) => {
+    for (;;) try { return await get(url, { tries: 3 }); } catch (err) {
+      if (!/keeps answering 429/.test(err.message) || ++rests > 4) throw err;
+      log('  HearThis asked us to slow down, so having a rest');
+      pause += 3000; await sleep(15 * 60000);
+    }
+  };
   const pages = async (url, most) => {
     for (let page = 1; page <= most; page++) {
-      const res = await get(`${url}&page=${page}&count=20`, { tries: 5 });
+      const res = await ask(`${url}&page=${page}&count=20`);
       if (!Array.isArray(res) || !res.length) break;
       take(res);
       if (res.length < 20) break;
-      await sleep(2200);
+      await sleep(pause);
     }
   };
   const search = async (term, most, days) => {
@@ -417,7 +426,7 @@ async function hearthis() {
     if (state.hearthis.searched[k] > daysAgo(days)) return;
     await pages(`https://api-v2.hearthis.at/search?t=${encodeURIComponent(term)}`, most);
     state.hearthis.searched[k] = today;
-    await sleep(2200);
+    await sleep(pause);
   };
   try {
     log('HearThis: searching by event');
