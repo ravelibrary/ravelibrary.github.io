@@ -18,6 +18,8 @@ const PATHS = {
   queue: '<path d="M4 7h11M4 12h11M4 17h7M17 13.500v6M14 16.500h6"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.100" fill="currentColor"/><circle cx="15" cy="15" r="1.100" fill="currentColor"/><circle cx="15" cy="9" r="1.100" fill="currentColor"/><circle cx="9" cy="15" r="1.100" fill="currentColor"/>',
   filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
+  list: '<path d="M9 7h11M9 12h11M9 17h11M4.500 7v.1M4.500 12v.1M4.500 17v.1"/>',
+  crate: '<path d="M4 9h16l-1.500 10.500h-13zM7 9V5.500M10.300 9V4.500M13.700 9V5M17 9V6"/>',
   back: '<path d="M14.500 5.500 8 12l6.500 6.500"/>',
   check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   flag: '<path d="M6 20V5h10.500l-1.800 3.500 1.800 3.500H6"/>',
