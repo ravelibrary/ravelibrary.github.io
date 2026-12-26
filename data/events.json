@@ -1,0 +1,1487 @@
+{
+  "groups": [
+    {
+      "id": "yorkshire",
+      "name": "Dizstruxshon, Uprising and family"
+    },
+    {
+      "id": "northeast",
+      "name": "North East makina"
+    },
+    {
+      "id": "hardcore",
+      "name": "Hardcore and jungle"
+    },
+    {
+      "id": "house",
+      "name": "House, trance and hard dance"
+    },
+    {
+      "id": "festival",
+      "name": "Festivals"
+    },
+    {
+      "id": "early",
+      "name": "The early days"
+    }
+  ],
+  "events": [
+    {
+      "id": "dizstruxshon",
+      "name": "Dizstruxshon",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#FFD84A"
+      ],
+      "match": [
+        "d[iy]z+[- ]?stru[a-z]{1,5}?[io]o?n\\b",
+        "dizstrising"
+      ],
+      "search": [
+        "dizstruxshon",
+        "dizstrukshon",
+        "dizstruxshon dekadance"
+      ]
+    },
+    {
+      "id": "uprising",
+      "name": "Uprising",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#7A5CFF"
+      ],
+      "match": [
+        "\\buprising\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "uprising mix",
+        "reggae",
+        "roots",
+        "dub\\b"
+      ],
+      "search": [
+        "uprising rave",
+        "uprising hardcore",
+        "uprising dizstruxshon"
+      ]
+    },
+    {
+      "id": "dekadance",
+      "name": "Dekadance",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FF4D97"
+      ],
+      "match": [
+        "\\bde[kc]k?ad[ae]n[cs]e\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "dizstruxshon dekadance",
+        "dekadance hardcore"
+      ],
+      "partOf": "dizstruxshon",
+      "roman": true
+    },
+    {
+      "id": "uproar",
+      "name": "Uproar",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF7A3D"
+      ],
+      "match": [
+        "\\bup+roar\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "\\bshow\\b"
+      ],
+      "search": [
+        "uproar hardcore",
+        "htid uproar"
+      ]
+    },
+    {
+      "id": "northern-upraw",
+      "name": "Northern Upraw",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#FF4D97"
+      ],
+      "match": [
+        "northern up(?:raw|roar)",
+        "\\bnur\\b(?=.*\\b(?:dj|mc|bday|birthday)\\b)"
+      ],
+      "ambiguous": true,
+      "not": [
+        "britpop",
+        "interview",
+        "\\bband\\b",
+        "session",
+        "indie"
+      ],
+      "search": [
+        "northern upraw",
+        "northern upraw uprising"
+      ]
+    },
+    {
+      "id": "revolution",
+      "name": "Revolution",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#FFD84A"
+      ],
+      "match": [
+        "\\brevolution\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "revolution hardcore mark eg"
+      ],
+      "not": [
+        "revolution vibes",
+        "radio show"
+      ]
+    },
+    {
+      "id": "bangin",
+      "name": "Bangin",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#7A5CFF"
+      ],
+      "match": [
+        "\\bbangin\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "bangin kenny sharp",
+        "bangin hardcore"
+      ]
+    },
+    {
+      "id": "tfi",
+      "name": "TFI",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FF4D97"
+      ],
+      "match": [
+        "\\btfi(?: friday)?\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "tfi friday hardcore",
+        "tfi uprising"
+      ],
+      "not": [
+        "tfi friday show"
+      ]
+    },
+    {
+      "id": "retrospekt",
+      "name": "Retrospekt",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF7A3D"
+      ],
+      "match": [
+        "\\bretrospekt\\b"
+      ],
+      "search": [
+        "retrospekt"
+      ]
+    },
+    {
+      "id": "zodiac",
+      "name": "Zodiac",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#FF4D97"
+      ],
+      "match": [
+        "\\bzodiac\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "zodiac the future",
+        "northern upraw zodiac"
+      ]
+    },
+    {
+      "id": "r-house",
+      "name": "R-House",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#FFD84A"
+      ],
+      "match": [
+        "\\br-house\\b"
+      ],
+      "search": [
+        "dizstruxshon r-house"
+      ]
+    },
+    {
+      "id": "vibetribe",
+      "name": "Vibetribe",
+      "group": "yorkshire",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "\\bvibetribe\\b"
+      ],
+      "not": [
+        "radio",
+        "\\bshow\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "vibetribe"
+      ]
+    },
+    {
+      "id": "new-monkey",
+      "name": "The New Monkey",
+      "group": "northeast",
+      "core": true,
+      "city": "Sunderland",
+      "genres": [
+        "Makina"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#3FE0D0"
+      ],
+      "match": [
+        "new[- ]?monkey"
+      ],
+      "not": [
+        "classics mix",
+        "maniacs"
+      ],
+      "search": [
+        "new monkey",
+        "the new monkey sunderland",
+        "new monkey makina"
+      ]
+    },
+    {
+      "id": "blue-monkey",
+      "name": "The Blue Monkey",
+      "group": "northeast",
+      "core": true,
+      "city": "Sunderland",
+      "genres": [
+        "Old skool"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "blue[- ]?monkey"
+      ],
+      "search": [
+        "blue monkey sunderland"
+      ]
+    },
+    {
+      "id": "after-dark",
+      "name": "After Dark",
+      "group": "northeast",
+      "core": true,
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#3F8CFF"
+      ],
+      "match": [
+        "\\bafter[- ]?dark\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "after dark sunderland",
+        "afterdark rave",
+        "after dark morley"
+      ],
+      "not": [
+        "selector",
+        "communion",
+        "4themusic",
+        "\\b4tm\\b",
+        "soundwaveradio",
+        "after ?dark (?:house|essential|techno|sessions?|show|radio|podcast|lounge|jazz|soul|chill)",
+        "archive after dark",
+        "special guest",
+        "residency",
+        "darkwave",
+        "industrial",
+        "synthpop",
+        "guest ?mix",
+        "\\bw/ [^|]+\\|",
+        "episode|\\bep\\.? ?\\d",
+        "ntsradio",
+        "mi-?soul",
+        "\\bjazz\\b",
+        "dance after dark",
+        "metal foundations",
+        "charityradio"
+      ]
+    },
+    {
+      "id": "hangar-13",
+      "name": "Hangar 13",
+      "group": "northeast",
+      "core": true,
+      "city": "Sunderland",
+      "genres": [
+        "Makina"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#7A5CFF"
+      ],
+      "match": [
+        "hang[ae]r[- ]?13"
+      ],
+      "search": [
+        "hangar 13",
+        "hangar 13 makina"
+      ]
+    },
+    {
+      "id": "monta-musica",
+      "name": "Monta Musica",
+      "group": "northeast",
+      "core": true,
+      "city": "Newcastle",
+      "genres": [
+        "Makina"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FFD84A"
+      ],
+      "match": [
+        "monta[- ]?musica"
+      ],
+      "not": [
+        "makina mix - part",
+        "uk makina - part",
+        "uk makina part"
+      ],
+      "search": [
+        "monta musica"
+      ]
+    },
+    {
+      "id": "helter-skelter",
+      "name": "Helter Skelter",
+      "group": "hardcore",
+      "core": true,
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#3FE0D0"
+      ],
+      "match": [
+        "helter[- ]?skelter"
+      ],
+      "not": [
+        "radio show",
+        "beatles",
+        "helterskelterfm",
+        "skelter wave"
+      ],
+      "search": [
+        "helter skelter",
+        "helter skelter sanctuary",
+        "helter skelter energy",
+        "helter skelter nye"
+      ],
+      "common": true
+    },
+    {
+      "id": "dreamscape",
+      "name": "Dreamscape",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#FF4D97"
+      ],
+      "match": [
+        "dreamscape"
+      ],
+      "ambiguous": true,
+      "search": [
+        "dreamscape sanctuary",
+        "dreamscape rave"
+      ]
+    },
+    {
+      "id": "fantazia",
+      "name": "Fantazia",
+      "group": "hardcore",
+      "genres": [
+        "Old skool",
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF4D97"
+      ],
+      "match": [
+        "fantazia"
+      ],
+      "search": [
+        "fantazia"
+      ],
+      "common": true
+    },
+    {
+      "id": "raindance",
+      "name": "Raindance",
+      "group": "hardcore",
+      "genres": [
+        "Old skool",
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#3F8CFF"
+      ],
+      "match": [
+        "\\braindance\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "raindance rave"
+      ]
+    },
+    {
+      "id": "amnesia-house",
+      "name": "Amnesia House",
+      "group": "hardcore",
+      "genres": [
+        "Old skool",
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#7A5CFF"
+      ],
+      "match": [
+        "amnesia house"
+      ],
+      "search": [
+        "amnesia house"
+      ]
+    },
+    {
+      "id": "eclipse",
+      "name": "The Eclipse",
+      "group": "hardcore",
+      "city": "Coventry",
+      "genres": [
+        "Old skool"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A5CFF"
+      ],
+      "match": [
+        "\\beclipse\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "eclipse coventry"
+      ]
+    },
+    {
+      "id": "quest",
+      "name": "Quest",
+      "group": "hardcore",
+      "genres": [
+        "Old skool",
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#FF7A3D"
+      ],
+      "match": [
+        "\\bquest\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "quest wolverhampton"
+      ]
+    },
+    {
+      "id": "club-kinetic",
+      "name": "Club Kinetic",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#3F8CFF"
+      ],
+      "match": [
+        "club kinetic",
+        "\\bkinetic\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "club kinetic"
+      ],
+      "not": [
+        "kinetic field",
+        "\\bedc\\b"
+      ]
+    },
+    {
+      "id": "vibealite",
+      "name": "Vibealite",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#FFD84A"
+      ],
+      "match": [
+        "vibea?lite"
+      ],
+      "search": [
+        "vibealite"
+      ]
+    },
+    {
+      "id": "pleasuredome",
+      "name": "Pleasuredome",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#FF7A3D"
+      ],
+      "match": [
+        "pleasure ?dome"
+      ],
+      "ambiguous": true,
+      "search": [
+        "pleasuredome skegness",
+        "pleasuredome rave"
+      ]
+    },
+    {
+      "id": "dance-planet",
+      "name": "Dance Planet",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "dance planet"
+      ],
+      "search": [
+        "dance planet"
+      ]
+    },
+    {
+      "id": "obsession",
+      "name": "Obsession",
+      "group": "hardcore",
+      "genres": [
+        "Old skool",
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FFD84A"
+      ],
+      "match": [
+        "\\bobsession\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "obsession rave 1992"
+      ]
+    },
+    {
+      "id": "evolution",
+      "name": "Evolution",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#FF4D97"
+      ],
+      "match": [
+        "\\bevolution\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "evolution rave sanctuary"
+      ]
+    },
+    {
+      "id": "world-dance",
+      "name": "World Dance",
+      "group": "hardcore",
+      "genres": [
+        "Jungle",
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#3F8CFF"
+      ],
+      "match": [
+        "world dance"
+      ],
+      "ambiguous": true,
+      "search": [
+        "world dance rave",
+        "world dance lydd"
+      ]
+    },
+    {
+      "id": "united-dance",
+      "name": "United Dance",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "united dance"
+      ],
+      "search": [
+        "united dance"
+      ]
+    },
+    {
+      "id": "hardcore-heaven",
+      "name": "Hardcore Heaven",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#7A5CFF"
+      ],
+      "match": [
+        "hardcore heaven"
+      ],
+      "search": [
+        "hardcore heaven"
+      ]
+    },
+    {
+      "id": "slammin-vinyl",
+      "name": "Slammin' Vinyl",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3FE0D0"
+      ],
+      "match": [
+        "slamm?in[g'`]? ?vinyl"
+      ],
+      "search": [
+        "slammin vinyl"
+      ]
+    },
+    {
+      "id": "htid",
+      "name": "Hardcore Til I Die",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF4D97"
+      ],
+      "match": [
+        "hardcore till? i die",
+        "\\bhtid\\b"
+      ],
+      "search": [
+        "hardcore til i die",
+        "htid"
+      ]
+    },
+    {
+      "id": "rezerection",
+      "name": "Rezerection",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Bouncy techno"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#FFD84A"
+      ],
+      "match": [
+        "rezerection"
+      ],
+      "search": [
+        "rezerection"
+      ]
+    },
+    {
+      "id": "pandemonium",
+      "name": "Pandemonium",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#3FE0D0"
+      ],
+      "match": [
+        "\\bpandemonium\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "pandemonium rave"
+      ]
+    },
+    {
+      "id": "bowlers",
+      "name": "Bowlers",
+      "group": "hardcore",
+      "city": "Manchester",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#FF7A3D"
+      ],
+      "match": [
+        "\\bbowlers\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "bowlers manchester"
+      ]
+    },
+    {
+      "id": "telepathy",
+      "name": "Telepathy",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#FFD84A"
+      ],
+      "match": [
+        "\\btelepathy\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "telepathy jungle",
+        "telepathy rave"
+      ]
+    },
+    {
+      "id": "one-nation",
+      "name": "One Nation",
+      "group": "hardcore",
+      "genres": [
+        "Jungle",
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FF4D97"
+      ],
+      "match": [
+        "\\bone nation\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "one nation jungle",
+        "one nation drum and bass"
+      ]
+    },
+    {
+      "id": "innovation",
+      "name": "Innovation",
+      "group": "hardcore",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#7A5CFF"
+      ],
+      "match": [
+        "\\binnovation\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "innovation drum and bass"
+      ]
+    },
+    {
+      "id": "hysteria",
+      "name": "Hysteria",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#3FE0D0"
+      ],
+      "match": [
+        "\\bhysteria\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio"
+      ],
+      "search": [
+        "hysteria sanctuary",
+        "hysteria rave"
+      ]
+    },
+    {
+      "id": "westfest",
+      "name": "Westfest",
+      "group": "hardcore",
+      "partOf": "slammin-vinyl",
+      "genres": [
+        "Hardcore",
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#3F8CFF"
+      ],
+      "match": [
+        "\\bwestfest\\b"
+      ],
+      "search": [
+        "westfest"
+      ]
+    },
+    {
+      "id": "breakin-science",
+      "name": "Breakin Science",
+      "group": "hardcore",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#3FE0D0"
+      ],
+      "match": [
+        "breakin'? ?science"
+      ],
+      "search": [
+        "breakin science"
+      ]
+    },
+    {
+      "id": "ravers-reunited",
+      "name": "Ravers Reunited",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#7A5CFF"
+      ],
+      "match": [
+        "ravers reunited"
+      ],
+      "search": [
+        "ravers reunited"
+      ]
+    },
+    {
+      "id": "random-concept",
+      "name": "Random Concept",
+      "group": "hardcore",
+      "genres": [
+        "Drum & bass"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#FFD84A"
+      ],
+      "match": [
+        "random concept"
+      ],
+      "search": [
+        "random concept"
+      ]
+    },
+    {
+      "id": "jungle-fever",
+      "name": "Jungle Fever",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#7A5CFF"
+      ],
+      "match": [
+        "jungle fever"
+      ],
+      "ambiguous": true,
+      "search": [
+        "jungle fever rave"
+      ]
+    },
+    {
+      "id": "adrenalin-stompers",
+      "name": "Adrenalin Stompers",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FF4D97"
+      ],
+      "match": [
+        "adrenalin ?stompers"
+      ],
+      "search": [
+        "adrenalin stompers"
+      ]
+    },
+    {
+      "id": "sub-sonic",
+      "name": "Sub Sonic",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF7A3D"
+      ],
+      "match": [
+        "\\bsubb? ?sonic\\b"
+      ],
+      "search": [
+        "subbsonic",
+        "sub sonic hardcore"
+      ]
+    },
+    {
+      "id": "leisurebowl",
+      "name": "Legends of the Leisurebowl",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#FF4D97"
+      ],
+      "match": [
+        "legends of the leisurebowl"
+      ],
+      "search": [
+        "legends of the leisurebowl"
+      ]
+    },
+    {
+      "id": "die-hard",
+      "name": "Die Hard",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#FFD84A"
+      ],
+      "match": [
+        "\\bdie ?hard\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "die hard rave",
+        "diehard hardcore"
+      ]
+    },
+    {
+      "id": "hacienda",
+      "name": "The Haçienda",
+      "group": "house",
+      "city": "Manchester",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#3F8CFF"
+      ],
+      "match": [
+        "ha[cç]ienda"
+      ],
+      "ambiguous": true,
+      "search": [
+        "hacienda manchester live"
+      ]
+    },
+    {
+      "id": "shelleys",
+      "name": "Shelley's",
+      "group": "house",
+      "city": "Stoke-on-Trent",
+      "genres": [
+        "House",
+        "Old skool"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#7A5CFF"
+      ],
+      "match": [
+        "shelle?y'?s"
+      ],
+      "ambiguous": true,
+      "search": [
+        "shelleys laserdome",
+        "shelleys stoke"
+      ]
+    },
+    {
+      "id": "orbit",
+      "name": "The Orbit",
+      "group": "house",
+      "city": "Morley",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#3F8CFF"
+      ],
+      "match": [
+        "\\b(?:the )?orbit\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "orbit morley"
+      ]
+    },
+    {
+      "id": "gatecrasher",
+      "name": "Gatecrasher",
+      "group": "house",
+      "genres": [
+        "Trance"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF7A3D"
+      ],
+      "match": [
+        "gatecrasher"
+      ],
+      "search": [
+        "gatecrasher live",
+        "gatecrasher sheffield"
+      ]
+    },
+    {
+      "id": "cream",
+      "name": "Cream",
+      "group": "house",
+      "city": "Liverpool",
+      "genres": [
+        "House",
+        "Trance"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "cream[, ]+(?:liverpool|ibiza|nation)",
+        "(?:live )?(?:at|@) ?cream\\b(?!fields)"
+      ],
+      "ambiguous": true,
+      "search": [
+        "cream liverpool live",
+        "live at cream nation"
+      ]
+    },
+    {
+      "id": "godskitchen",
+      "name": "Godskitchen",
+      "group": "house",
+      "genres": [
+        "Trance"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#FF4D97"
+      ],
+      "match": [
+        "gods ?kitchen"
+      ],
+      "search": [
+        "godskitchen"
+      ]
+    },
+    {
+      "id": "sundissential",
+      "name": "Sundissential",
+      "group": "house",
+      "genres": [
+        "Hard house"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FFD84A"
+      ],
+      "match": [
+        "sundiss?ential"
+      ],
+      "search": [
+        "sundissential"
+      ]
+    },
+    {
+      "id": "tidy-weekender",
+      "name": "Tidy Weekender",
+      "group": "house",
+      "genres": [
+        "Hard house"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#FF4D97"
+      ],
+      "match": [
+        "tidy weekender"
+      ],
+      "search": [
+        "tidy weekender"
+      ]
+    },
+    {
+      "id": "storm",
+      "name": "Storm",
+      "group": "house",
+      "genres": [
+        "Hard house",
+        "Trance"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#FF7A3D"
+      ],
+      "match": [
+        "storm[, ]+(?:coalville|leicester)",
+        "(?:at|@) ?storm\\b"
+      ],
+      "ambiguous": true,
+      "search": [
+        "storm coalville"
+      ]
+    },
+    {
+      "id": "bionic",
+      "name": "Bionic",
+      "group": "house",
+      "genres": [
+        "Hard house"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "\\bbionic\\b"
+      ],
+      "ambiguous": true,
+      "strict": true,
+      "search": [
+        "bionic hard dance"
+      ]
+    },
+    {
+      "id": "creamfields",
+      "name": "Creamfields",
+      "group": "festival",
+      "core": true,
+      "genres": [
+        "House",
+        "Trance"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#FFD84A"
+      ],
+      "match": [
+        "creamfields"
+      ],
+      "search": [
+        "creamfields",
+        "creamfields live set",
+        "live from creamfields"
+      ]
+    },
+    {
+      "id": "global-gathering",
+      "name": "Global Gathering",
+      "group": "festival",
+      "genres": [
+        "House",
+        "Trance"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#3F8CFF"
+      ],
+      "match": [
+        "global gathering"
+      ],
+      "search": [
+        "global gathering"
+      ]
+    },
+    {
+      "id": "tribal-gathering",
+      "name": "Tribal Gathering",
+      "group": "festival",
+      "genres": [
+        "House",
+        "Techno"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#7A5CFF"
+      ],
+      "match": [
+        "tribal gathering"
+      ],
+      "search": [
+        "tribal gathering"
+      ]
+    },
+    {
+      "id": "sunrise",
+      "name": "Sunrise",
+      "group": "early",
+      "genres": [
+        "Acid house"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#FF7A3D"
+      ],
+      "match": [
+        "sunrise[ -]+(?:'?8[89]|19[89]\\d|5000|mystery trip|back to the future|midsummer)"
+      ],
+      "ambiguous": true,
+      "search": [
+        "sunrise 1989 rave",
+        "sunrise back to the future 1989"
+      ]
+    },
+    {
+      "id": "energy",
+      "name": "Energy",
+      "group": "early",
+      "genres": [
+        "Acid house"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#3F8CFF"
+      ],
+      "match": [
+        "\\benergy[ -]+(?:'?8[89]|19[89]\\d|docklands)"
+      ],
+      "ambiguous": true,
+      "not": [
+        "helter"
+      ],
+      "search": [
+        "energy 1989 rave"
+      ]
+    },
+    {
+      "id": "biology",
+      "name": "Biology",
+      "group": "early",
+      "genres": [
+        "Acid house"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#FFD84A"
+      ],
+      "match": [
+        "\\bbiology[ -]+(?:'?8[89]|'?90|19[89]\\d)"
+      ],
+      "ambiguous": true,
+      "search": [
+        "biology 1989 rave"
+      ]
+    },
+    {
+      "id": "spiral-tribe",
+      "name": "Spiral Tribe",
+      "group": "early",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#3FE0D0"
+      ],
+      "match": [
+        "spiral tribe"
+      ],
+      "search": [
+        "spiral tribe live"
+      ]
+    },
+    {
+      "id": "castlemorton",
+      "name": "Castlemorton",
+      "group": "early",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#FF4D97"
+      ],
+      "match": [
+        "castlemorton"
+      ],
+      "search": [
+        "castlemorton"
+      ]
+    }
+  ]
+}

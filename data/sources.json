@@ -1,0 +1,70 @@
+{
+ "note": "Where the set finder looks. Uploaders are crawled in full and treated as trusted scene archives. Those under keepAll have every upload kept, with the event read from the title.",
+ "mixcloud": {
+  "uploaders": [
+   "Dizzyuk",
+   "UGS",
+   "marsden041088",
+   "DIZSTRISING",
+   "raveaudio",
+   "mark-smith51",
+   "jona_morrow",
+   "spanishunderground",
+   "RavingNinja",
+   "PezWhatley",
+   "rickywalker167",
+   "MCBOUNCIN",
+   "mcbouncin12",
+   "lynchpin76",
+   "marasRus",
+   "KR055",
+   "Still94",
+   "darrenskandallittle1",
+   "DJ-EXCEL",
+   "adgie-cooling",
+   "Simzy",
+   "OlDsKoOlRaVeRsUnItE",
+   "martin-green3",
+   "areyoudim",
+   "minesh-surti",
+   "clavallin1",
+   "CaBLeMaX",
+   "thomastjones1",
+   "boostieboy",
+   "OriginalGidman",
+   "lee-hessler",
+   "mcbouncinofficial",
+   "mcbouncin3",
+   "ravetapesoldskool",
+   "The_Rave_Music_Archive"
+  ],
+  "searchPages": 8,
+  "autoTrustAt": 4,
+  "keepAll": [
+   "Dizzyuk",
+   "mark-smith51",
+   "UGS",
+   "marsden041088",
+   "DIZSTRISING",
+   "raveaudio",
+   "jona_morrow",
+   "RavingNinja",
+   "PezWhatley",
+   "rickywalker167",
+   "MCBOUNCIN",
+   "mcbouncin12",
+   "OlDsKoOlRaVeRsUnItE",
+   "martin-green3",
+   "minesh-surti"
+  ]
+ },
+ "archive": {
+  "rows": 200
+ },
+ "youtube": {
+  "queriesPerRun": 60,
+  "channels": [],
+  "channelUnitsPerRun": 3000,
+  "channelAt": 3
+ }
+}

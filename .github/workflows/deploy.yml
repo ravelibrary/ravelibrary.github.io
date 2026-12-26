@@ -1,0 +1,41 @@
+name: Publish the app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'test/**']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Collect the files the app needs
+        run: |
+          mkdir -p _site/data
+          cp -r index.html manifest.webmanifest manifest-browser.webmanifest sw.js robots.txt css js icons fonts _site/
+          cp data/events.json data/sets.json _site/data/
+          cp data/version.json _site/data/ 2>/dev/null || true
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

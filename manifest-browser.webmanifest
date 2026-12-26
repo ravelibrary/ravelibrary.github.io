@@ -1,0 +1,29 @@
+{
+  "name": "Rave Library",
+  "short_name": "Rave Library",
+  "description": "A library of live rave sets, free to stream from their original uploads.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "orientation": "any",
+  "background_color": "#120E22",
+  "theme_color": "#120E22",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

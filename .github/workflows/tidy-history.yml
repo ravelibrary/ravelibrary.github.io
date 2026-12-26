@@ -1,0 +1,27 @@
+name: Tidy history
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tidy-history.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: harvest
+
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace the history with one clean entry
+        run: |
+          git config user.name "rave-library-bot"
+          git config user.email "actions@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
+          git checkout --orphan clean
+          git commit -q -m "Rave Library"
+          git diff --quiet "$before" HEAD
+          git push --force-with-lease=main:"$before" origin clean:main

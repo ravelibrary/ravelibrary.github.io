@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// Turns the raw listings in data/raw/ into data/sets.json, the file the app reads.
+
+import crypto from 'node:crypto';
+import { readJson, writeJson, readRaw, log } from './lib/io.mjs';
+import { makeParser } from './lib/parse.mjs';
+import { linkInfo } from './lib/links.mjs';
+
+const eventsDoc = readJson('data/events.json');
+const artists = readJson('data/artists.json');
+const sources = readJson('data/sources.json');
+const state = readJson('data/state.json', {});
+const overrides = readJson('data/overrides.json', {});
+const manualList = readJson('data/manual.json', []);
+// Only the hand-picked archive accounts count as trusted; uploaders the finder discovers itself do not.
+const trustedUploaders = sources.mixcloud.uploaders;
+const parser = makeParser(eventsDoc, artists, trustedUploaders);
+
+const shortId = (platform, key) => platform[0] + crypto.createHash('sha1').update(platform + ':' + key).digest('base64url').slice(0, 7);
+const keepAll = new Set((sources.mixcloud.keepAll || []).map((u) => u.toLowerCase()));
+const sets = [];
+const stats = { raw: 0, dead: 0, noMatch: 0, hidden: 0, merged: 0 };
+
+// The Internet Archive is full of podcasts, albums and talks that share an event's name, and its
+// listings carry no length to tell them apart. An item from there is kept only when its title also
+// names a DJ or MC we know, or carries the kind of date and wording a rave recording has.
+const knownNames = new Set([...artists.djs, ...artists.mcs].map((n) => n.toLowerCase()));
+const ambiguousIds = new Set(parser.events.filter((e) => e.ambiguous).map((e) => e.id));
+const ARCHIVE_JUNK = /\b(?:podcast|episode|ep\.?\s?\d+|s\d+e\d+|digest|season|chapter|sermon|review|interview|album|lp|take \d+|uncut|edition|news|records\]|fm|radio|show|speedrun|vol(?:ume)?\.? ?\d+)\b/i;
+function archiveOk(r, title) {
+  if (!r) return false;
+  if ([...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()))) return true;
+  if (ARCHIVE_JUNK.test(title)) return false;
+  const fullDate = Boolean(r.date && r.date.length === 10);
+  const firm = r.events.some((id) => !ambiguousIds.has(id));
+  if (firm) return fullDate || Boolean(r.year && r.djs.length && /@|\blive\b/i.test(title));
+  return fullDate && r.year >= 1988 && r.year <= 2012;
+}
+
+function addFrom(platform, key, it, extra = {}) {
+  stats.raw++;
+  if (it.dead) { stats.dead++; return; }
+  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keepAll: platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase()) });
+  if (!r && !extra.events) { stats.noMatch++; return; }
+  if (platform === 'archive' && !extra.events && !archiveOk(r, it.n)) { stats.noMatch++; return; }
+  const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
+  const s = {
+    id: shortId(platform, key), platform, key, title: it.n.trim(), uploader: it.u || '', duration: it.l || 0,
+    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || '', ...base, ...extra,
+  };
+  if (s.date && !s.year) s.year = +s.date.slice(0, 4);
+  const o = overrides[s.id];
+  if (o) { if (o.hide) { stats.hidden++; return; } Object.assign(s, o); }
+  sets.push(s);
+}
+
+for (const [key, it] of Object.entries(readRaw('mixcloud'))) addFrom('mixcloud', key, it);
+for (const [key, it] of Object.entries(readRaw('hearthis'))) addFrom('hearthis', key, it);
+for (const [key, it] of Object.entries(readRaw('archive'))) addFrom('archive', key, it);
+for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it);
+
+// Links added by hand: what Will typed wins over what the title says.
+const manualRaw = readRaw('manual');
+for (const entry of manualList) {
+  const info = linkInfo(entry.url || '');
+  if (!info) continue;
+  const it = manualRaw[`${info.platform}:${info.key}`];
+  if (!it) continue;
+  const extra = { confidence: 2 };
+  if (entry.event) extra.events = [].concat(entry.event);
+  for (const f of ['djs', 'mcs', 'date', 'edition', 'venue', 'city', 'genres']) if (entry[f]) extra[f] = entry[f];
+  if (extra.date) extra.year = +String(extra.date).slice(0, 4);
+  const existing = sets.findIndex((s) => s.platform === info.platform && s.key === info.key);
+  if (existing !== -1) sets.splice(existing, 1);
+  addFrom(info.platform, info.key, it, extra);
+}
+
+// Events read from titles: the ones with enough sets become events of their own, the rest are filed as "Other nights".
+const PALETTE = [['#FF4D97', '#FFD84A'], ['#3FE0D0', '#7A5CFF'], ['#FF7A3D', '#FF4D97'], ['#FFD84A', '#FF7A3D'], ['#7A5CFF', '#FF4D97'], ['#3FE0D0', '#FFD84A'], ['#3F8CFF', '#3FE0D0'], ['#FF4D97', '#3F8CFF'], ['#FFD84A', '#3FE0D0'], ['#FF7A3D', '#7A5CFF']];
+// Tidy the guessed names first. A name that is really a DJ, a station or the uploader goes to
+// "Other nights", and a name that is a longer form of another one ("Warning 4th Birthday") joins
+// the plain event ("Warning") with the rest kept as the night's name.
+const autoKey = (n) => n.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const NOT_EVENTS = new Set(['hardcore', 'arena', 'bangkok', 'dizzyuk', 'uncle dugs', 'melvin', 'hcore', 'reload', 'north radical', 'jungle', 'old skool', 'oldskool', 'live', 'rave', 'techno', 'house', 'drum & bass']);
+const isNotEvent = (n) => NOT_EVENTS.has(n.toLowerCase()) || knownNames.has(n.toLowerCase()) || /\b(?:fm|radio|b2b)\b/i.test(n) || /^(?:dj|mc)\b/i.test(n) || /\s&\s(?:steal|def)\b/i.test(n);
+for (const s of sets) if (s.autoName) {
+  s.autoName = s.autoName.replace(/[~\s]+$/, '').trim();
+  if (!s.autoName || isNotEvent(s.autoName)) { s.autoDrop = true; }
+}
+{
+  const tally = new Map();
+  for (const s of sets) if (s.autoName && !s.autoDrop) { const k = s.autoName.toLowerCase(); tally.set(k, (tally.get(k) || 0) + 1); }
+  const curated = parser.events.filter((e) => !e.auto && e.id !== 'other').map((e) => ({ id: e.id, name: e.name.toLowerCase() }));
+  const bases = [...tally.entries()].filter(([k, n]) => n >= 8 && k.length >= 4).map(([k]) => k).sort((x, y) => x.length - y.length);
+  for (const s of sets) if (s.autoName && !s.autoDrop) {
+    const low = s.autoName.toLowerCase();
+    const cur = curated.find((c) => c.name.length >= 5 && low.startsWith(c.name + ' '));
+    const base = cur ? null : bases.find((b) => b !== low && low.startsWith(b + ' '));
+    if (!cur && !base) { s.events[0] = 'a-' + autoKey(s.autoName); continue; }
+    const cut = (cur ? cur.name : base).length;
+    const rest = s.autoName.slice(cut).replace(/^[\s:/&-]+/, '').trim();
+    if (rest && !s.edition) s.edition = rest;
+    if (cur) { s.events[0] = cur.id; s.autoName = null; }
+    else { s.autoName = s.autoName.slice(0, cut); s.events[0] = 'a-' + autoKey(s.autoName); }
+  }
+}
+const autoCount = new Map();
+for (const s of sets) if (s.autoName && !s.autoDrop) {
+  const id = s.events[0];
+  if (!autoCount.has(id)) autoCount.set(id, new Map());
+  const names = autoCount.get(id); names.set(s.autoName, (names.get(s.autoName) || 0) + 1);
+}
+const autoEvents = [];
+const tidy = (n) => (n === n.toUpperCase() && n.length > 4 ? n.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()) : n);
+for (const [id, names] of autoCount) {
+  const total = [...names.values()].reduce((a, b) => a + b, 0);
+  if (total < 8) continue;
+  const name = tidy([...names.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+  const h = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  autoEvents.push({ id, name, colors: PALETTE[h % PALETTE.length], n: total });
+}
+const kept = new Set(autoEvents.map((e) => e.id));
+for (const s of sets) if (s.autoName && (s.autoDrop || !kept.has(s.events[0]))) {
+  s.events = ['other'];
+  s.edition = s.edition ? `${tidy(s.autoName)}: ${s.edition}` : tidy(s.autoName);
+}
+autoEvents.sort((a, b) => b.n - a.n);
+autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CFF'] });
+
+// A radio show or podcast that shares an event's name ("Helter Skelter - A Good Laugh", "After Dark
+// with ...") arrives as dozens of uploads from one account. For events whose name is an everyday
+// phrase, an account we don't already trust is dropped for that event when almost none of its
+// uploads name a DJ or MC we know or carry a year from the rave years.
+{
+  const guarded = new Set(parser.events.filter((e) => (e.ambiguous || e.common) && !['house', 'festival'].includes(e.group)).map((e) => e.id));
+  const groups = new Map();
+  for (const s of sets) {
+    if (s.platform !== 'mixcloud' || s.trusted || s.events.length !== 1 || !guarded.has(s.events[0]) || keepAll.has(s.uploader.toLowerCase())) continue;
+    const k = s.uploader.toLowerCase() + '|' + s.events[0];
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(s);
+  }
+  const shows = new Set();
+  for (const group of groups.values()) {
+    if (group.length < 15) continue;
+    const named = group.filter((s) => [...s.djs, ...s.mcs].some((n) => knownNames.has(n.toLowerCase()))).length / group.length;
+    const era = group.filter((s) => s.year >= 1988 && s.year <= 2012).length / group.length;
+    if (named < 0.1 && era < 0.1) { for (const s of group) shows.add(s); log(`  left out ${group.length} uploads by ${group[0].uploader} (reads as a show, not ${group[0].events[0]})`); }
+  }
+  if (shows.size) { for (let i = sets.length - 1; i >= 0; i--) if (shows.has(sets[i])) sets.splice(i, 1); stats.shows = shows.size; }
+}
+
+// The same tape uploaded twice: keep the best copy and list the others as spare links.
+const groups = new Map();
+for (const s of sets) {
+  if (!s.date || s.date.length < 10 || !s.djs.length) continue;
+  const sig = [s.events[0], s.date, [...s.djs].sort().join('+'), s.part || ''].join('|').toLowerCase();
+  if (!groups.has(sig)) groups.set(sig, []);
+  groups.get(sig).push(s);
+}
+const drop = new Set();
+for (const group of groups.values()) {
+  if (group.length < 2) continue;
+  // Between copies of the same tape, one that keeps playing with the phone locked comes before a YouTube video.
+  const video = (x) => (x.platform === 'youtube' ? 1 : 0);
+  group.sort((a, b) => (video(a) - video(b)) || (b.trusted - a.trusted) || (b.confidence - a.confidence) || (b.duration - a.duration) || (b.plays - a.plays));
+  const [best, ...rest] = group;
+  // Only merge copies of about the same length, so side A and side B of a tape stay separate.
+  const same = rest.filter((r) => !best.duration || !r.duration || Math.abs(r.duration - best.duration) < Math.max(240, best.duration * 0.08));
+  if (!same.length) continue;
+  best.alt = same.map((r) => [r.platform[0], r.key]);
+  for (const r of same) { drop.add(r); if (!best.mcs.length && r.mcs.length) best.mcs = r.mcs; }
+  stats.merged += same.length;
+}
+const finalSets = sets.filter((s) => !drop.has(s));
+
+// Compact file: names are stored once in tables and sets point at them by number.
+const table = () => { const list = []; const ix = new Map(); return { list, id: (v) => { if (!ix.has(v)) { ix.set(v, list.length); list.push(v); } return ix.get(v); } }; };
+const people = table(), genres = table(), uploaders = table();
+finalSets.sort((a, b) => (a.events[0] || '').localeCompare(b.events[0] || '') || String(a.date || a.year || '').localeCompare(String(b.date || b.year || '')) || a.title.localeCompare(b.title));
+const packed = finalSets.map((s) => {
+  const o = { i: s.id, p: s.platform[0], k: s.key, t: s.title, e: s.events };
+  if (s.edition) o.n = s.edition;
+  if (s.date) o.d = s.date; else if (s.year) o.y = s.year;
+  if (s.djs.length) o.j = s.djs.map(people.id);
+  if (s.mcs.length) o.c = s.mcs.map(people.id);
+  if (s.genres.length) o.g = s.genres.map(genres.id);
+  if (s.venue) o.v = s.venue;
+  if (s.city) o.w = s.city;
+  if (s.arena) o.r = s.arena;
+  if (s.part) o.s = s.part;
+  if (s.duration) o.l = s.duration;
+  if (s.uploader) o.u = uploaders.id(s.uploader);
+  if (s.picture) o.x = s.picture;
+  if (s.added) o.a = s.added;
+  if (s.plays) o.h = s.plays;
+  if (s.alt) o.o = s.alt;
+  if (s.embed) o.z = s.embed;
+  o.q = s.confidence;
+  return o;
+});
+
+const out = { v: 1, generated: new Date().toISOString(), autoEvents: autoEvents.map(({ id, name, colors }) => ({ id, name, colors })), people: people.list, genres: genres.list, uploaders: uploaders.list, sets: packed };
+const body = JSON.stringify(out).replace(/\},\{"i":/g, '},\n{"i":');
+import('node:fs').then((fs) => fs.writeFileSync(new URL('../data/sets.json', import.meta.url), body + '\n'));
+
+const byEvent = {}; const byConf = [0, 0, 0];
+for (const s of finalSets) { byConf[s.confidence]++; for (const e of s.events) byEvent[e] = (byEvent[e] || 0) + 1; }
+writeJson('data/version.json', { v: out.generated, sets: finalSets.length });
+writeJson('data/summary.json', { autoEvents: autoEvents.length - 1, generated: out.generated, sets: finalSets.length, confirmed: byConf[2], likely: byConf[1], unsure: byConf[0], byEvent, ...stats });
+log(`Built ${finalSets.length} sets (${byConf[2]} confirmed, ${byConf[1]} likely, ${byConf[0]} unsure). Merged ${stats.merged} duplicates, skipped ${stats.dead} dead links.`);
+log(Object.entries(byEvent).sort((a, b) => b[1] - a[1]).map(([e, n]) => `  ${e}: ${n}`).join('\n'));

@@ -1,0 +1,71 @@
+name: Find new sets
+
+on:
+  schedule:
+    - cron: '23 9 * * *'   # every morning, after the YouTube allowance resets at 08:00 UTC
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Sources to check (mixcloud, hearthis, archive, youtube, manual), comma separated. Blank for all.'
+        required: false
+        default: ''
+      budget:
+        description: 'Most requests to make'
+        required: false
+        default: '6000'
+      full:
+        description: 'Crawl uploaders from the very start'
+        type: boolean
+        default: false
+      checks:
+        description: 'How many saved links to re-check'
+        required: false
+        default: '400'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: harvest
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Find sets
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: |
+          ARGS="--budget ${{ inputs.budget || '6000' }}"
+          if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
+          if [ "${{ inputs.full }}" = "true" ]; then ARGS="$ARGS --full"; fi
+          node scripts/harvest.mjs $ARGS
+      - name: Check saved links still work
+        run: node scripts/check-links.mjs --count ${{ inputs.checks || '400' }}
+      - name: Build the library
+        run: node scripts/build.mjs
+      - name: Save the results
+        run: |
+          git config user.name "rave-library-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Nothing new this time."; else
+            git commit -m "Library update $(date -u +%Y-%m-%d)"
+            git pull --rebase
+            git push
+          fi
+  publish:
+    needs: harvest
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
