@@ -24,6 +24,19 @@ const LONE = new Set(('sat sun mon tue tues wed thu thur thurs fri saturday sund
 const TOPIC = new Set(('techno trance house bounce makina jungle bass music vinyl classic principal park zone area work early open forever return rewind future one out per ' +
   'past bash special drumatics global sound life experience project cd disc face void event january february march april may june july august september october november december feb mar apr jun jul aug sep sept oct nov dec').split(' '));
 
+// Left over once the night, the place and the people we know are out of the title, and not somebody's name. One of the single words
+// can still be a name straight after "DJ" or "MC" (DJ Food, DJ Obsession).
+const NOT_NAMES = new Set(('livepa|liveset|live set|moving|jam|spezial|special|finale|read nfo|disco ennenci|compilation|more|time|summertime|boxed|clubnight|sunshine|angels|obsession|mr|little|north|squad|hardstyle|foam|oldschool|exclusive|cream|underground|' +
+  'production|outdoor|remixer|floor|network|meditation|garage|playing|end|only|fight|soul|beyond|bunker|system|innercity|elevation|therapy|progress|bouncy|late|weekend|nu|high|type|me|my|man|' +
+  'warehouse|remember|maximes|bagleys|fusion|day|food|sunset|her|unkown|bassline|pre|vip|con|deejays|rock|left|darkside|sunrise|jazz|playground|euphoria|response|remix|remixes|actually|' +
+  'innovation|feel|utopia|visualisations|invites|breathe|asylum|reloaded|etc|air|meets|unites|then|rebuilt|takeover|cricketers|wickerman|waldhaus|melkweg|barraca|metropolis|abbey|' +
+  'love groove dance|love groove dance party|under house organisation|underground rotterdam house|new school|new school fusion|one step beyond|family club|club it amsterdam|disco metropolis|fantasy island|' +
+  'bpm remixxx weekend|matchams park stadium|spanish underground|steppaz convention|vibe dancefloor|galaxy music|ravers nature|deep soul|trick or treat|united colours|united nations|usb camp|big love|' +
+  'twice as nice|morning glory|pure trance|spook factory|a decade|camping village|no date|los angeles|hbs showcase|hypnotized area|robotics area|dominated area|experimental area|basic house|italia network|' +
+  'cricketer reunions|xx xx|pure energy|red race|good times|tall trees|vice versa|essential platinum|palm beach|mint warehouse|wigan tonight|limite local|hr-xxl nightgroove|boat city|' +
+  'retro celebration|logical progression|dance factory|scouse house|sanctary|i love mondays|hook torrevieja|echoes club|daylight robbery productions|mond und sterne|wired records|der letzte tag|kick off|' +
+  'is outta control|bouncy makina|bouncy techno|ne makina|ravetapes uk|danger shu records|abschlusskundgebung|q-dance|brabanthallen|white label|very rare|rare|hardhouse|rave tapes|full set|part one|part two').split('|'));
+
 const WEAK = new Set(('space dream rush fade finn ace storm styles scott marcus ell joker marley junior smiley madness reality haze rage fats ' +
   'impact direct matrix destroy infinity banks trace hype producer supreme demand pilgrim vibes recon breeze lyric beatz impulse nitro ' +
   'nemesis elliot spinner expression irwin welly bowa fallout goldie sasha fergie zinc pooch devotion dair moose foxy terrorist flux det ' +
@@ -90,6 +103,7 @@ const clean = (s) => s.replace(/(?:\p{Extended_Pictographic}[\u200D\uFE0F]*|[Â°â
   .replace(/&amp;| amp /ig, ' & ').replace(/\bammo\s*-\s*t\b/ig, 'Ammo-T').replace(/\btechno\s*-\s*t\b/ig, 'Techno T').replace(/\bpaul ?(?:&|\*|- | -|-0| 0) ?o?\b(?=\s*(?:@|$|[-,&(]|mc|b2b|\d|uprising))/ig, 'Paul O').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').replace(/\bmike\s+['"(]*ruff\s?cut['")]*(?:\s+lloyd)?/ig, 'Mike Ruff Cut Lloyd').replace(/[\u2018\u2019\u0060\u00B4]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/_/g, ' ').replace(/\s+/g, ' ')
   // "Sasha.Shelleys.Laserdome.15.2.91" has dots for spaces.
   .replace(/^\S+$/, (w) => ((w.match(/\.(?=[a-z])/gi) || []).length >= 2 ? w.replace(/(?<=[a-z])\.(?=\S)|(?<=\d)\.(?=[a-z])/gi, ' ') : w))
+  .replace(/\b(Mr|Dr)\.(?=\s?[A-Z])/g, '$1') // "Mr. Traumatik"
   // "D J Adrian Street", "M C Natz" and "N Y E".
   .replace(/(?<![\p{L}\p{N}.'&-])([dm]) ([jc])(?='?s? [\p{L}\p{N}]{2})/giu, (m, a, b) => (/^(?:dj|mc)$/i.test(a + b) ? a + b : m)).replace(/\bn y e\b/ig, 'NYE').trim();
 
@@ -347,6 +361,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       if (PLACES.has(place) || kept.every((w) => PLACES.has(w.toLowerCase()))) { if (!out.city) out.city = titleCase(kept.join(' ')); continue; }
       // "Space Ibiza", "Club Space", "Turbo Session": a club or a description, unless it is somebody who DJs under that name.
       if (!told && kept.some((w) => WORDS.has(w.toLowerCase())) && kept.every((w) => WORDS.has(w.toLowerCase()) || noName(w)) && !(kept.length === 1 && role !== 'mc' && (opts.lead || ((role === 'cand' || several) && dict.get(place)?.dj)))) continue;
+      if (NOT_NAMES.has(kept.join(' ').toLowerCase()) && !(told && kept.length === 1)) continue;
       let name = titleCase(kept.join(' '));
       if (name.length === 1 && told && role === 'dj') name = 'DJ ' + name; // DJ Q
       if (kept.length === 1) name = dict.get(place)?.[role === 'mc' ? 'mc' : 'dj'] || name;
