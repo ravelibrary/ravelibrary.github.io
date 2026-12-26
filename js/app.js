@@ -13,7 +13,7 @@ const FACETS = {
   dj: { label: 'DJ', pick: (s) => s.djs },
   mc: { label: 'MC', pick: (s) => s.mcs },
   g: { label: 'Genre', pick: (s) => s.genres },
-  c: { label: 'Town', pick: (s) => s.city },
+  c: { label: 'Place', pick: (s) => s.city },
   v: { label: 'Venue', pick: (s) => s.venue },
   p: { label: 'Site', pick: (s) => s.platform, name: (v) => PLATFORM_NAME[v] },
   len: { label: 'Length', pick: (s) => Object.keys(LENGTHS).filter((k) => LENGTHS[k][1](s.duration)), name: (v) => LENGTHS[v][0] },
@@ -710,7 +710,7 @@ function details(set) {
         ${fact(set.mcs.length > 1 ? 'MCs' : 'MC', links(set.mcs, 'mc'))}
         ${fact('Event', set.events.map((id) => `<a href="#/event/${id}">${esc(lib.eventById.get(id)?.name || id)}</a>`).join(', '))}
         ${fact('Venue', esc(set.venue))}
-        ${fact('Town', set.venue.includes(set.city) ? '' : esc(set.city))}
+        ${fact('Place', set.venue.includes(set.city) ? '' : esc(set.city))}
         ${fact('Arena', esc(set.arena))}
         ${fact('Sound', esc(set.genres.join(', ')))}
         ${fact('Length', esc([fmtLength(set.duration), set.part].filter(Boolean).join(', ')))}
