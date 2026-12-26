@@ -1,9 +1,8 @@
-import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, staysOn, isFilm, playsHere, PLATFORM_NAME, siteName, crateSet, LENGTHS, SORTS } from './data.js';
+import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, PLATFORM_NAME, siteName, crateSet, LENGTHS, SORTS } from './data.js';
 import { store } from './store.js';
 import { player, elsewhere } from './player.js';
 import { pin } from './board.js';
-import { phone, iphone, trouble, where, right, wayOut, about } from './phone.js';
-import { esc, icon, toast, openSheet, closeSheet, sheetOpen, shareOrCopy } from './ui.js';
+import { esc, icon, toast, openSheet, closeSheet, shareOrCopy } from './ui.js';
 
 const view = document.getElementById('view');
 const num = (n) => n.toLocaleString('en-GB');
@@ -32,7 +31,7 @@ function parseHash() {
 }
 const list = (v) => (v ? v.split(',').map(decodeURIComponent).filter(Boolean) : []);
 function filtersFrom(params) {
-  const f = { q: params.q ? decodeURIComponent(params.q) : '', sort: params.sort || '', u: params.unsure === '1', unsure: params.unsure === '1' || !!store.setting('unsure'), conf: params.conf || '', pic: params.pic === '1', lock: params.lock === '1', hold: store.setting('lock'), night: params.night || '' };
+  const f = { q: params.q ? decodeURIComponent(params.q) : '', sort: params.sort || '', u: params.unsure === '1', unsure: params.unsure === '1' || !!store.setting('unsure'), conf: params.conf || '', pic: params.pic === '1', night: params.night || '' };
   for (const k of Object.keys(FACETS)) f[k] = list(params[k]);
   f.y0 = +params.y0 || 0; f.y1 = +params.y1 || 0;
   return f;
@@ -44,7 +43,6 @@ function hashFor(path, f = {}) {
   if (f.y0) q.push('y0=' + f.y0);
   if (f.y1) q.push('y1=' + f.y1);
   if (f.pic) q.push('pic=1');
-  if (f.lock) q.push('lock=1');
   if (f.conf) q.push('conf=' + f.conf);
   if (f.night) q.push('night=' + f.night);
   if (f.u) q.push('unsure=1');
@@ -59,22 +57,21 @@ let keepSheet = false;
 function route() {
   if (lastHash) scrolls.set(lastHash, window.scrollY);
   const { parts, params } = parseHash();
-  const page = parts[0] || 'home';
-  if (page !== 'locked') test = null;
   if (!keepSheet) closeSheet();
   observer?.disconnect();
-  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, crates: cratesPage, locked: lockedPage };
+  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, crates: cratesPage };
+  const page = Object.keys(pages).includes(parts[0]) ? parts[0] : 'home'; // an old link to a page that has gone opens the front page
   document.body.dataset.page = page;
-  (!pages[page] || enough(page, parts, params) ? pages[page] || home : opening)(parts, params);
+  (enough(page, parts, params) ? pages[page] : opening)(parts, params);
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-on', a.dataset.nav === navFor(page)));
   const y = scrolls.get(location.hash) || 0;
   lastHash = location.hash;
   requestAnimationFrame(() => window.scrollTo(0, y));
   document.title = page === 'home' ? 'Rave Library' : `${view.querySelector('h1')?.firstChild?.textContent?.trim() || 'Rave Library'} | Rave Library`;
 }
-// The front page, the events and the phone check can be shown before the list has arrived. The first part of it is enough for
+// The front page, the events and the crates can be shown before the list has arrived. The first part of it is enough for
 // "Your scene" and the biggest names. Everything else waits for the rest.
-const EARLY = ['home', 'events', 'locked', 'visitors', 'crates'];
+const EARLY = ['home', 'events', 'visitors', 'crates'];
 function enough(page, parts, params) {
   if (lib.full || EARLY.includes(page)) return true;
   if (!lib.ready) return false;
@@ -89,7 +86,7 @@ const opening = () => {
 };
 let onceOpen = null;
 const whenReady = (fn) => { if (lib.ready) return fn(); onceOpen = fn; toast('One moment, the library is still opening'); };
-const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', crates: 'events', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help', locked: 'help' }[page] || 'home');
+const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', crates: 'events', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help' }[page] || 'home');
 
 // ---------- Building blocks ----------
 
@@ -131,8 +128,7 @@ function setRow(set, { showEvent = true, inNight = false } = {}) {
   if (set.arena) meta.push(`<span>${esc(set.arena)}</span>`);
   if (set.part) meta.push(`<span>${esc(set.part)}</span>`);
   if (set.duration) meta.push(`<span>${fmtLength(set.duration)}</span>`);
-  if (elsewhere(set)) meta.push(`<span>${set.platform === 'web' ? 'Plays on' : 'Opens in'} ${esc(siteName(set))}</span>`);
-  else if (phone && !staysOn(set)) meta.push('<span>Stops when locked</span>');
+  if (elsewhere(set)) meta.push(`<span>Plays on ${esc(siteName(set))}</span>`);
   return `<li class="row${playing ? ' is-current' : ''}${store.wasPlayed(set.id) ? ' was-played' : ''}" style="${eventStyle(set)}" data-set="${set.id}" data-ev="${inNight ? 2 : showEvent ? 1 : 0}">
     <button class="row-main" data-action="play" data-id="${set.id}" aria-label="Play ${esc(headline(set))}, ${esc(eventLine(set))} ${esc(fmtDate(set))}">
       ${art(set)}
@@ -191,24 +187,16 @@ function pack(e) {
 const chipLink = (label, href, count) => `<a class="chip" href="${href}">${esc(label)}${count != null ? `<b>${num(count)}</b>` : ''}</a>`;
 const pageHead = (title, sub = '', back = '') => `<header class="page-head">${back ? `<a class="back" href="${back}" aria-label="Back">${icon('back')}</a>` : ''}<div><h1>${esc(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div></header>`;
 const empty = (title, text, action = '') => `<div class="empty"><h2>${esc(title)}</h2><p>${text}</p>${action}</div>`;
-// What to show: unsure matches only if asked for, and nothing that stops when the phone locks if that switch is on.
-// The switch has two strengths: YouTube off, or ('here') everything this phone was found to stop, which leaves the recordings the app plays itself.
-const keeps = (s) => (store.setting('lock') === 'here' ? playsHere(s) : staysOn(s));
-const shown = (s) => (store.setting('unsure') || s.conf > 0) && (!store.setting('lock') || keeps(s));
+// What to show: unsure matches only if asked for.
+const shown = (s) => store.setting('unsure') || s.conf > 0;
 const visible = () => lib.sets.filter(shown);
-const held = (list) => (store.setting('lock') ? list.filter((s) => (store.setting('unsure') || s.conf > 0) && !keeps(s)).length : 0);
-const heldNote = (list) => { const n = held(list); return n ? `<p class="quiet">${plural(n, 'set')} hidden because ${n === 1 ? 'it stops' : 'they stop'} when your phone locks. <button class="link" data-action="setting-lock">Show ${n === 1 ? 'it' : 'them'}</button></p>` : ''; };
 
 // ---------- Home ----------
 
 const blankRows = (n) => '<li class="row is-blank"></li>'.repeat(n);
-const fussy = () => store.setting('unsure') || store.setting('lock'); // counts and years are worked out from the list if either switch is on
-const homeCount = () => {
-  const lock = store.setting('lock'), n = lib.front.total[(store.setting('unsure') ? 'all' : 'sure') + (lock === 'here' ? 'Here' : lock ? 'On' : '')];
-  return `${plural(n, 'live set')} from ${plural(lib.events.filter(sizeOf).length, 'event')}, free to stream. Tap a spine to open a tape pack.`;
-};
+const homeCount = () => `${plural(lib.front.total[store.setting('unsure') ? 'all' : 'sure'], 'live set')} from ${plural(lib.events.filter(sizeOf).length, 'event')}, free to stream. Tap a spine to open a tape pack.`;
 const homePacks = () => lib.events.filter((e) => e.core).map(pack).join('');
-const homeYears = () => histogram(lib.full && fussy() ? yearHistogram(visible()) : yearRow(new Map(Object.entries(lib.front.years).map(([y, n]) => [+y, n]))), (y) => browseLink({ y0: y, y1: y }));
+const homeYears = () => histogram(lib.full && store.setting('unsure') ? yearHistogram(visible()) : yearRow(new Map(Object.entries(lib.front.years).map(([y, n]) => [+y, n]))), (y) => browseLink({ y0: y, y1: y }));
 function home() {
   const withSets = lib.events.filter(sizeOf);
   const played = Math.min(4, store.history().length);
@@ -220,7 +208,6 @@ function home() {
     <section class="hero">
       <h1 class="wordmark">Rave<br>Library</h1>
       <p class="hero-sub">${homeCount()}</p>
-      ${trouble ? `<p class="tip">${esc(where)}, so the music will stop when your phone locks. <a href="#/locked">Fix it</a></p>` : ''}
       ${shelf}
       <form class="search" data-action="search" role="search">
         ${icon('search')}
@@ -234,7 +221,6 @@ function home() {
         <a class="btn" href="#/wanted">${icon('flag')}Wanted sets</a>
         <a class="btn" href="#/help">${icon('help')}Help</a>
       </div>
-      ${phone ? holdSwitch() : ''}
     </section>
     <section id="recent"${played ? '' : ' hidden'}><h2>Carry on listening</h2><ul class="rows">${blankRows(played)}</ul></section>
     <section><h2>Your scene</h2><div class="packs">${homePacks()}</div><p class="more"><a href="#/events">All ${lib.events.length} events</a></p></section>
@@ -271,8 +257,6 @@ function activeChips(f, path) {
   for (const [k, facet] of Object.entries(FACETS)) for (const v of f[k]) drop({ [k]: f[k].filter((x) => x !== v) }, (facet.name?.(v)) || v);
   if (f.y0 || f.y1) drop({ y0: 0, y1: 0 }, f.y0 && f.y1 ? (f.y0 === f.y1 ? String(f.y0) : `${f.y0} to ${f.y1}`) : f.y0 ? `From ${f.y0}` : `Up to ${f.y1}`);
   if (f.pic) drop({ pic: false }, 'Has artwork');
-  if (f.hold) chips.push(`<button class="chip is-on" data-action="setting-lock" aria-label="Show sets that stop when the phone locks as well">Keeps playing when locked${icon('close')}</button>`);
-  else if (f.lock) drop({ lock: false }, 'Keeps playing when locked');
   if (f.conf === 'top') drop({ conf: '' }, 'Full details only');
   if (f.night) drop({ night: '' }, fmtNight(f.night));
   if (f.u) drop({ u: false }, 'Unsure matches included');
@@ -282,7 +266,7 @@ function activeChips(f, path) {
 function browse(parts, params) {
   const f = filtersFrom(params);
   const results = applyFilters(f);
-  const any = Object.keys(FACETS).some((k) => f[k].length) || f.y0 || f.y1 || f.pic || f.lock || f.hold || f.conf || f.night || f.u;
+  const any = Object.keys(FACETS).some((k) => f[k].length) || f.y0 || f.y1 || f.pic || f.conf || f.night || f.u;
   view.innerHTML = `
     ${pageHead('Browse', '')}
     <form class="search" data-action="search" role="search">
@@ -293,7 +277,7 @@ function browse(parts, params) {
     <div class="facets" role="group" aria-label="Filters">
       ${['e', 'year', 'dj', 'mc', 'g', 'c', 'v', 'len', 'p', 'more'].map((k) => {
         const label = k === 'year' ? 'Year' : k === 'more' ? 'More' : FACETS[k].label;
-        const n = k === 'year' ? (f.y0 || f.y1 ? 1 : 0) : k === 'more' ? (f.pic ? 1 : 0) + (f.lock || f.hold ? 1 : 0) + (f.conf ? 1 : 0) + (f.u ? 1 : 0) : f[k].length;
+        const n = k === 'year' ? (f.y0 || f.y1 ? 1 : 0) : k === 'more' ? (f.pic ? 1 : 0) + (f.conf ? 1 : 0) + (f.u ? 1 : 0) : f[k].length;
         return `<button class="chip${n ? ' has' : ''}" data-action="facet" data-facet="${k}">${label}${n ? `<b>${n}</b>` : ''}</button>`;
       }).join('')}
     </div>
@@ -329,7 +313,6 @@ function facetSheet(key) {
     const tick = (on, action, label, hint) => `<button class="option${on ? ' is-on' : ''}" data-action="${action}" aria-pressed="${on}"><span>${label}<small>${hint}</small></span>${icon('check')}</button>`;
     openSheet(`<header class="sheet-head"><h2>More filters</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header>
       <div class="sheet-body options">
-        ${tick(f.lock || f.hold, 'toggle-lock', 'Keeps playing when locked', 'Leaves out YouTube, which stops when a phone locks')}
         ${tick(f.pic, 'toggle-pic', 'Has artwork', 'Only sets whose upload has a cover image')}
         ${tick(f.conf === 'top', 'toggle-top', 'Full details only', 'The upload names the event, the DJ and the date')}
         ${tick(f.u || f.unsure, 'toggle-unsure', 'Include unsure matches', 'Uploads that might not be from the event at all')}
@@ -426,9 +409,7 @@ function eventPage(parts, params) {
         ${[['nights', 'Nights', nights.length], ['all', 'All sets', sets.length], ['djs', 'DJs', countBy(sets, (s) => s.djs).length], ['mcs', 'MCs', countBy(sets, (s) => s.mcs).length], ['flyers', 'Flyers', null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/event/${e.id}${k === 'nights' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}
       </div>
       <div id="results"></div>
-      ${hidden ? `<p class="quiet">${plural(hidden, 'unsure match', 'unsure matches')} hidden. <button class="link" data-action="show-unsure">Show them</button></p>` : ''}
-      ${heldNote(e.sets)}`
-    : held(e.sets) ? empty('All hidden', `Every set from ${esc(e.name)} stops when your phone locks, so they are hidden.`, '<button class="btn primary" data-action="setting-lock">Show them</button>')
+      ${hidden ? `<p class="quiet">${plural(hidden, 'unsure match', 'unsure matches')} hidden. <button class="link" data-action="show-unsure">Show them</button></p>` : ''}`
     : empty('Nothing found yet', `The set finder has not turned up any recordings for ${esc(e.name)} so far. If you know of one, send the link.`, '<a class="btn primary" href="#/help?suggest=1">Suggest a set</a>')}`;
   const target = view.querySelector('#results');
   if (!target) return;
@@ -450,8 +431,6 @@ function eventPage(parts, params) {
 function nightPage(parts) {
   const e = lib.eventById.get(parts[1]); const date = parts[2];
   const sets = (lib.nights.get(`${parts[1]}/${date}`) || []).filter(shown);
-  const all = lib.nights.get(`${parts[1]}/${date}`) || [];
-  if (e && !sets.length && held(all)) return (view.innerHTML = pageHead(`${e.name}, ${fmtNight(date)}`, '', `#/event/${e.id}`) + heldNote(all));
   if (!e || !sets.length) return (view.innerHTML = pageHead('Night not found', '', '#/events') + empty('Nothing here', 'That night has no sets in the library.', '<a class="btn" href="#/events">All events</a>'));
   const edition = countBy(sets, (s) => s.edition)[0]?.[0] || '';
   const venue = countBy(sets, (s) => s.venue)[0]?.[0] || countBy(sets, (s) => s.city)[0]?.[0] || '';
@@ -468,7 +447,7 @@ function nightPage(parts) {
     </div>
     ${(() => { const own = lib.flyers.filter((f) => f.e === e.id && (f.d === date || (f.d.length === 7 && date.startsWith(f.d)))); return own.length ? `<section><h2>The flyer</h2>${flyerWall(own)}</section>` : ''; })()}
     <section><h2>Find the flyer</h2>${flyerLinks(`${e.name.replace(/^The /, '')} ${edition} ${fmtNight(date)}`)}</section>
-    <section><h2>The tape pack</h2><div id="results"></div>${heldNote(all)}</section>`;
+    <section><h2>The tape pack</h2><div id="results"></div></section>`;
   renderList(view.querySelector('#results'), applyFilters({ unsure: true, sort: 'az' }, sets), { inNight: true });
 }
 
@@ -493,8 +472,6 @@ function artistsPage(parts, params) {
 function personPage(parts) {
   const role = parts[0]; const name = parts[1];
   const all = ((role === 'mc' ? lib.mcs : lib.djs).get(name) || []).filter(shown);
-  const every = (role === 'mc' ? lib.mcs : lib.djs).get(name) || [];
-  if (!all.length && held(every)) return (view.innerHTML = pageHead(name, '', '#/artists') + heldNote(every));
   if (!all.length) return (view.innerHTML = pageHead(name || 'Not found', '', '#/artists') + empty('No sets found', 'Nothing in the library under that name.', '<a class="btn" href="#/artists">DJs and MCs</a>'));
   const evs = countBy(all, (s) => s.events);
   const other = (role === 'mc' ? lib.djs : lib.mcs).has(name);
@@ -504,7 +481,6 @@ function personPage(parts) {
     <div class="hero-actions"><a class="btn" href="${browseLink({ [role]: [name] })}">${icon('filter')}Filter these sets</a><button class="btn" data-action="share-page">${icon('share')}Share</button></div>
     <div id="results"></div>`;
   renderList(view.querySelector('#results'), applyFilters({ unsure: true }, all));
-  view.insertAdjacentHTML('beforeend', heldNote(every));
 }
 
 // ---------- Flyers and artwork ----------
@@ -572,14 +548,9 @@ function helpPage(parts, params) {
   view.innerHTML = `${pageHead('Help', '')}
     <section><h2>Put it on your phone</h2>
       <div class="cols">
-        <div><h3>iPhone or iPad</h3><ol class="steps"><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Choose Add to Home Screen.</li><li>Switch off Open as Web App, then tap Add.</li></ol></div>
+        <div><h3>iPhone or iPad</h3><ol class="steps"><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Choose Add to Home Screen, then Add.</li></ol></div>
         <div><h3>Android</h3><ol class="steps"><li>Open this page in Chrome.</li><li>Tap the three dots.</li><li>Choose Install app, or Add to Home screen.</li></ol></div>
-      </div>
-      <p class="quiet">On an iPhone, step 4 matters: the music only keeps going with the phone locked when the app opens in Safari.</p></section>
-    <section><h2>Playing with the phone locked</h2>
-      <p>Most sets carry on when the screen locks. YouTube never does, unless you have YouTube Premium.</p>
-      ${holdSwitch()}
-      <div class="hero-actions"><a class="btn" href="#/locked">Check my phone</a></div></section>
+      </div></section>
     <section id="suggest"><h2>Add a set</h2><p class="quiet">Found a recording that is not in here? Paste the link. If it opens and its title reads like a rave set, it goes in by itself, usually within a few hours. Looking for one instead? See the <a href="#/wanted">wanted list</a>.</p>
       ${setForm()}</section>
     <section><h2>How it works</h2>
@@ -591,126 +562,9 @@ function helpPage(parts, params) {
       <p class="quiet">Spotted a mistake? Open the set and tap Report a problem.</p></section>
     <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them. Some recordings were tracked down through <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, where fans write down what was played, <a href="https://www.ukraves.co.uk" target="_blank" rel="noopener">UK Raves</a>, a diary of past nights, and the <a href="https://podcastindex.org" target="_blank" rel="noopener">Podcast Index</a>, an open list of every podcast.</p>
       <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
-      <p class="quiet">The app adds one to a public total when somebody opens it, plays a set, or has a set carry on or stop as their phone locks. It doesn’t know or keep who you are. <a href="#/visitors">See the totals</a></p></section>`;
+      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are. <a href="#/visitors">See the totals</a></p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
 }
-
-// ---------- Playing with the phone locked ----------
-// This page looks at the phone it is opened on and says what, if anything, needs changing. It is the one to send to a friend.
-
-const holdSwitch = () => {
-  const on = !!store.setting('lock');
-  return `<button class="option${on ? ' is-on' : ''}" data-action="setting-lock" aria-pressed="${on}"><span>Only show sets that keep playing when my phone locks<small>${store.setting('lock') === 'here' ? 'Leaves out YouTube and Mixcloud, which stop on this phone' : 'Leaves out YouTube, which always stops'}</small></span>${icon('check')}</button>`;
-};
-
-function lockedPage() {
-  const hold = !!store.setting('lock');
-  const step = (ok, title, body) => `<li class="check${ok ? ' is-ok' : ''}">${icon(ok ? 'check' : 'close')}<div><h2>${title}</h2>${body}</div></li>`;
-  const why = {
-    icon: 'An iPhone stops the music when an app opened from an icon is locked. Safari carries on, so open it there and delete the icon.',
-    inside: 'It has a small browser of its own that goes quiet when the phone locks.',
-    other: 'On an iPhone, only Safari keeps playing when the phone locks.',
-  }[trouble];
-  const byHand = trouble === 'icon' ? 'If nothing happens, open Safari yourself and go to ravelibrary.github.io.'
-    : trouble === 'other' ? 'If nothing happens, copy the address and paste it into Safari.'
-      : `If nothing happens, tap the three dots or the share button and choose Open in ${right} or Open in external browser.`;
-  view.innerHTML = `${pageHead('Playing with the phone locked', phone ? 'This page has checked your phone. Anything with a cross needs sorting.' : 'Open this page on your phone and it checks what needs changing.', '#/help')}
-    ${phone ? `<ol class="checks">
-      ${trouble ? step(false, esc(where), `<p>${why}</p><div class="hero-actions"><a class="btn primary" href="${esc(wayOut())}">Open in ${right}</a><button class="btn" data-action="copy-address">Copy the address</button></div><p class="quiet">${byHand}</p>`) : step(true, esc(where), '<p>That one keeps playing when the phone locks.</p>')}
-      ${hold ? step(true, store.setting('lock') === 'here' ? 'Sets that stop on this phone are hidden' : 'YouTube sets are hidden', '<p>Everything you see now keeps playing.</p><button class="link" data-action="setting-lock">Show them again</button>') : step(false, 'YouTube sets are showing', '<p>Those always stop when a phone locks, unless you pay for YouTube Premium. Hide them and everything left keeps playing.</p><div class="hero-actions"><button class="btn primary" data-action="setting-lock">Hide YouTube sets</button></div>')}
-    </ol>
-    <section id="test">${testBox()}</section>` : `<section><p>On an iPhone, open it in Safari, not from a home screen icon and not inside Facebook or Messenger. On Android, open it in Chrome. YouTube sets always stop when a phone locks, unless you pay for YouTube Premium.</p></section>`}
-    <section><h2>If it still stops</h2><ul class="steps plain">
-      <li>Press play on the lock screen. If that does nothing, unlock the phone and press play in the app.</li>
-      ${phone ? remedies() : '<li>Close any other tabs that are playing something, then turn the phone off and on again.</li>'}
-    </ul>${store.setting('mixapp') ? mixSwitch() : ''}<p class="quiet">Queued sets from the Internet Archive and podcasts follow on by themselves with the phone locked. The rest wait until you unlock it.</p></section>
-    <div class="hero-actions"><button class="btn" data-action="share-locked">${icon('share')}Send this page to a friend</button></div>`;
-}
-
-// ---------- The lock test ----------
-// Plays a set, waits for the phone to be locked and unlocked, then compares how long that was with how far the set got.
-// First a recording the app plays itself, then one in Mixcloud's player, because a phone can allow one and stop the other.
-
-let test = null; // { step: 'archive', 'mixcloud' or 'done', note, archive: {away, moved}, mixcloud: {away, moved} }
-const kept = (r) => r && r.moved >= Math.max(r.away * 0.6, r.away - 6);
-const secs = (n) => plural(Math.max(1, Math.round(n)), 'second');
-
-// What to try on a phone that ought to manage it and doesn't. Private tabs come first: Apple locks those along with the phone.
-const remedies = () => (iphone ? `
-      <li>Check you’re not in a private tab, as those lock when the phone does. Tap the tabs button: if it says Private, go back to your normal tabs.</li>
-      <li>Close any other tabs or apps that are playing something, then turn the phone off and on again.</li>
-      <li>Update the phone: Settings, General, Software Update.</li>
-      ${trouble ? '' : '<li>Open this page in Chrome instead and run the test there. Some iPhones stop one browser and not the other.</li>'}` : `
-      <li>Close any other tabs that are playing something, then turn the phone off and on again.</li>
-      <li>Let the browser run in the background: Settings, Apps, ${right}, Battery, Unrestricted.</li>`);
-
-function testBox() {
-  const quit = '<button class="link" data-action="lock-quit">Stop the test</button>';
-  const note = test?.note ? `<p class="tip">${esc(test.note)}</p>` : '';
-  if (!test) return `<h2>Test this phone</h2><p>It plays a set while you lock the phone for 20 seconds, then tells you whether it kept going and what to do if it didn’t.</p>
-    <div class="hero-actions"><button class="btn primary" data-action="lock-test"${lib.ready ? '' : ' disabled'}>${icon('play')}${lib.ready ? 'Start the test' : 'Getting ready'}</button></div>
-    <p class="quiet">The result is sent in so problems can be fixed: the kind of phone, the browser and what happened. Nothing about you.</p>`;
-  if (test.step === 'archive') return `<h2>Test 1 of 2</h2>${note}<ol class="steps"><li>Wait until you can hear it. If it’s quiet after 10 seconds, press play at the bottom of the screen.</li><li>Lock your phone and count to 20.</li><li>Unlock it and come back here.</li></ol>${quit}`;
-  if (test.step === 'mixcloud') return `<h2>Test 2 of 2</h2><p>${kept(test.archive) ? 'That one kept playing. ' : `That one stopped after ${secs(test.archive.moved)}. `}Now the same with Mixcloud, where most of the sets are.</p>${note}<ol class="steps"><li>If it’s quiet, press play on the player at the bottom of the screen.</li><li>Lock your phone and count to 20.</li><li>Unlock it and come back here.</li></ol>${quit}`;
-  const a = kept(test.archive), m = kept(test.mixcloud);
-  const again = '<button class="btn" data-action="lock-test">Test again</button>';
-  if (a && m) return `<h2>This phone is fine</h2><p>Both kinds of set kept playing with it locked. If one stops on you, it was a YouTube one.</p><div class="hero-actions">${store.setting('lock') ? '' : '<button class="btn primary" data-action="setting-lock">Hide YouTube sets</button>'}${again}</div>`;
-  if (a) return `<h2>Mixcloud stops on this phone</h2><p>It stopped ${secs(test.mixcloud.moved)} after you locked it. Sets from the Internet Archive keep playing.</p>
-    <div class="hero-actions"><button class="btn primary" data-action="only-here">Only show the ${num(lib.front.total.sureHere || 0)} that keep playing</button>${again}</div>
-    <p>Want the Mixcloud ones too? <a href="${MIXAPP}" target="_blank" rel="noopener">Get Mixcloud’s own free app</a> and turn this on. They then open in there instead of here.</p>
-    ${mixSwitch()}`;
-  return `<h2>${trouble ? 'It stopped when the phone locked' : m ? 'Internet Archive sets stop on this phone' : 'Everything stops on this phone'}</h2><p>${m ? `It stopped ${secs(test.archive.moved)} after you locked it. Mixcloud sets keep playing.` : test.mixcloud ? `The first stopped after ${secs(test.archive.moved)} and the second after ${secs(test.mixcloud.moved)}.` : `It stopped after ${secs(test.archive.moved)}.`}</p>
-    ${trouble ? `<p>${esc(where)}, and that’s why.</p><div class="hero-actions"><a class="btn primary" href="${esc(wayOut())}">Open in ${right}</a>${again}</div>` : `<p>${m ? 'Try the test again. If it’s the same, the signal may be dropping when the phone locks.' : `It should work in ${esc(where.replace(/^You’re in /, ''))}, so something on the phone is stopping it. Try the list below, one thing at a time, and test again after each.`}</p><div class="hero-actions">${again}</div>`}`;
-}
-const drawTest = () => { const box = view.querySelector('#test'); if (box) box.innerHTML = testBox(); };
-
-function testStep(step) {
-  const pool = lib.sets.filter((s) => s.conf === 2 && s.duration > 2400 && (step === 'archive' ? s.platform === 'archive' && playsHere(s) : s.platform === 'mixcloud') && lib.eventById.get(s.events[0])?.core);
-  const set = pool[Math.floor(Math.random() * pool.length)]; if (!set) return toast('No sets yet');
-  test = step === 'archive' ? { step, id: set.id } : { ...test, step, id: set.id, note: '' };
-  player.play(set, true); drawTest();
-  view.querySelector('#test')?.scrollIntoView({ block: 'start' });
-}
-
-document.addEventListener('player:away', (ev) => {
-  const { set, away, moved, log } = ev.detail;
-  if (test && test.step !== 'done' && test.id === set.id) {
-    if (moved === null) { test.note = 'It wasn’t playing when the phone locked. Wait until you can hear it, then lock the phone again.'; return drawTest(); }
-    if (away < 12) { test.note = `That was only ${secs(away)}. Lock it again and count to 20.`; return drawTest(); }
-    const r = { away, moved, log: log.join(', ') };
-    if (test.step === 'mixcloud') test.mixcloud = r;
-    else { test.archive = r; if (kept(r) || !trouble) return testStep('mixcloud'); } // no need for the second if the browser is plainly the cause
-    test.step = 'done'; player.stop(); drawTest();
-    const say = (x) => `${kept(x) ? 'kept going' : 'stopped'}: ${Math.round(x.moved)} of ${Math.round(x.away)} seconds${x.log ? ' (' + x.log + ')' : ''}`;
-    pin('lock', { phone: about, archive: say(test.archive), mixcloud: test.mixcloud ? say(test.mixcloud) : 'not tested' }).catch(() => {});
-    return;
-  }
-  // In ordinary use it only speaks up when a set was cut off soon after the phone locked. Later on it could have been paused on purpose.
-  if (!phone || moved === null || away < 20) return;
-  const ok = kept({ away, moved });
-  if (ok || moved < 15) addOne(`lock-${set.platform}-${iphone ? 'iphone' : 'android'}-${ok ? 'kept' : 'cut'}`);
-  if (!ok && moved < 15) player.say('That stopped when your phone locked. <a href="#/locked">Find out why</a>');
-});
-
-// For phones that stop Mixcloud's player when they lock. Its own app is free and carries on, and Mixcloud links open in it.
-const MIXAPP = iphone ? 'https://apps.apple.com/app/id401206431' : 'https://play.google.com/store/apps/details?id=com.mixcloud.player';
-const mixSwitch = () => {
-  const on = !!store.setting('mixapp');
-  return `<button class="option${on ? ' is-on' : ''}" data-action="setting-mixapp" aria-pressed="${on}"><span>Open Mixcloud sets in the Mixcloud app<small>It keeps playing with the phone locked</small></span>${icon('check')}</button>`;
-};
-
-// The line above the player when a set is going to stop.
-player.tipFor = (set, soundOnly) => {
-  if (!phone) return '';
-  if (set.platform === 'youtube' || set.platform === 'odysee') {
-    const e = set.events[0];
-    const dj = set.djs.find((d) => (lib.djs.get(d) || []).some((s) => s.conf > 0 && s.events.includes(e) && staysOn(s)));
-    return `${siteName(set)} stops when your phone locks. <a href="${browseLink({ e: [e], dj: dj ? [dj] : [], lock: true })}">Sets that don’t</a>`;
-  }
-  if (store.setting('lock') === 'here' && !playsHere(set)) return `This stops when your phone locks. <a href="${esc(set.url)}" target="_blank" rel="noopener">Open it in the ${esc(siteName(set))} app</a>`;
-  if (isFilm(set) && !soundOnly) return 'Films stop when your phone locks. <button data-action="just-sound">Play just the sound</button>';
-  return trouble ? 'This will stop when your phone locks. <a href="#/locked">Fix it</a>' : '';
-};
 
 // ---------- Visitor count ----------
 // Plain totals and nothing else: new visitors, visits, people arriving from Facebook, and sets played.
@@ -935,7 +789,7 @@ const actions = {
   lucky() { whenReady(() => { const pool = visible().filter((s) => s.platform !== 'web'); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); }); },
   'play-night'(el) {
     const sets = applyFilters({ unsure: true, sort: 'az' }, (lib.nights.get(el.dataset.night) || []).filter((s) => !elsewhere(s) && shown(s)));
-    if (!sets.length) return toast('These open in Mixcloud one at a time. Tap one below.');
+    if (!sets.length) return toast('These open on another site one at a time. Tap one below.');
     store.clearQueue(); sets.slice(1).forEach((s) => store.enqueue(s.id));
     player.play(sets[0]); refreshRows(sets[0].id); toast(`Playing ${plural(sets.length, 'set')} in order`);
   },
@@ -947,15 +801,6 @@ const actions = {
     updateFilters({ [k]: on ? [...f[k], v] : f[k].filter((x) => x !== v) });
   },
   decade(el) { const d = +el.dataset.decade; updateFilters({ y0: d, y1: d ? d + 9 : 0 }); closeSheet(); },
-  'toggle-lock'(el) { const on = !el.classList.contains('is-on'); el.classList.toggle('is-on', on); store.set('lock', on); updateFilters({ lock: false }); },
-  'setting-lock'() { const on = !store.setting('lock'); store.set('lock', on); const y = window.scrollY; lastHash = ''; route(); window.scrollTo(0, y); toast(on ? 'YouTube sets are hidden' : 'Showing every set again'); },
-  'only-here'() { store.set('lock', 'here'); lastHash = ''; route(); toast('Only showing sets that keep playing on this phone'); },
-  'setting-mixapp'() { const on = !store.setting('mixapp'); store.set('mixapp', on); if (on && store.setting('lock') === 'here') store.set('lock', true); const y = window.scrollY, t = test; lastHash = ''; route(); test = t; drawTest(); window.scrollTo(0, y); toast(on ? 'Mixcloud sets now open in the Mixcloud app' : 'Mixcloud sets play here again'); },
-  'lock-test'() { testStep('archive'); },
-  'lock-quit'() { test = null; player.stop(); drawTest(); },
-  'just-sound'() { player.justSound(); },
-  async 'copy-address'() { const url = 'https://ravelibrary.github.io/#/locked'; try { await navigator.clipboard.writeText(url); toast(`Copied. Paste it into ${right}.`); } catch { window.prompt('Copy this:', url); } },
-  'share-locked'() { shareOrCopy({ title: 'Rave Library', text: 'How to keep the Rave Library playing with your phone locked', url: 'https://ravelibrary.github.io/#/locked' }); },
   'toggle-pic'(el) { const on = !el.classList.contains('is-on'); el.classList.toggle('is-on', on); updateFilters({ pic: on }); },
   'toggle-top'(el) { const on = !el.classList.contains('is-on'); el.classList.toggle('is-on', on); updateFilters({ conf: on ? 'top' : '' }); },
   'toggle-unsure'(el) { const on = !el.classList.contains('is-on'); el.classList.toggle('is-on', on); updateFilters({ u: on }); },
@@ -1043,9 +888,6 @@ async function followMoves() {
 }
 
 async function start() {
-  // Links that hand the page from one browser to another carry the page in the address, as the part after # can get lost.
-  const go = new URLSearchParams(location.search).get('go') || '';
-  if (/^[\w/?=&%.,-]{1,300}$/.test(go)) history.replaceState(null, '', `${location.pathname}#/${go}`);
   const bar = document.getElementById('bar');
   let up = false;
   const show = (what) => {
@@ -1056,7 +898,6 @@ async function start() {
     else if (!up || view.querySelector('.loading')) { up = true; lastHash = ''; route(); }
     if (what === 'newer') watchCovers();
     if (lib.full) setTimeout(followMoves, 1500);
-    if (page === 'locked') drawTest();
     if (lib.ready && onceOpen) { const fn = onceOpen; onceOpen = null; fn(); }
   };
   try {
