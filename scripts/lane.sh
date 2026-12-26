@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Searches one source in rounds. What each round finds is saved and published before the next one starts,
 # so nothing is lost if a long search is cut short, and the library keeps growing while it runs.
-#   LANE     which source (mixcloud, archive, youtube, hearthis, mixesdb, manual)
+#   LANE     which source (mixcloud, archive, youtube, hearthis, odysee, mixesdb, manual)
 #   MINUTES  how long to keep going altogether
 #   ROUND    how long each round lasts, in minutes
 set -u
