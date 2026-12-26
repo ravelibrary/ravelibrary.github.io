@@ -6,6 +6,7 @@ import { readJson, writeJson, readRaw, log } from './lib/io.mjs';
 import { makeParser } from './lib/parse.mjs';
 import { linkInfo } from './lib/links.mjs';
 import { layOut } from './lib/mixesdb.mjs';
+import { notShow, wasOut } from './lib/podcasts.mjs';
 import { pack, playsHere } from './lib/pack.mjs';
 import fs from 'node:fs';
 
@@ -33,11 +34,16 @@ const ARCHIVE_JUNK = /\b(?:podcast|episode|ep\.?\s?\d+|s\d+e\d+|digest|season|ch
 // John Kelly is a DJ and also a US general, and Bad Company is a video game too.
 const NOT_MUSIC = /\b(?:c-?span\d?|testif\w+|hearings?|senate|senator|congress(?:man|ional)?|city council|nominee|battlefield|gameplay|walkthrough|xbox|playstation|ps[2-5]|minecraft|warcraft|sermon|church service|holy mass|lecture|keynote|seminar|webinar|newscast|tv news|mental health|bible|baseball|basketball|football|wrestling|ww[ef]|cartoon|trailer)\b/i;
 // The Internet Archive's biggest live music collection is American jam bands, taped and dated just as carefully as raves were.
-const OTHER_SCENES = /\b(?:jerry garcia|grateful dead|ratdog|furthur|phish|trey anastasio|mike gordon|medeski|widespread panic|string cheese|the disco biscuits|umphrey'?s|dave matthews|gov'?t mule|strawberry jam|leftover salmon|yonder mountain|keller williams|sound tribe|blues traveler|warren haynes|allman|bela fleck|big head todd|derek trucks|tedeschi|railroad earth|greensky)\b/i;
-function archiveOk(r, title) {
+const OTHER_SCENES = /\b(?:jerry garcia|grateful dead|ratdog|furthur|phish|trey anastasio|mike gordon|medeski|widespread panic|string cheese|the disco biscuits|umphrey'?s|dave matthews|gov'?t mule|strawberry jam|leftover salmon|yonder mountain|keller williams|sound tribe|blues traveler|warren haynes|allman|bela fleck|big head todd|derek trucks|tedeschi|railroad earth|greensky|les claypool|dizzy gillespie|stevie ray vaughan|nick riley band|counting crows|springsteen|hornsby|scofield|metheny|knopfler|playboy after dark)\b/i;
+// They come with titles in a set form, "The Slip Live at Fox Theatre on 2001-03-10", and files named after the disc and track.
+const BAND_NIGHT = /\blive at .{2,90}?(?:19|20)\d\d-\d\d-\d\d\b|\d\d-\d\d\S*?(?:d|s|set) ?\d ?t ?\d\d|\d\d-\d\d ?t\d\d\b|\b(?:quartet|quintet|trio|orchestra|symphony|unscoped|jewish)\b|,\s?(?:AL|AR|DC|DE|HI|IA|ID|IN|KS|KY|LA|ME|MO|MS|MT|ND|NE|NH|NM|NV|OK|OR|RI|SC|SD|TN|UT|VT|WV|WY)\b/i;
+const BAND_FILES = /(?:^|[._-])(?:flac(?:16|24)?f?|shnf?|sbd|aud|m300|schoeps\w*|mk4\w*|akg\w*)(?:[._-]|$)/i;
+function archiveOk(r, title, key) {
   if (!r || NOT_MUSIC.test(title) || OTHER_SCENES.test(title)) return false;
   if ([...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()))) return true;
   if (ARCHIVE_JUNK.test(title)) return false;
+  if (/\blive at .{2,90}? on (?:19|20)\d\d-\d\d-\d\d\b/i.test(title)) return false;
+  if (r.events.every((id) => id === 'other' || id.startsWith('a-')) && (BAND_NIGHT.test(title) || BAND_FILES.test(key.split('/')[0]) || (r.year && r.year < 1985))) return false;
   if (/(?:,|\s)\s?(?:NY|NYC|NJ|CA|PA|OH|TX|FL|MA|IL|MI|WA|CT|MD|VA|NC|GA|CO|MN|WI|AZ)\b/.test(title)) return false; // American bands, not British raves
   const fullDate = Boolean(r.date && r.date.length === 10);
   const firm = r.events.some((id) => !ambiguousIds.has(id));
@@ -64,7 +70,7 @@ function addFrom(platform, key, it, extra = {}, keen = false, last = false) {
     const era = r.year && r.year <= 2012;
     if (NEVER.test(it.n) || (!named && !era && NOT_A_NIGHT.test(it.n))) { stats.notLive = (stats.notLive || 0) + 1; return; }
   }
-  if (platform === 'archive' && !archivePacks.has(key.split('/')[0]) && !extra.events && (!archiveOk(r, it.n) || r.confidence === 0)) { stats.noMatch++; return; }
+  if (platform === 'archive' && !archivePacks.has(key.split('/')[0]) && !extra.events && (!archiveOk(r, it.n, key) || r.confidence === 0)) { stats.noMatch++; return; }
   const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
   const s = {
     id: shortId(platform, key), platform, key, title: it.n.trim(), uploader: it.u || '', duration: it.l || 0,
@@ -93,6 +99,12 @@ const misread = new Set(Object.entries(sources.archive?.again || {}).filter(([id
 for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi && (it.fn || key.includes('/')) && !misread.has(key.split('/')[0])) {
   // Some collectors number their files and sign them: "602-Jumping Jack Frost w/ MC-Helter Skelter (...)-KMA".
   addFrom('archive', key, { ...it, n: it.n.replace(/^\d{2,4}-(?=[A-Z])/, '').replace(/-(?:\d+kbps-)?KMA(?=\s|$)/i, '') }, it.v ? { venue: it.v } : {});
+}
+// Podcasts are mostly talk and radio shows, so a title has to read like a set recorded out somewhere.
+for (const it of Object.values(readRaw('podcasts'))) if (!it.dead) {
+  const u = notShow(it.u), n = it.n.replace(/_/g, ' '), r = parser.parse({ title: n, uploader: u, tags: [] });
+  if (!r?.confidence || NOT_MUSIC.test(n) || OTHER_SCENES.test(n) || !wasOut(n, it.u, r, knownNames)) { stats.raw++; stats.noMatch++; continue; }
+  addFrom('podcast', it.a, { ...it, n, u }, { uploader: it.u });
 }
 // A video from a playlist picked by hand always goes in, even when its title doesn't say which night it was.
 for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it, it.pin ? { confidence: 1, ...(parser.parse({ title: it.n, uploader: it.u, tags: [] }) ? {} : { events: ['other'] }) } : {});
