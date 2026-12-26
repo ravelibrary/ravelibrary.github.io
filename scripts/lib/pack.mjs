@@ -29,10 +29,12 @@ export function pack(all, more) {
 
   // The front page: how many sets each event has, with and without the unsure ones.
   const count = new Map(events.map((e) => [e.id, { all: 0, sure: 0, y0: 0, y1: 0 }]));
-  const years = {}; const total = { sure: 0, all: 0, sureOn: 0, allOn: 0 };
+  // On is the sets that carry on when a phone locks, Here the ones the app plays itself.
+  const years = {}; const total = { sure: 0, all: 0, sureOn: 0, allOn: 0, sureHere: 0, allHere: 0 };
   for (const s of sets) {
-    const sure = s.confidence > 0, on = staysOn(s);
-    total.all++; if (sure) total.sure++; if (on) total.allOn++; if (sure && on) total.sureOn++;
+    const sure = s.confidence > 0, on = staysOn(s), here = on && s.platform === 'archive' && !!(s.embed || s.key.includes('/'));
+    total.all++; if (on) total.allOn++; if (here) total.allHere++;
+    if (sure) { total.sure++; if (on) total.sureOn++; if (here) total.sureHere++; }
     if (sure && s.year) years[s.year] = (years[s.year] || 0) + 1;
     for (const id of s.events) {
       const c = count.get(id); if (!c) continue;
