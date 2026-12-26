@@ -9,6 +9,9 @@ let current = null;
 let dock = null;
 let scTimer = null;
 let onUnlock = false; // the queue is waiting for the phone to be unlocked
+let gauge = null; // asks the player how far it has got, in seconds. Not every site's player can say
+let heard = false; // whether it is really making a noise, as opposed to being told to
+let left = null; // where the set had got to when the screen went off
 const scripts = new Map();
 
 function loadScript(src) {
@@ -43,12 +46,14 @@ function embed(set) {
 const tape = document.createElement('audio');
 tape.controls = true; tape.preload = 'auto';
 let handlers = {};
-for (const ev of ['playing', 'waiting', 'pause', 'ended', 'error', 'timeupdate']) tape.addEventListener(ev, () => handlers[ev]?.());
+for (const ev of ['playing', 'waiting', 'pause', 'ended', 'error', 'timeupdate', 'stalled']) tape.addEventListener(ev, () => { if (left && ev !== 'timeupdate') left.log.push(`${ev} ${Math.round((Date.now() - left.at) / 1000)}s`); handlers[ev]?.(); });
 
 function setPlaying(on) { dock?.classList.toggle('is-playing', on); }
+function sound(on) { heard = on; setPlaying(on); if (left) left.log.push(`${on ? 'play' : 'pause'} ${Math.round((Date.now() - left.at) / 1000)}s`); }
 
 function wire(set, frame) {
   const stillThis = () => current && current.id === set.id;
+  gauge = null; heard = false;
   // Another site's player puts its own name on the lock screen, so ours is taken off first.
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = null;
@@ -57,14 +62,15 @@ function wire(set, frame) {
   if (frame.tagName === 'AUDIO' || frame.tagName === 'VIDEO') {
     const note = dock.querySelector('.dock-note') || document.createElement('p');
     const on = {
-      playing: () => { if (stillThis()) { setPlaying(true); note.hidden = true; } },
+      playing: () => { if (stillThis()) { heard = true; setPlaying(true); note.hidden = true; } },
       waiting: () => { if (stillThis()) note.hidden = false; },
-      pause: () => stillThis() && setPlaying(false),
+      pause: () => { if (stillThis()) { heard = false; setPlaying(false); } },
       ended: () => stillThis() && player.next(true),
       error: () => { if (stillThis()) { setPlaying(false); note.hidden = false; note.textContent = 'The Internet Archive is not answering. Try again in a minute, or open it with the arrow above.'; } },
       // With the screen locked, an iPhone goes to sleep the moment a recording ends, so the next one is put on just before that.
       timeupdate: () => { if (document.hidden && stillThis() && frame.duration > 60 && frame.duration - frame.currentTime < 1.5 && store.queue().some((id) => { const s = lib.byId.get(id); return s && playsHere(s); })) player.next(true); },
     };
+    gauge = async () => frame.currentTime;
     if (frame === tape) handlers = on; else for (const [k, fn] of Object.entries(on)) frame.addEventListener(k, fn);
     frame.play()?.catch(() => { note.hidden = true; });
     if ('mediaSession' in navigator) {
@@ -82,8 +88,10 @@ function wire(set, frame) {
       if (!stillThis() || !window.Mixcloud) return;
       const w = window.Mixcloud.PlayerWidget(frame);
       w.ready.then(() => {
-        w.events.play.on(() => stillThis() && setPlaying(true));
-        w.events.pause.on(() => stillThis() && setPlaying(false));
+        if (stillThis()) gauge = () => w.getPosition();
+        w.events.play.on(() => stillThis() && sound(true));
+        w.events.pause.on(() => stillThis() && sound(false));
+        w.events.progress.on(() => { if (stillThis() && !heard) sound(true); }); // it may have started before we were listening
         w.events.ended.on(() => stillThis() && player.next(true));
       });
     }).catch(() => {});
@@ -91,8 +99,9 @@ function wire(set, frame) {
     loadScript('https://w.soundcloud.com/player/api.js').then(() => {
       if (!stillThis() || !window.SC) return;
       const w = window.SC.Widget(frame);
-      w.bind(window.SC.Widget.Events.PLAY, () => stillThis() && setPlaying(true));
-      w.bind(window.SC.Widget.Events.PAUSE, () => stillThis() && setPlaying(false));
+      gauge = () => new Promise((done) => w.getPosition((ms) => done(ms / 1000)));
+      w.bind(window.SC.Widget.Events.PLAY, () => stillThis() && sound(true));
+      w.bind(window.SC.Widget.Events.PAUSE, () => stillThis() && sound(false));
       w.bind(window.SC.Widget.Events.FINISH, () => stillThis() && player.next(true));
     }).catch(() => {});
   } else if (set.platform === 'youtube') {
@@ -119,7 +128,7 @@ window.addEventListener('message', (ev) => {
 function render(soundOnly = false) {
   dock = document.getElementById('dock');
   if (!current || !playsHere(current)) { handlers = {}; if (tape.src) { tape.pause(); tape.removeAttribute('src'); tape.load(); } }
-  if (!current) { dock.hidden = true; dock.innerHTML = ''; document.body.classList.remove('has-dock'); return; }
+  if (!current) { gauge = null; dock.hidden = true; dock.innerHTML = ''; document.body.classList.remove('has-dock'); return; }
   const set = current;
   const own = embed(set);
   const e = own.film && soundOnly ? { audio: own.film, height: 56 } : own;
@@ -152,6 +161,22 @@ function render(soundOnly = false) {
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && onUnlock) { onUnlock = false; player.next(true); } });
 
+// When the screen goes off, note how far the set has got. When it comes back on, see whether the set kept up. That is how
+// the app finds out what carries on with this phone locked, instead of guessing. 'moved' is null if it wasn't playing.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) {
+    left = current ? { set: current, at: Date.now(), from: gauge && heard ? gauge() : null, log: [] } : null;
+    return;
+  }
+  const note = left; left = null;
+  if (!note || current !== note.set) return; // a queued set has taken over, so it plainly carried on
+  const away = (Date.now() - note.at) / 1000;
+  const soon = (answer) => Promise.race([answer, new Promise((done) => setTimeout(() => done(null), 4000))]);
+  const from = await soon(note.from), to = note.from && gauge ? await soon(gauge()) : null;
+  const moved = !note.from ? null : from === null || to === null ? 0 : Math.max(0, to - from); // no answer means the player has been shut down
+  document.dispatchEvent(new CustomEvent('player:away', { detail: { set: note.set, away, moved, log: note.log } }));
+});
+
 export const player = {
   current: () => current,
   play(set) {
@@ -176,6 +201,13 @@ export const player = {
     else if (auto) { setPlaying(false); onUnlock = asleep && waiting.length > 0; }
   },
   justSound() { if (current) { render(true); setPlaying(true); } },
+  // Puts a message in the line above the player.
+  say(html) {
+    if (!current || !dock) return;
+    let line = dock.querySelector('.dock-tip');
+    if (!line) { line = document.createElement('p'); line.className = 'dock-tip'; dock.querySelector('.dock-bar').after(line); }
+    line.innerHTML = html;
+  },
   stop() { current = null; clearInterval(scTimer); render(); document.dispatchEvent(new CustomEvent('player:change')); },
   refresh() {
     // Queue changed: update the "next" button without reloading the iframe.
