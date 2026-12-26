@@ -701,7 +701,7 @@ async function board() {
   notes.seen ??= [];
   const page = await get(BOARD, { text: true, tries: 2 });
   const sent = readJson('data/suggested.json', []), wanted = readJson('data/wanted.json', []), inbox = readJson('data/inbox.json', []);
-  const people = (text, list) => { const r = parser.parse({ title: `${list === 'mc' ? 'MC' : 'DJ'} ${text} 1995-01-01`, uploader: '', tags: [], keepAll: true }); const all = new Map([...artists.djs, ...artists.mcs].map((n) => [n.toLowerCase(), n])); return [...new Set([...(r?.djs || []), ...(r?.mcs || [])].map((n) => all.get(n.toLowerCase())).filter(Boolean))]; };
+  const people = (text, list) => { const r = parser.parse({ title: `${list === 'mc' ? 'MC' : 'DJ'} ${text.replace(/^\s*(?:dj|mc)\s+/i, '')} 1995-01-01`, uploader: '', tags: [], keepAll: true }); const all = new Map([...artists.djs, ...artists.mcs].map((n) => [n.toLowerCase(), n])); return [...new Set([...(r?.djs || []), ...(r?.mcs || [])].map((n) => all.get(n.toLowerCase())).filter(Boolean))]; };
   const eventOf = (text) => { const t = String(text || '').trim().toLowerCase(); return t ? (eventsDoc.events.find((e) => e.name.toLowerCase() === t) || eventsDoc.events.find((e) => e.match.some((m) => new RegExp(m, 'i').test(t))))?.id || '' : ''; };
   let links = 0, asks = 0, fixes = 0;
   for (const line of (page || '').split('\n')) {
@@ -718,7 +718,7 @@ async function board() {
     } else if (b.kind === 'want') {
       // Only names, events and dates we recognise go on the public list, so nobody can post anything else there.
       const same = (x) => x.event === about.event && (x.date || x.year || '') === (about.date || about.year || '') && [...x.djs, ...x.mcs].join() === [...about.djs, ...about.mcs].join();
-      if ((about.djs.length || about.mcs.length) && (about.event || d.year) && !wanted.some(same) && wanted.length < 400) { wanted.push({ id: 'w' + m.id.slice(0, 8), ...about, at: today }); asks++; }
+      if ((about.djs.length || about.mcs.length) && (about.event || d.year) && !wanted.some(same) && wanted.length < 400) { wanted.push({ id: 'w' + m.id, ...about, at: today }); asks++; }
       else inbox.unshift({ at: today, kind: 'want', ...b });
     } else if (b.kind === 'report') { inbox.unshift({ at: today, ...b }); fixes++; }
   }
