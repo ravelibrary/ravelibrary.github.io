@@ -5,7 +5,7 @@
 
 export const LAYOUT = 3;
 export const SHELF = 512; // covers, spare copies and tracklist links come in small files of this many sets, fetched as they are shown
-export const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h: 'hearthis', w: 'web' };
+export const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h: 'hearthis', o: 'odysee', w: 'web' };
 
 // ---------- Addresses ----------
 
@@ -94,6 +94,7 @@ export function linkFor(platform, key) {
   if (platform === 'youtube') return 'https://www.youtube.com/watch?v=' + key;
   if (platform === 'soundcloud') return 'https://soundcloud.com/' + key;
   if (platform === 'hearthis') return 'https://hearthis.at/' + key + '/';
+  if (platform === 'odysee') return 'https://odysee.com/' + encodeURI(key);
   if (platform === 'web') return 'https://' + key;
   return 'https://archive.org/details/' + key.split('/').map(encodeURIComponent).join('/');
 }
