@@ -65,16 +65,28 @@ function route() {
   observer?.disconnect();
   const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, locked: lockedPage };
   document.body.dataset.page = page;
-  (lib.ready || EARLY.includes(page) || !pages[page] ? pages[page] || home : opening)(parts, params);
+  (!pages[page] || enough(page, parts, params) ? pages[page] || home : opening)(parts, params);
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-on', a.dataset.nav === navFor(page)));
   const y = scrolls.get(location.hash) || 0;
   lastHash = location.hash;
   requestAnimationFrame(() => window.scrollTo(0, y));
   document.title = page === 'home' ? 'Rave Library' : `${view.querySelector('h1')?.firstChild?.textContent?.trim() || 'Rave Library'} | Rave Library`;
 }
-// The front page, the events and the phone check can be shown before the full list has arrived. Everything else waits for it.
+// The front page, the events and the phone check can be shown before the list has arrived. The first part of it is enough for
+// "Your scene" and the biggest names. Everything else waits for the rest.
 const EARLY = ['home', 'events', 'locked', 'visitors'];
-const opening = () => { view.innerHTML = '<p class="loading" role="status">Opening the library</p>'; };
+function enough(page, parts, params) {
+  if (lib.full || EARLY.includes(page)) return true;
+  if (!lib.ready) return false;
+  const first = (id) => !!lib.eventById.get(id)?.first;
+  if (page === 'event' || page === 'night') return first(parts[1]);
+  if (page === 'browse') return !!params.e && list(params.e).every(first);
+  return page === 'help' || (page === 'set' && lib.byId.has(parts[1]));
+}
+const opening = () => {
+  view.innerHTML = lib.stuck ? empty('The rest of the library did not load', 'Check your connection, then try again.', '<button class="btn primary" onclick="location.reload()">Try again</button>')
+    : '<p class="loading" role="status">Opening the library</p>';
+};
 let onceOpen = null;
 const whenReady = (fn) => { if (lib.ready) return fn(); onceOpen = fn; toast('One moment, the library is still opening'); };
 const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help', locked: 'help' }[page] || 'home');
@@ -190,14 +202,16 @@ const heldNote = (list) => { const n = held(list); return n ? `<p class="quiet">
 // ---------- Home ----------
 
 const blankRows = (n) => '<li class="row is-blank"></li>'.repeat(n);
+const fussy = () => store.setting('unsure') || store.setting('lock'); // counts and years are worked out from the list if either switch is on
+const homeCount = () => {
+  const lock = store.setting('lock'), n = lib.front.total[(store.setting('unsure') ? 'all' : 'sure') + (lock === 'here' ? 'Here' : lock ? 'On' : '')];
+  return `${plural(n, 'live set')} from ${plural(lib.events.filter(sizeOf).length, 'event')}, free to stream. Tap a spine to open a tape pack.`;
+};
+const homePacks = () => lib.events.filter((e) => e.core).map(pack).join('');
+const homeYears = () => histogram(lib.full && fussy() ? yearHistogram(visible()) : yearRow(new Map(Object.entries(lib.front.years).map(([y, n]) => [+y, n]))), (y) => browseLink({ y0: y, y1: y }));
 function home() {
-  const unsure = store.setting('unsure'), lock = store.setting('lock');
-  const { total, years } = lib.front;
-  const count = total[(unsure ? 'all' : 'sure') + (lock === 'here' ? 'Here' : lock ? 'On' : '')];
   const withSets = lib.events.filter(sizeOf);
-  const core = lib.events.filter((e) => e.core);
   const played = Math.min(4, store.history().length);
-  const byYear = lib.ready && (unsure || lock) ? yearHistogram(visible()) : yearRow(new Map(Object.entries(years).map(([y, n]) => [+y, n])));
   const shelved = withSets.filter((e) => !e.auto);
   const shelf = shelved.length ? `<nav class="shelf" aria-label="Events, sized by number of sets">${shelved.map((e) => `<a href="#/event/${e.id}" style="--c1:${e.colors[0]};--c2:${e.colors[1]};flex-grow:${Math.sqrt(sizeOf(e)).toFixed(2)}" title="${esc(e.name)}: ${plural(sizeOf(e), 'set')}"><span>${esc(e.name)}</span></a>`).join('')}</nav>` : '';
   const updated = lib.generated ? new Date(lib.generated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -205,7 +219,7 @@ function home() {
   view.innerHTML = `
     <section class="hero">
       <h1 class="wordmark">Rave<br>Library</h1>
-      <p class="hero-sub">${plural(count, 'live set')} from ${plural(withSets.length, 'event')}, free to stream. Tap a spine to open a tape pack.</p>
+      <p class="hero-sub">${homeCount()}</p>
       ${trouble ? `<p class="tip">${esc(where)}, so the music will stop when your phone locks. <a href="#/locked">Fix it</a></p>` : ''}
       ${shelf}
       <form class="search" data-action="search" role="search">
@@ -222,18 +236,30 @@ function home() {
       ${phone ? holdSwitch() : ''}
     </section>
     <section id="recent"${played ? '' : ' hidden'}><h2>Carry on listening</h2><ul class="rows">${blankRows(played)}</ul></section>
-    <section><h2>Your scene</h2><div class="packs">${core.map(pack).join('')}</div><p class="more"><a href="#/events">All ${lib.events.length} events</a></p></section>
-    <section><h2>Through the years</h2>${histogram(byYear, (y) => browseLink({ y0: y, y1: y }))}</section>
+    <section><h2>Your scene</h2><div class="packs">${homePacks()}</div><p class="more"><a href="#/events">All ${lib.events.length} events</a></p></section>
+    <section id="years"><h2>Through the years</h2>${homeYears()}</section>
     <section id="added"><h2>Just added</h2><ul class="rows">${blankRows(6)}</ul><p class="more"><a href="${browseLink({ sort: 'added' })}">More new arrivals</a></p></section>
     <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from where it was shared: Mixcloud, YouTube, SoundCloud, HearThis, Odysee, the Internet Archive or a tape collector’s own site. <a href="#/help">About this app</a></footer>`;
   if (lib.ready) fillHome();
 }
-// The two lists on the front page that need the full library.
+// The two lists on the front page that need the library. They go in as soon as the rest of the list can't change them, and are
+// left alone if they come out the same again.
 function fillHome() {
-  const put = (id, sets) => { const box = view.querySelector(id); if (!box) return; box.hidden = !sets.length; box.querySelector('ul').innerHTML = sets.map((s) => setRow(s)).join(''); };
-  const recent = [];
-  for (const h of store.history()) { const s = lib.byId.get(h.id); if (s) recent.push(s); if (recent.length === 4) break; }
-  put('#recent', recent); put('#added', newest(6, shown));
+  const put = (id, sets) => {
+    const box = view.querySelector(id), rows = box && [...box.querySelectorAll('[data-set]')].map((x) => x.dataset.set).join();
+    if (!box || (rows && rows === sets.map((s) => s.id).join())) return;
+    box.hidden = !sets.length; box.querySelector('ul').innerHTML = sets.map((s) => setRow(s)).join('');
+  };
+  const played = store.history(), recent = [];
+  for (const h of played) { const s = lib.byId.get(h.id); if (s) recent.push(s); if (recent.length === 4) break; }
+  if (lib.full || recent.length === Math.min(4, played.length)) put('#recent', recent);
+  const added = newest(6, shown), { days } = lib.from;
+  if (lib.full || (added.length === 6 && added.every((s) => s.added === days[days.length - 1] && s.events.some((id) => lib.eventById.get(id)?.core)))) put('#added', added);
+}
+// The numbers on the front page, brought up to date without touching the search box.
+function countHome() {
+  const put = (at, html) => { const el = view.querySelector(at); if (el && el.innerHTML !== html) el.innerHTML = html; };
+  put('.hero-sub', homeCount()); put('.packs', homePacks()); put('#years', '<h2>Through the years</h2>' + homeYears());
 }
 
 // ---------- Browse ----------
@@ -999,10 +1025,10 @@ async function start() {
     const page = document.body.dataset.page;
     if (what === 'extras') { if (lib.ready && (['flyers', 'wanted', 'night'].includes(page) || /tab=flyers/.test(location.hash))) route(); return; }
     // The front page is only topped up once it is showing, so nothing jumps and nobody loses what they were typing.
-    if (up && page === 'home' && !store.setting('unsure') && !store.setting('lock')) { if (lib.ready) fillHome(); }
-    else if (!up || (what === 'list' && !EARLY.includes(page)) || page === 'home') { up = true; lastHash = ''; route(); }
+    if (up && page === 'home') { if (lib.ready) fillHome(); if (lib.full) countHome(); }
+    else if (!up || view.querySelector('.loading')) { up = true; lastHash = ''; route(); }
     if (what === 'newer') watchCovers();
-    if (lib.ready && what !== 'extras') setTimeout(followMoves, 1500);
+    if (lib.full) setTimeout(followMoves, 1500);
     if (page === 'locked') drawTest();
     if (lib.ready && onceOpen) { const fn = onceOpen; onceOpen = null; fn(); }
   };
