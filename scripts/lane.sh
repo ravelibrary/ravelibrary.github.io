@@ -4,6 +4,7 @@
 #   LANE     which source (mixcloud, archive, youtube, hearthis, odysee, mixesdb, manual)
 #   MINUTES  how long to keep going altogether
 #   ROUND    how long each round lasts, in minutes
+#   MORE     how many times to start again afterwards, as long as there is more to look at
 set -u
 MINUTES="${MINUTES:-320}"; ROUND="${ROUND:-60}"; BUDGET="${BUDGET:-20000}"; CHECKS="${CHECKS:-900}"
 git config user.name "rave-library-bot"
@@ -46,7 +47,14 @@ while :; do
     case "$LANE" in mixcloud|archive) node scripts/check-links.mjs --only "$LANE" --count "$CHECKS" || true;; esac
     first=0
   fi
+  if [ "$LANE" = mixcloud ]; then
+    due="$(node scripts/due.mjs)"
+    if [ -n "$due" ]; then gh workflow run harvest.yml --ref main -f only="$due" -f more=1 && echo "Started: $due"; fi
+  fi
   save || exit 1
   [ "$code" = 10 ] || break   # 10 means it ran out of time with more to look at
 done
+if [ "${code:-0}" = 10 ] && [ "${MORE:-0}" -gt 0 ]; then
+  gh workflow run harvest.yml --ref main -f only="$LANE" -f minutes="$MINUTES" -f more="$(( MORE - 1 ))" && echo "More to look at, so carrying on in a new run."
+fi
 echo "Finished."
