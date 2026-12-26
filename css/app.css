@@ -323,6 +323,15 @@ textarea { resize: vertical; }
 .empty p { color: var(--mute); max-width: 58ch; }
 .empty .btn { margin-top: 14px; }
 
+/* ---------- Wanted ---------- */
+
+.wants { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-bottom: 34px; }
+.wants li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 16px 16px 24px; border: 1px solid var(--line); border-radius: 4px; background: linear-gradient(var(--c1), var(--c2)) 0 0 / 8px 100% no-repeat; }
+.wants h2 { font: 700 25px/1.05 var(--tight); margin: 0; }
+.wants time { margin-left: 9px; color: var(--mute); }
+.wants .btn { margin-top: auto; }
+.wants .quiet { margin: 0 0 8px; }
+
 /* ---------- Player dock ---------- */
 
 .dock { position: fixed; inset: auto 0 calc(var(--nav-h) + var(--safe-b)) 0; z-index: 40; background: #0d0a1a; border-top: 3px solid; border-image: linear-gradient(90deg, var(--c1), var(--c2)) 1; }
@@ -340,6 +349,7 @@ body.has-dock:has(.dock-video) { --dock-h: calc(56px + min(56.25vw, 34dvh)); }
 .dock-frame { background: #000; }
 .dock-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 .dock-frame audio { display: block; width: 100%; height: 48px; color-scheme: dark; }
+.dock-frame video { display: block; width: 100%; height: 100%; background: #000; }
 .dock-note { margin: 0; padding: 4px 14px 8px; font-size: 13px; opacity: .75; }
 .dock-video .dock-frame { aspect-ratio: 16 / 9; max-height: 34dvh; margin: 0 auto; }
 @media (min-width: 900px) {
