@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Rave Library">
   <meta property="og:title" content="Rave Library">
-  <meta property="og:description" content="Over 100,000 live sets from Dizstruxshon, Uprising, Helter Skelter, Dreamscape, New Monkey and hundreds more. Free to stream, nothing to sign up for.">
+  <meta property="og:description" content="Over 140,000 live sets from Dizstruxshon, Uprising, Helter Skelter, Dreamscape, New Monkey and hundreds more. Free to stream, nothing to sign up for.">
   <meta property="og:url" content="https://ravelibrary.github.io/">
   <meta property="og:image" content="https://ravelibrary.github.io/icons/share.png">
   <meta property="og:image:width" content="1200">
@@ -30,6 +30,14 @@
   <link rel="preload" href="fonts/unbounded-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/tapes.js">
+  <link rel="modulepreload" href="js/player.js">
+  <link rel="modulepreload" href="js/phone.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/board.js">
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
@@ -43,6 +51,7 @@
     <a data-nav="saved" href="#/saved"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20z"/></svg><span>Saved</span></a>
     <a data-nav="help" class="wide-only" href="#/help"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.500a2.600 2.600 0 1 1 3.700 2.300c-.800.500-1.200 1-1.200 2M12 16.800v.300"/></svg><span>Help</span></a>
   </nav>
+  <progress id="bar" max="1" value="0" aria-label="Opening the full library" hidden></progress>
   <main id="view" tabindex="-1"><p class="loading">Opening the library</p></main>
   <aside id="dock" class="dock" aria-label="Player" hidden></aside>
   <div id="sheet" hidden></div>
