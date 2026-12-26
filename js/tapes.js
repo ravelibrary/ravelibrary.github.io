@@ -99,17 +99,25 @@ export function linkFor(platform, key) {
   return 'https://archive.org/details/' + key.split('/').map(encodeURIComponent).join('/');
 }
 
-export function unpack(raw) {
-  if (raw.layout !== LAYOUT) throw new Error('made for another version of the app');
-  const from = { ...raw };
-  for (const k of ['t', 'k', 'd', 's']) from[k] = raw[k].split('\n');
-  from.when = new Int32Array(raw.n);
-  for (let i = 0; i < raw.n; i++) { const d = from.d[i]; if (d) from.when[i] = +d.slice(0, 4) * 10000 + (+d.slice(5, 7) || 0) * 100 + (+d.slice(8, 10) || 0); }
+// The list comes in two parts, so a phone has something to show within a second or two. The first can be opened by itself,
+// and again with the second on the end of it.
+export function unpack(raw, rest = null) {
+  if (raw.layout !== LAYOUT || (rest && rest.v !== raw.v)) throw new Error('made for another version of the app');
+  const from = { ...raw, full: !raw.more || !!rest }, lines = ['t', 'k', 'd', 's'];
+  for (const k of lines) from[k] = raw[k].split('\n');
+  if (rest) {
+    from.n += rest.n;
+    for (const k of lines) from[k] = from[k].concat(rest[k].split('\n'));
+    for (const k of ['p', 'q', 'i', 'e', 'j', 'c', 'g', 'l', 'u', 'a', 'h', 'people', 'genres', 'uploaders', 'words']) from[k] = raw[k].concat(rest[k]);
+    for (const k of ['w', 'z']) from[k] = raw[k].map((col, i) => col.concat(rest[k][i]));
+  }
+  from.when = new Int32Array(from.n);
+  for (let i = 0; i < from.n; i++) { const d = from.d[i]; if (d) from.when[i] = +d.slice(0, 4) * 10000 + (+d.slice(5, 7) || 0) * 100 + (+d.slice(8, 10) || 0); }
   from.eventIds = raw.front.events.map((e) => e.id);
-  from.oneEvent = one(from.eventIds); from.onePerson = one(raw.people); from.oneGenre = one(raw.genres);
-  from.embeds = new Map(raw.z[0].map((n, i) => [n, raw.z[1][i]]));
+  from.oneEvent = one(from.eventIds); from.onePerson = one(from.people); from.oneGenre = one(from.genres);
+  from.embeds = new Map(from.z[0].map((n, i) => [n, from.z[1][i]]));
   from.ids = [];
-  from.sets = Array.from({ length: raw.n }, (_, n) => new Tape(from, n));
+  from.sets = Array.from({ length: from.n }, (_, n) => new Tape(from, n));
 
   // Finding a set by its code: the list holds two letters of each, which narrows it to a few dozen to work out in full.
   let near = null;
@@ -118,8 +126,8 @@ export function unpack(raw) {
     get(id) {
       if (typeof id !== 'string' || id.length !== 8) return undefined;
       if (known.has(id)) return known.get(id);
-      if (!near) { near = new Map(); for (let n = 0; n < raw.n; n++) { const k = raw.i[2 * n] + raw.i[2 * n + 1]; const l = near.get(k); if (l) l.push(n); else near.set(k, [n]); } }
-      const hit = (near.get(id[1] + id[2]) || []).find((n) => raw.p[n] === id[0] && from.sets[n].id === id);
+      if (!near) { near = new Map(); for (let n = 0; n < from.n; n++) { const k = from.i[2 * n] + from.i[2 * n + 1]; const l = near.get(k); if (l) l.push(n); else near.set(k, [n]); } }
+      const hit = (near.get(id[1] + id[2]) || []).find((n) => from.p[n] === id[0] && from.sets[n].id === id);
       const set = hit === undefined ? undefined : from.sets[hit];
       known.set(id, set);
       return set;
