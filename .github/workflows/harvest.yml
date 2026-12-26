@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Sources to search (mixcloud, archive, youtube, hearthis, mixesdb, manual), comma separated. Blank for all.'
+        description: 'Sources to search (mixcloud, archive, youtube, hearthis, odysee, mixesdb, manual), comma separated. Blank for all.'
         required: false
         default: ''
       minutes:
@@ -31,7 +31,7 @@ jobs:
         env:
           ONLY: ${{ github.event.schedule == '53 1,5,7,11,13,17,19,23 * * *' && 'manual' || inputs.only }}
         run: |
-          LIST="${ONLY:-mixcloud,archive,youtube,hearthis,mixesdb,manual}"
+          LIST="${ONLY:-mixcloud,archive,youtube,hearthis,odysee,mixesdb,manual}"
           echo "lanes=$(echo "$LIST" | tr -d ' ' | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
 
   find:
