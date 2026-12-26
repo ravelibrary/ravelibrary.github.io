@@ -3,7 +3,7 @@
 import { LAYOUT, PLATFORM, SHELF, unpack, linkFor, grow, idOf } from './tapes.js';
 export { linkFor, idOf };
 
-export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis', web: 'Other sites' };
+export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis', odysee: 'Odysee', web: 'Other sites' };
 export const siteName = (set) => (set.platform === 'web' ? set.key.split('/')[0] : PLATFORM_NAME[set.platform]);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -23,9 +23,9 @@ group('djs', (s) => s.djs);
 group('mcs', (s) => s.mcs);
 group('nights', (s) => (s.when % 100 ? s.events.map((id) => `${id}/${s.date}`) : []));
 
-// Sets that carry on when a phone's screen locks. YouTube and films are stopped by the phone; other sites open a page of their own.
+// Sets that carry on when a phone's screen locks. YouTube, Odysee and films are stopped by the phone; other sites open a page of their own.
 export const isFilm = (s) => s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key);
-export const staysOn = (s) => s.platform !== 'youtube' && s.platform !== 'web' && !isFilm(s);
+export const staysOn = (s) => !['youtube', 'odysee', 'web'].includes(s.platform) && !isFilm(s);
 // Recordings the app plays itself, straight from their own address, rather than through another site's player.
 export const playsHere = (s) => s.platform === 'archive' && !isFilm(s) && !!(s.embed || s.key.includes('/'));
 
