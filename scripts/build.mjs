@@ -70,7 +70,8 @@ for (const [key, it] of Object.entries(readRaw('hearthis'))) addFrom('hearthis',
 // An Internet Archive item that holds many sets is listed set by set, so the item itself is left out.
 // One we have not opened yet waits too: without a recording to play directly it would only open a web page.
 for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi && (it.fn || key.includes('/'))) addFrom('archive', key, it, it.v ? { venue: it.v } : {});
-for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it);
+// A video from a playlist picked by hand always goes in, even when its title doesn't say which night it was.
+for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it, it.pin ? { confidence: 1, ...(parser.parse({ title: it.n, uploader: it.u, tags: [] }) ? {} : { events: ['other'] }) } : {});
 
 // Recordings found through MixesDB. Most are on SoundCloud and YouTube, which we can't search in full ourselves.
 // Where we had the set all along, it gains a link to its MixesDB page, which often has the tracklist.
