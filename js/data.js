@@ -115,8 +115,8 @@ async function keep(v, first, rest) {
   } catch { /* no room: it is fetched again next time */ }
 }
 
-async function fetchPart(url, tell) {
-  const res = await fetch(url);
+async function fetchPart(url, tell, priority = 'high') {
+  const res = await fetch(url, { priority });
   if (!res.ok) throw new Error(url + ' ' + res.status);
   if (!tell || !res.body?.getReader) return new Uint8Array(await res.arrayBuffer());
   const reader = res.body.getReader(), got = []; let n = 0;
@@ -132,7 +132,8 @@ async function fromSite(front, { progress, soon, tries = 3 } = {}) {
   if (!first.more) { const from = unpack(first); setTimeout(() => keep(first.v, a), 2500); return from; }
   soon?.(unpack(first));
   let b, rest;
-  for (let wait = 1500; !b; wait *= 2) try { b = await fetchPart(`${REST}?v=${first.v}`, tell?.(front.size)); } catch (err) { if (wait > 30000) throw err; await pause(wait); }
+  // Whatever is on the screen is fetched before the rest of the list.
+  for (let wait = 1500; !b; wait *= 2) try { b = await fetchPart(`${REST}?v=${first.v}`, tell?.(front.size), 'low'); } catch (err) { if (wait > 30000) throw err; await pause(wait); }
   rest = parse(b);
   // A new list was published in between, so the two parts don't belong together. Start again with the new one.
   if (rest?.v !== first.v && tries) { await pause(1500); return fromSite(await getFront(), { progress, soon, tries: tries - 1 }); }
