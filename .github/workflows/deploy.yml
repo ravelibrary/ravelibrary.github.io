@@ -12,9 +12,10 @@ permissions:
   pages: write
   id-token: write
 
+# A change to the app goes out at once. New finds wait their turn, or a busy hour would keep putting the last ones off.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   deploy:
