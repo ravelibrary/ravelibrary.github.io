@@ -1,28 +1,27 @@
-// Loads the library and builds the lookups the pages use.
+// Opens the library and does the searching and filtering.
 
-const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h: 'hearthis', w: 'web' };
+import { LAYOUT, PLATFORM, SHELF, unpack, linkFor, grow, idOf } from './tapes.js';
+export { linkFor, idOf };
+
 export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis', web: 'Other sites' };
 export const siteName = (set) => (set.platform === 'web' ? set.key.split('/')[0] : PLATFORM_NAME[set.platform]);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export const lib = { flyers: [], wanted: [], sets: [], byId: new Map(), events: [], eventById: new Map(), groups: [], generated: null, djs: new Map(), mcs: new Map(), years: new Map(), nights: new Map() };
+// ready turns true once the full list is open. Until then only the front page's numbers are known.
+export const lib = { ready: false, front: null, from: null, wanted: [], sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
 
-export function linkFor(platform, key) {
-  if (platform === 'mixcloud') return 'https://www.mixcloud.com' + key;
-  if (platform === 'youtube') return 'https://www.youtube.com/watch?v=' + key;
-  if (platform === 'soundcloud') return 'https://soundcloud.com/' + key;
-  if (platform === 'hearthis') return 'https://hearthis.at/' + key + '/';
-  if (platform === 'web') return 'https://' + key;
-  return 'https://archive.org/details/' + key.split('/').map(encodeURIComponent).join('/');
-}
-
-export function pictureFor(set, size = 160) {
-  if (set.platform === 'mixcloud' && set.picture) return `https://thumbnailer.mixcloud.com/unsafe/${size}x${size}/${set.picture}`;
-  if (set.platform === 'youtube') return `https://i.ytimg.com/vi/${set.key}/${size > 200 ? 'hqdefault' : 'mqdefault'}.jpg`;
-  if (set.platform === 'archive') return `https://archive.org/services/img/${encodeURIComponent(set.key.split('/')[0])}`;
-  if (set.platform === 'hearthis') return set.picture;
-  return '';
-}
+// Sets by DJ, by MC and by night, each worked out the first time it is needed.
+let made = {};
+const group = (name, keysOf) => Object.defineProperty(lib, name, { get() {
+  if (!made[name]) {
+    const map = made[name] = new Map();
+    for (const s of lib.sets) for (const k of keysOf(s)) { const l = map.get(k); if (l) l.push(s); else map.set(k, [s]); }
+  }
+  return made[name];
+} });
+group('djs', (s) => s.djs);
+group('mcs', (s) => s.mcs);
+group('nights', (s) => (s.when % 100 ? s.events.map((id) => `${id}/${s.date}`) : []));
 
 // Sets that carry on when a phone's screen locks. YouTube and films are stopped by the phone; other sites open a page of their own.
 export const isFilm = (s) => s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key);
@@ -44,7 +43,8 @@ export function fmtLength(sec) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 }
 
-export const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const fold = (s) => plain(String(s)).replace(/[^a-z0-9]+/g, ' ').trim();
 
 export function eventLine(set) {
   // "Dizstruxshon Dekadance": a series is shown with the event it belongs to.
@@ -55,56 +55,128 @@ export function eventLine(set) {
 }
 
 export function headline(set) {
-  if (set.djs.length) return set.djs.join(set.djs.length === 2 ? ' & ' : ', ');
-  return set.title;
+  const { djs } = set;
+  return djs.length ? djs.join(djs.length === 2 ? ' & ' : ', ') : set.title;
 }
 
-export async function loadLibrary() {
-  const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
-  // The big list of sets is fetched once per library update, then served from the phone's own copy.
-  let version = '';
-  try { version = (await get('data/version.json')).v || ''; } catch { /* first deploy: no version file yet */ }
-  const flyers = get('data/flyers.json').catch(() => []); // extras: the library still opens without them
-  const wanted = get('data/wanted.json').catch(() => []);
-  const [ev, raw] = await Promise.all([get('data/events.json'), version ? fetch(`data/sets.json?v=${encodeURIComponent(version)}`).then((r) => { if (!r.ok) throw new Error('sets ' + r.status); return r.json(); }) : get('data/sets.json')]);
-  const auto = (raw.autoEvents || []).map((e) => ({ ...e, group: 'archive', auto: true, genres: [], match: [] }));
-  lib.groups = auto.length ? [...ev.groups, { id: 'archive', name: 'More from the archives' }] : ev.groups;
-  lib.events = [...ev.events, ...auto].map((e) => ({ ...e, sets: [], years: [null, null] }));
+// ---------- Opening the library ----------
+// The front page's numbers come first, in a tiny file. The full list follows, and a copy of it stays on the phone, so next
+// time the library opens at once, signal or no signal. If there is a newer list it is fetched quietly and swapped in.
+
+const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
+const box = async () => { try { return await caches.open('rl-data'); } catch { return null; } }; // some private windows don't allow it
+const LIST = 'data/lib.json';
+
+function setFront(front) {
+  lib.front = front;
+  lib.groups = front.groups;
+  lib.generated = front.generated;
+  lib.events = front.events.map((e) => ({ ...e, sets: [] }));
   lib.eventById = new Map(lib.events.map((e) => [e.id, e]));
-  lib.generated = raw.generated;
-  lib.flyers = (await flyers).filter((f) => f.f && lib.eventById.has(f.e));
-  lib.wanted = (await wanted).map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
+}
 
-  lib.sets = raw.sets.map((r) => {
-    const s = {
-      id: r.i, platform: PLATFORM[r.p], key: r.k, title: r.t, events: r.e || [], edition: r.n || '',
-      date: r.d || '', year: r.d ? +r.d.slice(0, 4) : r.y || null,
-      djs: (r.j || []).map((i) => raw.people[i]), mcs: (r.c || []).map((i) => raw.people[i]),
-      genres: (r.g || []).map((i) => raw.genres[i]), venue: r.v || '', city: r.w || '', arena: r.r || '', part: r.s || '',
-      duration: r.l || 0, uploader: r.u != null ? raw.uploaders[r.u] : '', picture: r.x || '', added: r.a || '', plays: r.h || 0,
-      alt: (r.o || []).map(([p, k]) => ({ platform: PLATFORM[p], key: k })), conf: r.q ?? 1, embed: r.z || '', page: r.m || '',
-    };
-    s.url = s.platform === 'web' && s.embed ? s.embed : linkFor(s.platform, s.key);
-    s.sortDate = s.date ? s.date.padEnd(10, '-00') : s.year ? `${s.year}-00-00` : '';
-    s.hay = fold([s.title, ...s.djs, ...s.mcs, ...s.events.map((id) => lib.eventById.get(id)?.name || ''), s.edition, s.venue, s.city, s.year || '', ...s.genres].join(' '));
-    return s;
-  });
-
-  lib.byId = new Map(lib.sets.map((s) => [s.id, s]));
-  const push = (map, key, s) => { if (!map.has(key)) map.set(key, []); map.get(key).push(s); };
-  lib.djs = new Map(); lib.mcs = new Map(); lib.years = new Map(); lib.nights = new Map();
-  for (const s of lib.sets) {
-    for (const id of s.events) {
-      const e = lib.eventById.get(id); if (!e) continue;
-      e.sets.push(s);
-      if (s.year) { e.years[0] = Math.min(e.years[0] ?? s.year, s.year); e.years[1] = Math.max(e.years[1] ?? s.year, s.year); }
-      if (s.date.length === 10) push(lib.nights, `${id}/${s.date}`, s);
-    }
-    for (const n of s.djs) push(lib.djs, n, s);
-    for (const n of s.mcs) push(lib.mcs, n, s);
-    if (s.year) push(lib.years, s.year, s);
+function setTapes(from) {
+  setFront(lib.front?.v === from.v ? lib.front : from.front);
+  made = {};
+  lib.from = from; lib.sets = from.sets; lib.byId = from.byId;
+  const evs = from.eventIds.map((id) => lib.eventById.get(id));
+  for (let n = 0; n < from.n; n++) {
+    const v = from.e[n];
+    if (typeof v !== 'number') for (const i of v) evs[i - 1].sets.push(from.sets[n]);
+    else if (v) evs[v - 1].sets.push(from.sets[n]);
   }
-  return lib;
+  lib.ready = true;
+  warmUp(from);
+}
+
+const read = (bytes) => unpack(JSON.parse(new TextDecoder().decode(bytes)));
+async function fromPhone() {
+  try { const b = await box(); const key = (await b.keys()).pop(); return key ? read(await (await b.match(key)).arrayBuffer()) : null; } catch { return null; }
+}
+
+async function fromSite(front, progress) {
+  const res = await fetch(`${LIST}?v=${front.v}`);
+  if (!res.ok) throw new Error('list ' + res.status);
+  let bytes;
+  if (progress && front.size && res.body?.getReader) {
+    const reader = res.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; progress(Math.min(1, got / front.size)); }
+    bytes = new Uint8Array(got); let at = 0;
+    for (const x of parts) { bytes.set(x, at); at += x.length; }
+  } else bytes = await res.arrayBuffer();
+  const from = read(bytes);
+  setTimeout(() => keep(from.v, bytes), 2500); // once the page has settled
+  return from;
+}
+async function keep(v, bytes) {
+  try {
+    const b = await box(), had = await b.keys(), at = `${LIST}?v=${v}`;
+    await b.put(at, new Response(bytes, { headers: { 'content-type': 'application/json' } }));
+    for (const old of had) if (!old.url.endsWith(at)) await b.delete(old);
+  } catch { /* no room: it is fetched again next time */ }
+}
+
+// Original flyers and the wanted list. The library opens without waiting for them.
+let flyers = [];
+Object.defineProperty(lib, 'flyers', { get: () => flyers.filter((f) => f.f && lib.eventById.has(f.e)) });
+async function extras() {
+  const [a, b] = await Promise.all(['flyers', 'wanted'].map((f) => get(`data/${f}.json`).catch(() => null)));
+  if (a) flyers = a;
+  if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
+}
+
+// show() is called when there is something new to put on screen: 'front' for the front page's numbers, 'list' for the full
+// list, 'newer' when a later list has replaced the one the phone had kept, and 'extras' for the flyers and the wanted list.
+// progress() says how much of the list has arrived.
+export async function openLibrary({ show, progress }) {
+  extras().then(() => show('extras'));
+  const site = get('data/home.json').then((f) => (f.layout === LAYOUT ? f : null)).catch(() => null);
+  site.then((f) => { if (f && !lib.ready) { setFront(f); show('front'); } });
+  const kept = await fromPhone();
+  if (kept) { setTapes(kept); show('list'); }
+  const front = await site;
+  if (!front && !kept) throw new Error('no signal');
+  if (kept && (!front || front.v === kept.v)) return;
+  try {
+    const from = await fromSite(front, kept ? null : progress);
+    lib.front = front; setTapes(from);
+  } catch (err) { if (kept) return; throw err; } // the kept list does until next time
+  show(kept ? 'newer' : 'list');
+}
+
+// Looks for a newer list there and then. True if there was one.
+export async function checkForUpdates() {
+  const front = await get('data/home.json');
+  if (front.v === lib.from?.v) { lib.generated = front.generated; return false; }
+  const from = await fromSite(front);
+  lib.front = front; setTapes(from); await extras();
+  return true;
+}
+
+// ---------- Covers, spare copies and tracklist links ----------
+// These come in small files of 512 sets each, fetched when one of those sets is on screen.
+
+const shelfOf = (set) => (set.from.shelves ??= [])[Math.floor(set.n / SHELF)];
+export function extrasOf(set) {
+  const s = shelfOf(set); if (!s || s.then) return null;
+  const at = set.n % SHELF;
+  return { cover: grow(s.x[at]), alt: (s.o[at] || []).map(([p, key]) => ({ platform: PLATFORM[p], key })), page: s.m[at] || '' };
+}
+export function loadExtras(set) {
+  const no = Math.floor(set.n / SHELF), { from } = set;
+  const have = shelfOf(set);
+  if (have) return have.then ? have : Promise.resolve();
+  const none = { x: [], o: {}, m: {} };
+  // A file made for a different list would put the wrong covers on, so it is only used if the two match.
+  return (from.shelves[no] = fetch(`data/x/${no}.json?v=${from.v}`).then((r) => r.json()).then((d) => { from.shelves[no] = d.v === from.v ? { ...d, x: d.x.split('\n') } : none; }).catch(() => { from.shelves[no] = undefined; }));
+}
+
+export const hasPicture = (s) => s.hasCover || s.platform === 'youtube' || s.platform === 'archive';
+export function pictureFor(set, size = 160) {
+  if (set.platform === 'youtube') return `https://i.ytimg.com/vi/${set.key}/${size > 200 ? 'hqdefault' : 'mqdefault'}.jpg`;
+  if (set.platform === 'archive') return `https://archive.org/services/img/${encodeURIComponent(set.key.split('/')[0])}`;
+  const cover = set.hasCover ? extrasOf(set)?.cover : '';
+  return !cover ? '' : set.platform === 'mixcloud' ? `https://thumbnailer.mixcloud.com/unsafe/${size}x${size}/${cover}` : cover;
 }
 
 // ---------- Searching and filtering ----------
@@ -112,47 +184,97 @@ export async function loadLibrary() {
 export const LENGTHS = { short: ['Under 45 min', (l) => l && l < 2700], mid: ['45 to 90 min', (l) => l >= 2700 && l <= 5400], long: ['Over 90 min', (l) => l > 5400] };
 export const SORTS = { date: 'Oldest first', 'date-desc': 'Newest nights first', added: 'Just added', plays: 'Most played', az: 'DJ, A to Z' };
 
+// Searching looks at titles in plain letters. They are made ready a few thousand at a time while the phone is idle, and a
+// search that comes sooner finishes the job there and then. Names of people, events and places are checked once each, not once per set.
+const tidyLines = (list) => plain(list.join('\n')).replace(/[^a-z0-9\n ][^a-z0-9\n]*| [^a-z0-9\n]+/g, ' ').split('\n');
+function tidyTitles(from, until = from.n) {
+  const done = (from.titles ??= []);
+  while (done.length < Math.min(until, from.n)) for (const x of tidyLines(from.t.slice(done.length, done.length + 4000))) done.push(x);
+  return done;
+}
+function warmUp(from) {
+  const idle = globalThis.requestIdleCallback || ((fn) => setTimeout(fn, 60));
+  const some = () => { if (lib.from !== from) return; tidyTitles(from, (from.titles?.length || 0) + 4000); if (from.titles.length < from.n) idle(some); };
+  setTimeout(() => idle(some), 1200);
+}
+const words = (from) => (from.tidy ??= { titles: tidyTitles(from), editions: tidyLines(from.s), people: tidyLines(from.people), genres: tidyLines(from.genres), places: tidyLines(from.words), events: tidyLines(from.eventIds.map((id) => lib.eventById.get(id)?.name || '')) });
+function has(from, word) {
+  const w = words(from);
+  const mark = (names) => names.map((x) => x.includes(word));
+  const people = mark(w.people), genres = mark(w.genres), places = mark(w.places), events = mark(w.events);
+  const any = (on, v) => (typeof v === 'number' ? v > 0 && on[v - 1] : v.some((i) => on[i - 1]));
+  const year = /^\d{1,4}$/.test(word);
+  const { j, c, e, g } = from, [venue, city] = from.w;
+  return (n) => w.titles[n].includes(word) || any(people, j[n]) || any(people, c[n]) || any(events, e[n]) || places[venue[n]] || places[city[n]] || any(genres, g[n]) || w.editions[n].includes(word)
+    || (year && from.when[n] > 0 && String(Math.floor(from.when[n] / 10000)).includes(word));
+}
+
+const byDate = (a, b) => (a.when || 99999999) - (b.when || 99999999); // undated ones last
+const inOrder = (pool) => (pool === lib.sets ? (lib.from.dated ??= [...pool].sort(byDate)) : [...pool].sort(byDate));
+
 export function applyFilters(f, pool = lib.sets) {
-  const words = f.q ? fold(f.q).split(' ').filter(Boolean) : [];
-  const has = (list, values) => values.some((v) => list.includes(v));
-  let out = pool.filter((s) => {
+  if (!pool.length) return [];
+  const from = pool[0].from;
+  const tests = (f.q ? fold(f.q).split(' ').filter(Boolean) : []).map((w) => has(from, w));
+  const some = (list, values) => { for (const v of values) if (list.includes(v)) return true; return false; };
+  const out = inOrder(pool).filter((s) => {
     if (!f.unsure && s.conf === 0) return false;
     if (f.conf === 'top' && s.conf < 2) return false;
-    if (f.e?.length && !has(s.events, f.e)) return false;
-    if (f.dj?.length && !has(s.djs, f.dj)) return false;
-    if (f.mc?.length && !has(s.mcs, f.mc)) return false;
-    if (f.g?.length && !has(s.genres, f.g)) return false;
+    if (f.y0 && s.when < f.y0 * 10000) return false;
+    if (f.y1 && (!s.when || s.when >= (f.y1 + 1) * 10000)) return false;
+    if (f.e?.length && !some(s.events, f.e)) return false;
+    if (f.dj?.length && !some(s.djs, f.dj)) return false;
+    if (f.mc?.length && !some(s.mcs, f.mc)) return false;
+    if (f.g?.length && !some(s.genres, f.g)) return false;
     if (f.c?.length && !f.c.includes(s.city)) return false;
     if (f.v?.length && !f.v.includes(s.venue)) return false;
     if (f.p?.length && !f.p.includes(s.platform)) return false;
     if (f.len?.length && !f.len.some((k) => LENGTHS[k][1](s.duration))) return false;
-    if (f.y0 && (!s.year || s.year < f.y0)) return false;
-    if (f.y1 && (!s.year || s.year > f.y1)) return false;
     if ((f.lock || f.hold) && !staysOn(s)) return false;
-    if (f.pic && !s.picture && s.platform !== 'youtube' && s.platform !== 'archive') return false;
+    if (f.pic && !hasPicture(s)) return false;
     if (f.night && s.date !== f.night) return false;
-    for (const w of words) if (!s.hay.includes(w)) return false;
+    for (const t of tests) if (!t(s.n)) return false;
     return true;
   });
-  const sort = f.sort || (words.length ? 'date' : 'date');
-  const byDate = (a, b) => (a.sortDate || '9999').localeCompare(b.sortDate || '9999') || headline(a).localeCompare(headline(b));
-  if (sort === 'date') out.sort(byDate);
-  else if (sort === 'date-desc') out.sort((a, b) => (b.sortDate || '0000').localeCompare(a.sortDate || '0000') || headline(a).localeCompare(headline(b)));
-  else if (sort === 'added') out.sort((a, b) => b.added.localeCompare(a.added) || byDate(a, b));
+  const sort = f.sort || 'date';
+  if (sort === 'date-desc') out.sort((a, b) => b.when - a.when);
+  else if (sort === 'added') out.sort((a, b) => from.a[b.n] - from.a[a.n]);
   else if (sort === 'plays') out.sort((a, b) => b.plays - a.plays);
-  else if (sort === 'az') out.sort((a, b) => headline(a).localeCompare(headline(b)) || byDate(a, b));
+  else if (sort === 'az') {
+    const people = (from.tidyPeople ??= tidyLines(from.people));
+    const name = (s) => { const v = from.j[s.n]; return v === 0 ? fold(s.title) : typeof v === 'number' ? people[v - 1] : v.map((i) => people[i - 1]).join(' '); };
+    const named = out.map((s) => [name(s), s]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    return named.map((x) => x[1]);
+  }
   return out;
+}
+
+// The latest arrivals, found in one pass. Nights from "Your scene" come first, then sets with full details, then the most played.
+export function newest(count, ok) {
+  const best = [], day = (s) => s.from.a[s.n];
+  const rank = (s) => (s.events.some((id) => lib.eventById.get(id)?.core) ? 2 : 0) + (s.conf === 2 && s.djs.length ? 1 : 0);
+  const later = (a, b) => day(a) - day(b) || rank(a) - rank(b) || a.plays - b.plays;
+  for (const s of lib.sets) {
+    if (!day(s) || (best.length === count && later(s, best[count - 1]) <= 0) || !ok(s)) continue;
+    let at = best.length; while (at && later(s, best[at - 1]) > 0) at--;
+    best.splice(at, 0, s); if (best.length > count) best.pop();
+  }
+  return best;
 }
 
 export function countBy(sets, pick) {
   const m = new Map();
-  for (const s of sets) for (const v of [].concat(pick(s) || [])) if (v) m.set(v, (m.get(v) || 0) + 1);
+  const add = (v) => { if (v) m.set(v, (m.get(v) || 0) + 1); };
+  for (const s of sets) { const v = pick(s); if (Array.isArray(v)) for (const x of v) add(x); else add(v); }
   return [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
 }
 
 export function yearHistogram(sets) {
   const m = new Map();
   for (const s of sets) if (s.year) m.set(s.year, (m.get(s.year) || 0) + 1);
+  return yearRow(m);
+}
+export function yearRow(m) {
   if (!m.size) return [];
   const ys = [...m.keys()]; const lo = Math.min(...ys), hi = Math.max(...ys);
   const out = [];
