@@ -4354,6 +4354,868 @@
       "search": [
         "i love techno ghent live"
       ]
+    },
+    {
+      "id": "niche",
+      "name": "Niche",
+      "group": "yorkshire",
+      "city": "Sheffield",
+      "genres": [
+        "Bassline"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bniche\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "micro",
+        "nitsche"
+      ],
+      "search": [
+        "niche sheffield bassline live",
+        "niche nightclub sheffield",
+        "niche sheffield speed garage"
+      ]
+    },
+    {
+      "id": "north",
+      "name": "North",
+      "group": "hardcore",
+      "city": "Rhyl",
+      "genres": [
+        "Hardcore",
+        "Bouncy techno"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "@ ?north\\b(?! (?:of|east|west|wales|london|sea|star))"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "north rhyl hardcore",
+        "north hippodrome colwyn bay hardcore"
+      ]
+    },
+    {
+      "id": "definition",
+      "name": "Def:inition",
+      "group": "hardcore",
+      "genres": [
+        "Jungle",
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bdef[: ]?inition\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "def inition jungle rave"
+      ]
+    },
+    {
+      "id": "double-dipped",
+      "name": "Double Dipped",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bdouble dipped\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "double dipped hardcore"
+      ]
+    },
+    {
+      "id": "we-are-hardcore",
+      "name": "We Are Hardcore",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bwe are hardcore\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "we are hardcore dj mc live"
+      ]
+    },
+    {
+      "id": "low-down-deep",
+      "name": "Low Down Deep",
+      "group": "hardcore",
+      "genres": [
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\blow ?down ?deep\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "low down deep live dj mc"
+      ]
+    },
+    {
+      "id": "klub-dna",
+      "name": "Klub DNA",
+      "group": "northeast",
+      "city": "Blackpool",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bklub dna\\b"
+      ],
+      "search": [
+        "klub dna blackpool"
+      ]
+    },
+    {
+      "id": "totally-ardcore",
+      "name": "Totally Ardcore",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\btotally ardcore\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "totally ardcore live"
+      ]
+    },
+    {
+      "id": "highly-contagious",
+      "name": "Highly Contagious",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bhighly contagious\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "highly contagious hardcore rave"
+      ]
+    },
+    {
+      "id": "phobia",
+      "name": "Phobia",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bphobia\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "phobia rave hardcore 1994"
+      ]
+    },
+    {
+      "id": "ark-leeds",
+      "name": "The Ark",
+      "group": "yorkshire",
+      "city": "Leeds",
+      "genres": [
+        "House",
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bark\\b.{0,20}\\bleeds\\b",
+        "\\blife (?:&|and|\\+) ark\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "ark leeds 1993 dj",
+        "life and ark blackpool 1995"
+      ]
+    },
+    {
+      "id": "bagleys",
+      "name": "Bagleys",
+      "group": "hardcore",
+      "city": "London",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bbagley'?s\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "bagleys london rave"
+      ]
+    },
+    {
+      "id": "chuff-chuff",
+      "name": "Chuff Chuff",
+      "group": "house",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bchuff chuff\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "chuff chuff live dj"
+      ]
+    },
+    {
+      "id": "temptation",
+      "name": "Temptation",
+      "group": "house",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\btemptation\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "temptation rave 1992 dj"
+      ]
+    },
+    {
+      "id": "peace-fest",
+      "name": "Peace Fest",
+      "group": "early",
+      "city": "Leeds",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bpeace ?fest\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "peace fest leeds 1992"
+      ]
+    },
+    {
+      "id": "tresor",
+      "name": "Tresor",
+      "group": "europe",
+      "city": "Berlin",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\btresor\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "records mix"
+      ],
+      "search": [
+        "tresor berlin 1993 live",
+        "tresor berlin dj set 1990s"
+      ]
+    },
+    {
+      "id": "united-sounds",
+      "name": "United Sounds",
+      "group": "hardcore",
+      "genres": [
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bunited sounds\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "united sounds battle of the crews"
+      ]
+    },
+    {
+      "id": "strictly-drumgle",
+      "name": "Strictly Drumgle",
+      "group": "hardcore",
+      "genres": [
+        "Drum & Bass",
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bstrictly drumgle\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "strictly drumgle"
+      ]
+    },
+    {
+      "id": "skankerz",
+      "name": "Skankerz",
+      "group": "hardcore",
+      "genres": [
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bskanker[sz]\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "skankerz drum and bass live"
+      ]
+    },
+    {
+      "id": "dance-nation",
+      "name": "Dance Nation",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bdance nation\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "ministry",
+        "sunrise"
+      ],
+      "search": [
+        "dance nation rave 1992"
+      ]
+    },
+    {
+      "id": "devotion",
+      "name": "Devotion",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bdevotion\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "devotional",
+        "dj devotion"
+      ],
+      "search": [
+        "devotion true skool rave"
+      ]
+    },
+    {
+      "id": "urban-jungle",
+      "name": "Urban Jungle",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\burban jungle\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "urban jungle rave 1995"
+      ]
+    },
+    {
+      "id": "original-junglist",
+      "name": "Original Junglist",
+      "group": "hardcore",
+      "genres": [
+        "Jungle"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\boriginal junglists?\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "original junglist rave live"
+      ]
+    },
+    {
+      "id": "euphoria",
+      "name": "Euphoria",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore",
+        "Jungle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\beuphoria\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "trance",
+        "true",
+        "album",
+        "cd ",
+        "ministry",
+        "ibiza",
+        "chill",
+        "hard house",
+        "telstar",
+        "mix"
+      ],
+      "search": [
+        "euphoria jungle rave 1995"
+      ]
+    },
+    {
+      "id": "mythology",
+      "name": "Mythology",
+      "group": "early",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bmythology\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "mythology rave 1992"
+      ]
+    },
+    {
+      "id": "spellbound",
+      "name": "Spellbound",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bspellbound\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "spellbound rave hardcore"
+      ]
+    },
+    {
+      "id": "starlight",
+      "name": "Starlight",
+      "group": "hardcore",
+      "city": "Leicester",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bstarl(?:ight|ite)(?: 2001)?\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "starlite 2001 leicester rave"
+      ]
+    },
+    {
+      "id": "human-traffic",
+      "name": "Human Traffic",
+      "group": "hardcore",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bhuman traffic\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "film",
+        "movie",
+        "soundtrack"
+      ],
+      "search": [
+        "human traffic rave hardcore dj mc"
+      ]
+    },
+    {
+      "id": "empire",
+      "name": "Empire",
+      "group": "house",
+      "genres": [
+        "House",
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bempire\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "roman",
+        "records",
+        "strikes"
+      ],
+      "search": [
+        "empire bognor 1990 rave",
+        "empire middlesbrough dj live"
+      ]
+    },
+    {
+      "id": "new-dawn",
+      "name": "New Dawn",
+      "group": "early",
+      "city": "Stockport",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bnew dawn\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "new dawn coco savannas stockport"
+      ]
+    },
+    {
+      "id": "circus-warp",
+      "name": "Circus Warp",
+      "group": "early",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bcircus (?:warp|normal|lunatek)\\b"
+      ],
+      "search": [
+        "circus warp free party 1992"
+      ]
+    },
+    {
+      "id": "bedlam",
+      "name": "Bedlam Sound System",
+      "group": "early",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bbedlam\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "bedlam sound system free party"
+      ]
+    },
+    {
+      "id": "desert-storm-ss",
+      "name": "Desert Storm Sound System",
+      "group": "early",
+      "city": "Glasgow",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bdesert storm (?:sound|bosnia|teknival)"
+      ],
+      "search": [
+        "desert storm sound system bosnia"
+      ]
+    },
+    {
+      "id": "exposure",
+      "name": "Bristol Exposure",
+      "group": "hardcore",
+      "city": "Bristol",
+      "genres": [
+        "Drum & Bass"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bbristol exposure\\b"
+      ],
+      "search": [
+        "bristol exposure drum and bass"
+      ]
+    },
+    {
+      "id": "happy-days",
+      "name": "Happy Days",
+      "group": "hardcore",
+      "city": "Paisley",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bhappy days\\b.{0,20}\\b(?:paisley|scotland|rave)\\b"
+      ],
+      "search": [
+        "happy days paisley rave"
+      ]
+    },
+    {
+      "id": "hanger-13-ayr",
+      "name": "The Pavilion, Ayr",
+      "group": "hardcore",
+      "city": "Ayr",
+      "genres": [
+        "Hardcore"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bayr pavilion\\b",
+        "\\bpavilion,? ayr\\b"
+      ],
+      "search": [
+        "ayr pavilion rave 1993"
+      ]
+    },
+    {
+      "id": "the-rhumba-club",
+      "name": "The Rhumba Club",
+      "group": "house",
+      "city": "Scotland",
+      "genres": [
+        "House"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\brhumba club\\b"
+      ],
+      "search": [
+        "rhumba club scotland"
+      ]
     }
   ]
 }
