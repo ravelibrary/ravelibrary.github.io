@@ -9,6 +9,8 @@ let dock = null;
 let scTimer = null;
 let onUnlock = false; // the queue is waiting for the phone to be unlocked
 let heard = false; // whether it is really making a noise, as opposed to being told to
+let from = 0; // how far in to start, in seconds, when somebody picked a tune
+let skip = null; // moves whatever is playing to another point, if its player lets us
 const scripts = new Map();
 
 function loadScript(src) {
@@ -25,9 +27,9 @@ function loadScript(src) {
 function embed(set) {
   const k = set.key;
   if (set.platform === 'mixcloud') return { src: `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=1&feed=${encodeURIComponent(k)}`, height: 60 };
-  if (set.platform === 'youtube') return { src: `https://www.youtube-nocookie.com/embed/${k}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`, video: true };
-  if (set.platform === 'soundcloud') return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/' + k)}&auto_play=true&show_comments=false&show_teaser=false&visual=false&color=%23ffd84a`, height: set.crate ? 0 : 120 };
-  if (set.platform === 'odysee') return { src: `https://odysee.com/$/embed/${encodeURI(k)}?autoplay=1`, video: true };
+  if (set.platform === 'youtube') return { src: `https://www.youtube-nocookie.com/embed/${k}?autoplay=1${from ? `&start=${from}` : ''}&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`, video: true };
+  if (set.platform === 'soundcloud') return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/' + k)}&auto_play=true&show_comments=false&show_teaser=false&visual=false&color=%23ffd84a`, height: 120 };
+  if (set.platform === 'odysee') return { src: `https://odysee.com/$/embed/${encodeURI(k)}?autoplay=1${from ? `&t=${from}` : ''}`, video: true };
   if (set.platform === 'hearthis') return { src: `https://app.hearthis.at/embed/${encodeURIComponent(set.embed)}/transparent_black/?hcolor=&color=&style=2&block_size=2&block_space=1&background=1&waveform=0&cover=0&autoplay=1&css=`, height: 150 };
   // The Internet Archive and podcasts let a recording be streamed straight from its own address, so the phone's own player is used.
   // That keeps going with the screen locked and shows the set on the lock screen.
@@ -45,11 +47,13 @@ function embed(set) {
 const tape = document.createElement('audio');
 tape.controls = true; tape.preload = 'auto';
 let handlers = {};
-for (const ev of ['playing', 'waiting', 'pause', 'ended', 'error', 'timeupdate', 'stalled']) tape.addEventListener(ev, () => handlers[ev]?.());
+for (const ev of ['loadedmetadata', 'playing', 'waiting', 'pause', 'ended', 'error', 'timeupdate', 'stalled']) tape.addEventListener(ev, () => handlers[ev]?.());
 
 function setPlaying(on) { dock?.classList.toggle('is-playing', on); }
 // Sets that open somewhere else: a collector's own site.
 export const elsewhere = (set) => set.platform === 'web';
+// Players that can be started part of the way in. HearThis can't.
+export const canSkip = (set) => ['podcast', 'archive', 'youtube', 'soundcloud', 'mixcloud', 'odysee'].includes(set.platform);
 function goTo(url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
 function sound(on) { heard = on; setPlaying(on); }
 // Tells the phone this page plays music, not sound effects. Players from other sites can't say so for themselves.
@@ -57,7 +61,8 @@ function musicPage() { try { if (navigator.audioSession) navigator.audioSession.
 
 function wire(set, frame) {
   const stillThis = () => current && current.id === set.id;
-  heard = false;
+  const start = from;
+  heard = false; skip = null;
   // Another site's player puts its own name on the lock screen, so ours is taken off first.
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = null;
@@ -66,6 +71,7 @@ function wire(set, frame) {
   if (frame.tagName === 'AUDIO' || frame.tagName === 'VIDEO') {
     const note = dock.querySelector('.dock-note') || document.createElement('p');
     const on = {
+      loadedmetadata: () => { if (start && stillThis()) frame.currentTime = start; },
       playing: () => { if (stillThis()) { heard = true; setPlaying(true); note.hidden = true; } },
       waiting: () => { if (stillThis()) note.hidden = false; },
       pause: () => { if (stillThis()) { heard = false; setPlaying(false); } },
@@ -83,6 +89,7 @@ function wire(set, frame) {
       // With the screen locked, an iPhone goes to sleep the moment a recording ends, so the next one is put on just before that.
       timeupdate: () => { if (document.hidden && stillThis() && frame.duration > 60 && frame.duration - frame.currentTime < 1.5 && store.queue().some((id) => { const s = lib.byId.get(id); return s && playsHere(s); })) player.next(true); },
     };
+    skip = (to) => { frame.currentTime = to; frame.play()?.catch(() => {}); };
     if (frame === tape) handlers = on; else for (const [k, fn] of Object.entries(on)) frame.addEventListener(k, fn);
     frame.play()?.catch((err) => { if (err.name === 'NotAllowedError') note.hidden = true; }); // the phone wants a tap on the play button first
     if ('mediaSession' in navigator) {
@@ -100,7 +107,9 @@ function wire(set, frame) {
       if (!stillThis() || !window.Mixcloud) return;
       const w = window.Mixcloud.PlayerWidget(frame);
       w.ready.then(() => {
-        w.events.play.on(() => stillThis() && sound(true));
+        let to = start; // it can only be moved along once it is going
+        w.events.play.on(() => { if (!stillThis()) return; sound(true); if (to) { w.seek(to); to = 0; } });
+        skip = (at) => { w.seek(at); w.play(); };
         w.events.pause.on(() => stillThis() && sound(false));
         w.events.progress.on(() => { if (stillThis() && !heard) sound(true); }); // it may have started before we were listening
         w.events.ended.on(() => stillThis() && player.next(true));
@@ -109,16 +118,19 @@ function wire(set, frame) {
   } else if (set.platform === 'soundcloud') {
     loadScript('https://w.soundcloud.com/player/api.js').then(() => {
       if (!stillThis() || !window.SC) return;
-      const w = window.SC.Widget(frame);
+      const w = window.SC.Widget(frame); let to = start;
       w.bind(window.SC.Widget.Events.PLAY, () => {
         if (!stillThis()) return;
         sound(true);
-        if (set.crate) w.getCurrentSound((x) => { const name = dock.querySelector('.dock-title strong'); if (stillThis() && x?.title && name) name.textContent = x.title; }); // say which set out of the crate it is
+        if (to) { w.seekTo(to * 1000); to = 0; }
       });
+      skip = (at) => { w.seekTo(at * 1000); w.play(); };
       w.bind(window.SC.Widget.Events.PAUSE, () => stillThis() && sound(false));
-      w.bind(window.SC.Widget.Events.FINISH, () => stillThis() && !set.crate && player.next(true)); // a crate goes on to its own next one
+      w.bind(window.SC.Widget.Events.FINISH, () => stillThis() && player.next(true));
     }).catch(() => {});
   } else if (set.platform === 'youtube') {
+    const tell = (func, ...args) => frame.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    skip = (at) => { tell('seekTo', at, true); tell('playVideo'); };
     frame.addEventListener('load', () => {
       clearInterval(scTimer);
       let n = 0;
@@ -148,22 +160,21 @@ function render() {
   const queued = store.queue().length;
   const event = lib.eventById.get(set.events[0]);
   dock.hidden = false;
-  dock.className = 'dock' + (e.video ? ' dock-video' : '') + (set.crate ? ' dock-crate' : '');
+  dock.className = 'dock' + (e.video ? ' dock-video' : '');
   dock.style.setProperty('--c1', event?.colors?.[0] || '#FF4D97');
   dock.style.setProperty('--c2', event?.colors?.[1] || '#FFD84A');
   dock.innerHTML = `
     <div class="dock-bar">
       <span class="reels" aria-hidden="true">${icon('reel')}${icon('reel')}</span>
-      ${set.crate ? `<a class="dock-title" href="#/crates"><strong>${esc(set.title)}</strong><span>${esc(set.line)}</span></a>` : `<button class="dock-title" data-action="details" data-id="${set.id}" aria-label="Set details">
+      <button class="dock-title" data-action="details" data-id="${set.id}" aria-label="Set details">
         <strong>${esc(headline(set))}</strong>
         <span>${esc(eventLine(set))}${fmtDate(set) ? `<i>${esc(fmtDate(set))}</i>` : ''}</span>
-      </button>`}
+      </button>
       ${queued ? `<button class="icon-btn" data-action="next" aria-label="Play next in queue (${queued} waiting)">${icon('next')}<b class="badge">${queued}</b></button>` : ''}
-      ${set.crate ? `<button class="icon-btn" data-action="crate-list" aria-expanded="true" aria-label="List of sets">${icon('list')}</button>` : ''}
       <a class="icon-btn" href="${esc(set.url)}" target="_blank" rel="noopener" aria-label="Open on ${PLATFORM_NAME[set.platform]}">${icon('out')}</a>
       <button class="icon-btn" data-action="stop" aria-label="Close player">${icon('close')}</button>
     </div>
-    <div class="dock-frame" style="${e.video || e.audio || set.crate ? '' : `height:${e.height}px`}">
+    <div class="dock-frame" style="${e.video || e.audio ? '' : `height:${e.height}px`}">
       ${e.audio ? `<p class="dock-note">Starting. ${set.platform === 'podcast' ? 'This' : 'The Internet Archive'} can take a few seconds.</p>` : e.film ? `<video controls autoplay playsinline preload="metadata" src="${esc(e.film)}"></video>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
     </div>`;
   document.body.classList.add('has-dock');
@@ -175,11 +186,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && on
 
 export const player = {
   current: () => current,
-  play(set) {
+  // at is how far in to start, in seconds. If the set is already on, it just moves there.
+  play(set, at = 0) {
     if (elsewhere(set)) { store.played(set.id); store.dequeue(set.id); goTo(set.url); return; }
-    current = set; onUnlock = false;
+    if (at && skip && current?.id === set.id) return skip(at);
+    current = set; from = at; onUnlock = false;
     musicPage();
-    if (!set.crate) { store.played(set.id); store.dequeue(set.id); }
+    store.played(set.id); store.dequeue(set.id);
     render();
     setPlaying(true);
     document.dispatchEvent(new CustomEvent('player:change'));
@@ -194,7 +207,7 @@ export const player = {
     if (set) this.play(set);
     else if (auto) { setPlaying(false); onUnlock = asleep && waiting.length > 0; }
   },
-  stop() { current = null; clearInterval(scTimer); render(); document.dispatchEvent(new CustomEvent('player:change')); },
+  stop() { current = null; skip = null; clearInterval(scTimer); render(); document.dispatchEvent(new CustomEvent('player:change')); },
   refresh() {
     // Queue changed: update the "next" button without reloading the iframe.
     if (!current || !dock) return;
