@@ -242,7 +242,7 @@ select { background: var(--ink-2); border: 1px solid var(--line); border-radius:
 .night::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(180deg, var(--c1), var(--c2)); }
 .night:hover strong { color: var(--hi); }
 .night-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.night-text time { font: 500 14.5px/1.2 var(--tight); color: var(--mute); font-variant-numeric: tabular-nums; }
+.night-text time { font: 500 14.5px/1.2 var(--tight); color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .night-text strong { font: 600 20px/1.12 var(--tight); }
 .night-text span { font-size: 14.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .night-count { font: 700 26px/0.9 var(--tight); text-align: center; }
