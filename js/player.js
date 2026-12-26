@@ -1,6 +1,6 @@
 // The player dock. Sets play through each site's own embedded player, so the audio never leaves the original upload.
 
-import { PLATFORM_NAME, headline, eventLine, fmtDate, lib, playsHere } from './data.js';
+import { PLATFORM_NAME, headline, eventLine, fmtDate, lib, playsHere, spareOf } from './data.js';
 import { store } from './store.js';
 import { icon, esc } from './ui.js';
 import { musicPage } from './phone.js';
@@ -71,13 +71,21 @@ function wire(set, frame) {
       waiting: () => { if (stillThis()) note.hidden = false; },
       pause: () => { if (stillThis()) { heard = false; setPlaying(false); } },
       ended: () => stillThis() && player.next(true),
-      error: () => { if (stillThis()) { setPlaying(false); note.hidden = false; note.textContent = 'The Internet Archive is not answering. Try again in a minute, or open it with the arrow above.'; } },
+      error: async () => {
+        if (!stillThis()) return;
+        heard = false; setPlaying(false); note.hidden = false;
+        note.textContent = 'The Internet Archive is not answering. Try again in a minute, or open it with the arrow above.';
+        const spare = await spareOf(set).catch(() => null);
+        if (!spare || current !== set) return;
+        note.innerHTML = `The Internet Archive is not answering. <button class="link" type="button">Play the copy on ${PLATFORM_NAME[spare.platform]}</button>`;
+        note.querySelector('button').onclick = () => player.play(spare);
+      },
       // With the screen locked, an iPhone goes to sleep the moment a recording ends, so the next one is put on just before that.
       timeupdate: () => { if (document.hidden && stillThis() && frame.duration > 60 && frame.duration - frame.currentTime < 1.5 && store.queue().some((id) => { const s = lib.byId.get(id); return s && playsHere(s); })) player.next(true); },
     };
     gauge = async () => frame.currentTime;
     if (frame === tape) handlers = on; else for (const [k, fn] of Object.entries(on)) frame.addEventListener(k, fn);
-    frame.play()?.catch(() => { note.hidden = true; });
+    frame.play()?.catch((err) => { if (err.name === 'NotAllowedError') note.hidden = true; }); // the phone wants a tap on the play button first
     if ('mediaSession' in navigator) {
       const event = lib.eventById.get(set.events[0]);
       navigator.mediaSession.metadata = new MediaMetadata({ title: headline(set), artist: [eventLine(set), fmtDate(set)].filter(Boolean).join(', '), album: event?.name || 'Rave Library', artwork: [{ src: new URL('icons/icon-192.png', document.baseURI).href, sizes: '192x192', type: 'image/png' }] });
