@@ -156,7 +156,7 @@ export function readName(file, itemTitle, has) {
   }
 
   // Everything else: the file's own name, with the folder or item it sits in filling in the event and date.
-  let base = squash(raw.replace(/\+/g, ' ').replace(/_{1,}/g, ' ').replace(/\s*-?\s*ravetapes\.uk\s*/i, ' '));
+  let base = squash(raw.replace(/^\d{2,4}-(?=[A-Z])/, '').replace(/-(?:\d+kbps-)?KMA$/i, '').replace(/\+/g, ' ').replace(/_{1,}/g, ' ').replace(/\s*-?\s*ravetapes\.uk\s*/i, ' '));
   const plain = /^(?:\d+\s*)?(?:track|tape|side|cd|disc|part|untitled|audio)?\s*[-.]?\s*\d*\s*(?:side)?\s*[ab]?$/i;
   while (plain.test(base) && folders.length) base = squash(folders.pop().replace(/_/g, ' '));
   let side = '';
@@ -184,12 +184,15 @@ export function recordings(id, meta, has) {
   const plainStem = (n) => stem(n).replace(/_(?:\d{2,3}kb|vbr|sample)$/i, '');
   for (const f of files) { const k = plainStem(f.source === 'derivative' && typeof f.original === 'string' && AUDIO.test(f.original) ? f.original : f.name); if (!byStem.has(k)) byStem.set(k, []); byStem.get(k).push(f); }
   const best = new Map();
+  // An item called "Mickey Finn, Live at One Nation" that holds hundreds of tapes is really somebody's whole
+  // collection, so its name says nothing about the other recordings and must not be lent to them.
+  const mixed = byStem.size > 8 && Boolean(has.dj && has.dj(title));
   for (const group of byStem.values()) {
     const original = group.find((f) => f.source === 'original') || group[0];
     const length = Math.max(...group.map((f) => secs(f.length)));
     if (length ? length < 600 : +original.size < 12e6) continue;
     const play = (film && (group.filter((f) => f.source === 'derivative').sort((a, b) => a.size - b.size)[0] || (+original.size < 3e9 && original))) || (PLAYS.test(original.name) && original) || group.filter((f) => PLAYS.test(f.name)).sort((a, b) => b.size - a.size)[0] || original;
-    const r = readName(original.name, title, has);
+    const r = readName(original.name, mixed ? '' : title, has);
     if (RADIO.test(r.title) || RADIO.test(original.name) || r.title.length < 6) continue;
     const rate = length ? Math.min(320, (+original.size * 8) / length / 1000) : 64;
     // Two files with one name in a tape release are its two sides, not two copies.
@@ -200,5 +203,7 @@ export function recordings(id, meta, has) {
     if (old && (old.rate > rate || (old.rate === rate && old.length >= length))) continue;
     best.set(r.title, { key: id + '/' + play.name, title: r.title, venue: r.venue, length: Math.round(length), rate, place });
   }
-  return [...best.values()];
+  const list = [...best.values()];
+  list.mixed = mixed;
+  return list;
 }
