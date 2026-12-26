@@ -1,0 +1,935 @@
+[
+ {
+  "e": "quadrant-park",
+  "d": "1990",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/quadrantpark90.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1990",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/raindance-1stbirthday-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/raindance-1stbirthday-f.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1990",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/raindance5.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/raindance5b.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1990",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/raindance6.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/raindance6b.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1990",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/raindance9.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/raindance9b.jpg"
+ },
+ {
+  "e": "storm",
+  "d": "1990-03",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/storm-mar90-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/storm-mar90-f.jpg"
+ },
+ {
+  "e": "storm",
+  "d": "1990-08",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/storm-aug90-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/storm-aug90-f.jpg"
+ },
+ {
+  "e": "quadrant-park",
+  "d": "1990-10",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/quadrantpark-oct90.jpg"
+ },
+ {
+  "e": "storm",
+  "d": "1990-10",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/storm-oct90-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1990/flyers/storm-oct90-f.jpg"
+ },
+ {
+  "e": "dreamscape",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/supernova2-b.JPG",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/supernova2-f.JPG"
+ },
+ {
+  "e": "eclipse",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/BBH-eclipse91-b.JPG",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/BBH-eclipse91-f.JPG"
+ },
+ {
+  "e": "eclipse",
+  "d": "1991",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/eclipse2b.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/eclipseT2-2-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/eclipseT2-2-f.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/fantazia-ec1-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/fantazia-ec1-f.jpg"
+ },
+ {
+  "e": "helter-skelter",
+  "d": "1991",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/helter2.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/helter2b.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/andromeda2-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/andromeda2-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pande_cleos_12_91.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pande_cleos_12_91a.jpg"
+ },
+ {
+  "e": "perception",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/perception-fever-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/perception-fever-f.jpg"
+ },
+ {
+  "e": "perception",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/perception-ulev-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/perception-ulev-f.jpg"
+ },
+ {
+  "e": "perception",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/perception-whc-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/perception-whc-f.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1991",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/raindance2.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/raindance2b.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1991",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/raindance3.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/raindance3b.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1991",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/raindance4.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/raindance4b.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1991",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/raindance8.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/raindance8b.jpg"
+ },
+ {
+  "e": "universe",
+  "d": "1991",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/universe-techno-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/universe-techno-f.jpg"
+ },
+ {
+  "e": "storm",
+  "d": "1991-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/storm-may91-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/storm-may91-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991-05-11",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pande_tom_11_05_91.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991-05-11",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pande_tom_11_05_91_pre.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991-05-11",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pande_tom_11_05_91a.jpg"
+ },
+ {
+  "e": "energy",
+  "d": "1991-05-17",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/energy-17may91-b.JPG",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/energy-17may91-f.JPG"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991-05-25",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/91_05_25__Pandemonium-Bang, Stirchley/pande_bang_25_05_91a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991-05-25",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pande_bang_25_05_91.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1991-07-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/newage-5jul91-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/newage-5jul91-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991-07-20",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pande_plus_20_07_91.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991-07-20",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pande_plus_20_07_91a.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1991-08",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/eclipse-aug91-2.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1991-08",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/eclipse-aug91-back.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/eclipse-aug91.jpg"
+ },
+ {
+  "e": "interdance",
+  "d": "1991-08",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/interdance-aug91-b.JPG",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/interdance-aug91-f.JPG"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1991-08",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pandemonium-aug91.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/pandemonium-aug91b.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1991-09",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/amnesia-sept91.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1991-09",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/eclipse-sept91-b.JPG",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/eclipse-sept91-f.JPG"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1991-10",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/amnesia-oct91-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/amnesia-oct91-f.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1991-10",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/newage-oct91-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/newage-oct91-f.jpg"
+ },
+ {
+  "e": "energy",
+  "d": "1991-10",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/energy-oct91-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/Eclipse/flyers/energy-oct91-f.jpg"
+ },
+ {
+  "e": "shelleys",
+  "d": "1991-12",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/flyers/shelleys-dec91.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1991-12-14",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/91_12_14__Amnesia House-Donnington 2/amnesia3.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/91_12_14__Amnesia House-Donnington 2/amnesia3b.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1991-12-31",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/91_12_31__Fantazia-Westpoint/fantazia-westpoint-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/91_12_31__Fantazia-Westpoint/fantazia-westpoint-f.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1991-12-31",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/91_12_31__Raindance/raindancenye-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/91_12_31__Raindance/raindancenye-f.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1991-12-31",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1991/91_12_31__Raindance/raindancenye91-pre-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1991/91_12_31__Raindance/raindancenye91-pre-f.jpg"
+ },
+ {
+  "e": "adrenalin",
+  "d": "1992",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/adrenalin1-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/adrenalin1-f.jpg"
+ },
+ {
+  "e": "dance-planet",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/danceplanet.jpg"
+ },
+ {
+  "e": "desire",
+  "d": "1992",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/desire92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/desire92.jpg"
+ },
+ {
+  "e": "dreamscape",
+  "d": "1992",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/supernova3-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/supernova3-f.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1992",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/eclipse-mayday-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/eclipse-mayday-f.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1992",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/fantazia-p6-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/fantazia-p6-f.jpg"
+ },
+ {
+  "e": "fibre-optic",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/fibreoptic.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pademonium-jj.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_03_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_03_92_flyer_2.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_03_92_flyer_3.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_03_92a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_04_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_04_92_flyer_2.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_04_92_flyer_3.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_04_92_flyer_4.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_04_92a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_05_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_05_92_flyer_2.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_05_92a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_06_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_06_92a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_08_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_08_92a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_09_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_09_92_flyer_2.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_09_92a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_12_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_j_jays_12_92a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/pande-sept-f.jpg"
+ },
+ {
+  "e": "perception",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/perception.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest3b.jpg"
+ },
+ {
+  "e": "raindance",
+  "d": "1992",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/raindance-nye-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/raindance-nye-f.jpg"
+ },
+ {
+  "e": "universe",
+  "d": "1992",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/universe-intoorbit-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/universe-intoorbit-f.jpg"
+ },
+ {
+  "e": "universe",
+  "d": "1992",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/universe-under-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/universe-under-f.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1992-02-21",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_02_21_Fantazia-Second Sight/fantazia-secondsight-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_02_21_Fantazia-Second Sight/fantazia-secondsight-f.jpg"
+ },
+ {
+  "e": "dreamscape",
+  "d": "1992-02-28",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_02_28__Dreamscape 2/dreamscape2-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_02_28__Dreamscape 2/dreamscape2-f.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1992-04",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/amnesia-eclipse-apr92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/amnesia-eclipse-apr92-f.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1992-04",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/amnesia-buzzapr92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/amnesia-buzzapr92-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-04",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-apr92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-apr92-f.jpg"
+ },
+ {
+  "e": "dreamscape",
+  "d": "1992-04-10",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_04_10__Dreamscape 3/dreamscape3-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_04_10__Dreamscape 3/dreamscape3-f.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1992-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/amnesia-eclipse-may92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/amnesia-eclipse-may92-f.jpg"
+ },
+ {
+  "e": "club-kinetic",
+  "d": "1992-05",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/kinetic-may92.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/kinetic-may92b.jpg"
+ },
+ {
+  "e": "dance-planet",
+  "d": "1992-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/danceplanet-may92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/danceplanet-may92-f.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1992-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/bangintunes-may92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/bangintunes-may92-f.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1992-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/eclipse-may92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/eclipse-may92-f.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1992-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/newage-may92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/newage-may92-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-may92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-may92-f.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1992-05-15",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_05_15__Fantazia-Summertime/fantazia-sumertime-may92-back.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_05_15__Fantazia-Summertime/fantazia-sumertime-may92.jpg"
+ },
+ {
+  "e": "dreamscape",
+  "d": "1992-05-29",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_05_29__Dreamscape 4/dreamscape4-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_05_29__Dreamscape 4/dreamscape4-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-05-30",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_quest_30_05_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-05-30",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_quest_30_05_92a.jpg"
+ },
+ {
+  "e": "interdance",
+  "d": "1992-06",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/interdance-june92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/interdance-june92-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-06",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-jun92.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-jun92b.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-06-13",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_06_13__Pandemonium-Andromeda 3/pandemonium-andromeda3-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_06_13__Pandemonium-Andromeda 3/pandemonium-andromeda3-f.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1992-06-27",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_06_27__Amnesia House-Book of Love/amnesia-bookoflove-back.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_06_27__Amnesia House-Book of Love/amnesia-bookoflove.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1992-07-25",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_07_25__Fantazia-One Step Beyond/fantazia-castled-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_07_25__Fantazia-One Step Beyond/fantazia-castled-f.jpg"
+ },
+ {
+  "e": "obsession",
+  "d": "1992-08",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Park Hall, Wormelow/obsession-aug92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Park Hall, Wormelow/obsession-aug92-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-08",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/pandemonium-aug92.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-08",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/Quest-aug92.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-aug92-b.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-08",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-aug92-2-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-08-01",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_quest_01_08_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-08-01",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_quest_01_08_92a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-08-28",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_here_28_08_92_pre.jpg"
+ },
+ {
+  "e": "eclipse",
+  "d": "1992-09",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/edge-sep92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/edge-sep92-f.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1992-09",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/fantazia-quest-sept92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/fantazia-quest-sept92-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-09",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-sept92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-sept92-f.jpg"
+ },
+ {
+  "e": "universe",
+  "d": "1992-09-11",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_09_11__Universe-Mind Body Soul/universe-mind.jpg"
+ },
+ {
+  "e": "labrynth",
+  "d": "1992-10",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/laberynth-oct92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/laberynth-oct92-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-10",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-oct92-b-2.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-10",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-oct92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-oct92-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-10",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-oct92-f-2.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-10-17",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_quest_17_10_92.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-10-17",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_quest_17_10_92_flyer_2.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-10-17",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_quest_17_10_92_flyer_2a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1992-10-17",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/JJays, Wolverhampton/pande_quest_17_10_92a.jpg"
+ },
+ {
+  "e": "obsession",
+  "d": "1992-10-30",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_10_30__Obsession-3rd Dimension/obsession2.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_10_30__Obsession-3rd Dimension/obsession2b.jpg"
+ },
+ {
+  "e": "labrynth",
+  "d": "1992-11",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/laberynth-nov92-f.jpg"
+ },
+ {
+  "e": "labrynth",
+  "d": "1992-11",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/flyers/labrynth-nov92-b.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1992-11-27",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_11_27__Fantazia-Showcase/fantazia-showcase-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_11_27__Fantazia-Showcase/fantazia-showcase-f.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1992-12",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/amnesia-dec92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/amnesia-dec92-f.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1992-12",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/amnesia-edge-dec92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Eclipse, Coventry/amnesia-edge-dec92-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1992-12",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-dec92-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/Quest, Wolverhampton/quest-dec92-f.jpg"
+ },
+ {
+  "e": "dreamscape",
+  "d": "1992-12-18",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_12_18__Dreamscape 5/dreamscape5-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_12_18__Dreamscape 5/dreamscape5-f.jpg"
+ },
+ {
+  "e": "fantazia",
+  "d": "1992-12-31",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1992/92_12_31__Fantazia/fantazia-nye9293-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1992/92_12_31__Fantazia/fantazia-nye9293-f.jpg"
+ },
+ {
+  "e": "club-kinetic",
+  "d": "1993",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/Club Kinetic, Stoke/kinetic4.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/Club Kinetic, Stoke/kinetic4b.jpg"
+ },
+ {
+  "e": "dance-planet",
+  "d": "1993",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/danceplanet-mission-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/danceplanet-mission-f.jpg"
+ },
+ {
+  "e": "fibre-optic",
+  "d": "1993",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/Quest, Wolverhampton/fibreoptic-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/Quest, Wolverhampton/fibreoptic-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/The Institute, Birmingham/pandemonium-mag7-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/The Institute, Birmingham/pandemonium-mag7-f.jpg"
+ },
+ {
+  "e": "club-kinetic",
+  "d": "1993-01",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/Club Kinetic, Stoke/kinetic-jan93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/Club Kinetic, Stoke/kinetic-jan93-f.jpg"
+ },
+ {
+  "e": "dance-planet",
+  "d": "1993-01",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/danceplanet-jan93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/danceplanet-jan93-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1993-01",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/Quest, Wolverhampton/quest-jan93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/Quest, Wolverhampton/quest-jan93-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-01-29",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/The Institute, Birmingham/pande_and_04_29_01_93_flyer_2.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-01-29",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/The Institute, Birmingham/pande_and_04_29_01_93a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-02",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/The Institute, Birmingham/pandemonium-feb93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/The Institute, Birmingham/pandemonium-feb93-f.jpg"
+ },
+ {
+  "e": "vision",
+  "d": "1993-02-12",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_02_12__Vision-Return of the Warehouse Concept pt1/vision-feb93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_02_12__Vision-Return of the Warehouse Concept pt1/vision-feb93-f.jpg"
+ },
+ {
+  "e": "vision",
+  "d": "1993-03",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/vision-mar93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/vision-mar93-f.jpg"
+ },
+ {
+  "e": "dance-planet",
+  "d": "1993-03-19",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_03_19__Dance Planet-The Detonator/danceplaney-mar93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_03_19__Dance Planet-The Detonator/danceplaney-mar93-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1993-04",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/Quest, Wolverhampton/quest-apr93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/Quest, Wolverhampton/quest-apr93-f.jpg"
+ },
+ {
+  "e": "world-dance",
+  "d": "1993-04",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/worlddance-apr93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/worlddance-apr93-f.jpg"
+ },
+ {
+  "e": "obsession",
+  "d": "1993-04-02",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_04_02__Obsession-Passion/obsession-passion-apr93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_04_02__Obsession-Passion/obsession-passion-apr93-f.jpg"
+ },
+ {
+  "e": "obsession",
+  "d": "1993-04-02",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_04_02__Obsession-Passion/obsession-passion2.jpg"
+ },
+ {
+  "e": "dance-trance",
+  "d": "1993-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/dancetrance-may93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/dancetrance-may93-f.jpg"
+ },
+ {
+  "e": "quest",
+  "d": "1993-05",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/Quest, Wolverhampton/quest-may93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/Quest, Wolverhampton/quest-may93-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-05-02",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_05_02__Pandemonium-Andromeda 5/pande-andromenda5-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_05_02__Pandemonium-Andromeda 5/pande-andromenda5-f.jpg"
+ },
+ {
+  "e": "amnesia-house",
+  "d": "1993-07",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/amnesia-jul93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/amnesia-jul93-f.jpg"
+ },
+ {
+  "e": "dance-planet",
+  "d": "1993-07",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/danceplanet-jul93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/danceplanet-jul93-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-07",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/The Institute, Birmingham/pandemonium-awol-jul93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/The Institute, Birmingham/pandemonium-awol-jul93-f.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-07-23",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_07_23__Pandemonium-Andromeda 6/andromeda6-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_07_23__Pandemonium-Andromeda 6/andromeda6-f.jpg"
+ },
+ {
+  "e": "universe",
+  "d": "1993-08-14",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_08_14__Universe-Big Love/biglove-back.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_08_14__Universe-Big Love/biglove.jpg"
+ },
+ {
+  "e": "obsession",
+  "d": "1993-09",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/obsession-sept93-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/flyers/obsession-sept93-f.jpg"
+ },
+ {
+  "e": "dance-planet",
+  "d": "1993-09-17",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_09_17__Dance Planet-Pure Energy/danceplanet-pureenergy-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_09_17__Dance Planet-Pure Energy/danceplanet-pureenergy-f.jpg"
+ },
+ {
+  "e": "helter-skelter",
+  "d": "1993-09-17",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_09_17__Helter Skelter 1/helter3.jpg",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_09_17__Helter Skelter 1/helter3b.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-10-29",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_10_29__Pandemonium-4th Anniversary/pande_and_04_29_01_93_flyer_2.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-10-29",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_10_29__Pandemonium-4th Anniversary/pande_and_04_29_01_93a.jpg"
+ },
+ {
+  "e": "pandemonium",
+  "d": "1993-12-31",
+  "b": "uk-rave-mixtapes-1988-1993-complete/1993/93_12_31__Pandemonium-Andromeda 7/pandemonium-mag7-b.jpg",
+  "f": "uk-rave-mixtapes-1988-1993-complete/1993/93_12_31__Pandemonium-Andromeda 7/pandemonium-mag7-f.jpg"
+ }
+]
