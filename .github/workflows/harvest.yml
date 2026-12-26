@@ -61,3 +61,12 @@ jobs:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/lane.sh
+      # If a round could not be saved, keep a copy so that it can be put back by hand.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsaved-${{ matrix.lane }}
+          path: |
+            data/raw
+            data/state
+          retention-days: 7
