@@ -9,13 +9,17 @@ const STOP = new Set(('set sets for live mix mixed side part tape cd special rec
   'classics birthday nye pt promo studio unknown various guest guests arena room main rip ripped master recording tapepack pack ' +
   'show radio session sessions way old skool oldskool hardcore rave night nite presents present intro outro free download dl mp3 wav ' +
   'best of all stars allstars reunion back to with and vs b2b at by debut bday anthems tribute weekender festival stage tent ' +
-  'unknown??? ??? tbc n/a na last first final opening closing warm up warmup after party afterparty').split(' '));
+  'unknown??? ??? tbc n/a na last first final opening closing warm up warmup after party afterparty featuring va ii iii iv vi vii viii ix').split(' '));
+
+// Fine as part of a name ("Summer Slammer") but never the whole of one.
+const LONE = new Set(('sat sun mon tue tues wed thu thur thurs fri saturday sunday monday tuesday wednesday thursday friday drum ministry club uk ' +
+  'essential summer winter spring autumn video wmv tracklist usa history masters sanctuary no friday\'s the a dj mc live part').split(' '));
 
 const WEAK = new Set(('space dream rush fade finn ace storm styles scott marcus ell joker marley junior smiley madness reality haze rage fats ' +
   'impact direct matrix destroy infinity banks trace hype producer supreme demand pilgrim vibes recon breeze lyric beatz impulse nitro ' +
   'nemesis elliot spinner expression irwin welly bowa fallout goldie sasha fergie zinc pooch devotion dair moose foxy terrorist flux det ' +
   'ruff odyssey conrad kaos obie hectic dynamite navigator lenni trigga fearless paulo simz noya sy ss dna fabio brisk druid seduction ' +
-  'scorpio warlock phantasy junior hooley holty kashi hazard friction fluid excel tango mongoose bailey alchemist darwin energy ufo profile probe optical frisky escape swift digital static massive freestyle shocker presha jet steal felon rhymes tempo phantom biggie octane mayhem blacka funsta rudd sugars supa pascal wildchild marky heist baron twista moonie stylus sappo luna slam surgeon digweed tiesto gemini judge sparks creed neat viper wiley tempa kurt melvin dolphin cally choony sides illusion attack crossfade destiny scotty rapture flame frenzy karma fever eclipse compulsion adrenalin').split(' '));
+  'scorpio warlock phantasy junior hooley holty kashi hazard friction fluid excel tango mongoose bailey alchemist darwin energy ufo profile probe optical frisky escape swift digital static massive freestyle shocker presha jet steal felon rhymes tempo phantom biggie octane mayhem blacka funsta rudd sugars supa pascal wildchild marky heist baron twista moonie stylus sappo luna slam surgeon digweed tiesto gemini judge sparks creed neat viper wiley tempa kurt melvin dolphin cally choony sides illusion attack crossfade destiny scotty rapture flame frenzy karma fever eclipse compulsion adrenalin connie stamina nosferatu').split(' '));
 
 const PLACES = new Set(('sunderland newcastle doncaster leeds sheffield scarborough hull howden york manchester liverpool coventry stoke ' +
   'northampton london birmingham wakefield bradford morley mansfield skegness blackburn middlesbrough gateshead durham glasgow edinburgh ' +
@@ -34,7 +38,7 @@ const TAG_GENRES = [
 ];
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const clean = (s) => s.replace(/[\u2018\u2019\u0060\u00B4]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+const clean = (s) => s.replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').replace(/\bmike\s+['"(]*ruff\s?cut['")]*(?:\s+lloyd)?/ig, 'Mike Ruff Cut Lloyd').replace(/[\u2018\u2019\u0060\u00B4]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 
 function yearFrom(y) {
   y = String(y).replace("'", '');
@@ -218,14 +222,14 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       return ' , ';
     });
     if (opts.knownOnly) return;
-    for (let part of rest.split(/\s*(?:,|&|\+|\/|\bb2b\b|\bvs?\b\.?|\band\b|\bn\b|\bx\b|\bft\.?\b|\bfeat\.?\b)\s*/i)) {
+    for (let part of rest.split(/\s*(?:,|&|\+|\/|(?<![\p{L}\p{N}'])(?:b2b|vs?\.?|and|n|x|ft\.?|feat\.?|featuring)(?![\p{L}\p{N}']))\s*/iu)) {
       part = part.replace(/["*!?.…~#]+/g, ' ').replace(/^['\s-]+|['\s-]+$/g, '').replace(/\s+/g, ' ').trim();
       if (!part || /\d/.test(part) || /www|\bcom\b|promotions?$|records$|radio$/i.test(part)) continue;
       const words = part.split(' ');
       const cut = words.findIndex((w) => STOP.has(w.toLowerCase().replace(/[^a-z?/]/g, '')));
       if (cut !== -1 && known) continue; // "Space debut set for ..." is a description, not another name
       const kept = (cut === -1 ? words : words.slice(0, cut)).filter((w) => !/^(?:dj|mc|djs|mcs)$/i.test(w));
-      if (!kept.length || kept.length > 3) continue;
+      if (!kept.length || kept.length > 3 || kept.every((w) => LONE.has(w.toLowerCase()))) continue;
       const place = kept.join('-').toLowerCase();
       if (PLACES.has(place) || kept.every((w) => PLACES.has(w.toLowerCase()))) { if (!out.city) out.city = titleCase(kept.join(' ')); continue; }
       const name = titleCase(kept.join(' '));
@@ -298,6 +302,8 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     for (const h of hits) blank(h.s, h.t);
     if (date.span) blank(date.span[0], date.span[1]);
     let work = chars.join('').replace(/\u0001+/g, ' | ');
+    // The sound is not a person: "Drum & Bass", "Happy Hardcore", "Power Hour".
+    work = work.replace(/\bdrum\s*(?:'?n'?|and|&|\+)\s*bass\b|\bd\s?(?:&|n)\s?b\b|\b(?:happy|uplifting|hard|speed|acid|uk) (?:hardcore|trance|house|techno|garage)\b|\bpower hour\b/ig, ' ');
 
     let part = null;
     work = work.replace(/\(?\b(side\s*(?:a|b|one|two|[12])|part\s*\d+|pt\.?\s*\d+|cd\s*\d+|tape\s*\d+|disc\s*\d+)\b\)?/i, (m, p) => { part = titleCase(p.replace(/\s+/g, ' ')); return ' | '; });
@@ -355,7 +361,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
 
     // People.
     const out = { dj: new Set(), mc: new Set(), city: null };
-    const marker = /(?<![\w'])(w\/|(?:d\.?j\.?(?:['"*]?s)?|m\.?c\.?(?:['"*]?s)?|with|hosted by|feat\.?|ft\.?)(?![\w']))/ig;
+    const marker = /(?<![\w'])(w\/|(?:d\.?j\.?(?:['"*]?s)?|m\.?c\.?(?:['"*]?s)?|with|hosted by|featuring|feat\.?|ft\.?)(?![\w']))/ig;
     const hasDjLabel = /(?<![\w'])d\.?j\.?(?:['"*]?s)?(?![\w'])/i.test(work);
     // Zones are stretches of the title between event names, dates and "@"; a DJ/MC label only carries on inside its own zone.
     const pending = []; // unlabelled, unrecognised names, decided once the whole title has been read
@@ -377,7 +383,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
           const piece = pieces[i];
           if (i % 2 === 1) {
             const p = piece.toLowerCase().replace(/[^a-z/]/g, '');
-            if (/^(?:feat|ft)$/.test(p)) role = lastExplicit || 'dj'; else role = p.startsWith('d') ? 'dj' : 'mc';
+            if (/^(?:feat|featuring|ft)$/.test(p)) role = lastExplicit || 'dj'; else role = p.startsWith('d') ? 'dj' : 'mc';
             lastExplicit = role;
             continue;
           }
