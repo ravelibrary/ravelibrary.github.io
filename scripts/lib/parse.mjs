@@ -159,7 +159,11 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
 
   // A night we have no entry for is still worth having when the title reads like a recording of one:
   // a DJ or MC we know, at a place, with a date from the rave years. Shows, podcasts and studio mixes are not.
-  const NOT_LIVE = /\b(?:\w*radio\w*|\w*fm|key ?103|kiss ?100|kool london|bbc|breezeblock|peel sessions?|\w+ feed|full album|unmixed|mixed by|podcasts?|studio|essential mix|guest mix|promo|episodes?|ep\.? ?\d+|mini ?mix|mega ?mix|mix ?tapes?|in the mix|classics mix|tribute|interviews?|documentary|trailer|tutorial|album|official|remix(?:es)?|playlist|live ?stream(?:ed)?|twitch|lockdown|quarantine|isolation|compilation|sessions? \d+|shows?|tracklist only)\b/i;
+  const NOT_LIVE = /\b(?:\w*radio\w*|\w*fm|key ?103|kiss ?100|kool london|bbc|breezeblock|peel sessions?|\w+ feed|full album|unmixed|mixed by|podcasts?|studio|essential mix|guest mix|promo|episodes?|ep\.? ?\d+|mini ?mix|mega ?mix|mix ?tapes?|in the mix|classics mix|tribute|interviews?|documentary|trailer|tutorial|album|official|remix(?:es)?|playlist|hot 97|hip ?hop|r ?(?:&|n) ?b|live ?stream(?:ed)?|twitch|lockdown|quarantine|isolation|compilation|sessions? \d+|shows?|tracklist only)\b/i;
+  // People digitising their own tapes often write no more than "DJ NOYA 9-12-1994 SIDE A".
+  const LABELLED = new RegExp(`(?<![\\w'])(?:djs?|mcs?)\\.?\\s+(?:${variants.map(esc).join('|')})(?![\\w'])`, 'i');
+  const ANY_LABEL = /(?<![\w'])(?:djs?|mcs?)\.?\s+[\w'][\w'.-]+/i;
+  const SIDE = /\bside\s*(?:[ab12]|one|two)\b|\btape ?(?:pack|\d+)\b|\bc ?(?:60|90)\b/i;
   function liveSet(title, uploader) {
     const t = clean(title);
     if (NOT_LIVE.test(t) || /\b(?:radio|podcast)\b|fm$/i.test(uploader || '')) return false;
@@ -173,9 +177,24 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     if (known && at && fullDate) return true;
     if (at && d.year && d.year <= 2005) return true;
     if (/\bmix\b/i.test(t)) return false;
+    const side = SIDE.test(t);
+    if ((known || LABELLED.test(t)) && ((d.year && d.year <= 2007 && (fullDate || side || at || withMc)) || (!d.year && side))) return true;
+    if (ANY_LABEL.test(t) && d.year && d.year <= 2005 && (fullDate || side)) return true;
     let dj = false, mc = false;
     t.replace(anyName, (m) => { const x = dict.get(m.toLowerCase()); if (x.mc) mc = true; else dj = true; return m; });
     return known && dj && mc && withMc;
+  }
+
+  // A gentler test, only for accounts whose uploads are plainly a collection of old rave tapes.
+  function tape(title) {
+    const t = clean(title);
+    if (NOT_LIVE.test(t)) return false;
+    const d = parseDate(t);
+    anyName.lastIndex = 0;
+    const who = anyName.test(t) || ANY_LABEL.test(t);
+    const side = SIDE.test(t);
+    if (d.year && d.year <= 2010) return who || side || /@|\blive\b/i.test(t) || Boolean(d.date && d.date.length === 10);
+    return !d.year && who && side;
   }
 
   // Quick test used by the harvester to decide whether an upload is worth keeping at all.
@@ -240,7 +259,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     let guessed = null;
     if (!hits.length) {
       // Archive accounts we keep in full: read the event name from the title's layout instead.
-      if (!item.keepAll && !liveSet(title, uploader)) return null;
+      if (!item.keepAll && !liveSet(title, uploader) && !(item.collector && tape(title))) return null;
       guessed = guessEvent(title, date);
       hits = [guessed
         ? { e: { id: 'a-' + guessed.key, name: guessed.name, auto: true, genres: [] }, s: guessed.s, t: guessed.t }
@@ -401,5 +420,5 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     };
   }
 
-  return { parse, mightMatch, names, liveSet, events };
+  return { parse, mightMatch, names, liveSet, tape, events };
 }
