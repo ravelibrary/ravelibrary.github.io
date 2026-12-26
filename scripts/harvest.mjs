@@ -13,7 +13,7 @@ import { linkInfo } from './lib/links.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
-const only = flag('only') ? String(flag('only')).split(',') : ['mixcloud', 'hearthis', 'archive', 'youtube', 'ytchannels', 'manual'];
+const only = flag('only') ? String(flag('only')).split(',') : ['manual', 'youtube', 'ytchannels', 'mixcloud', 'hearthis', 'archive'];
 let budget = +(flag('budget') || 2500);
 const full = !!flag('full');
 
