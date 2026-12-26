@@ -1,4 +1,4 @@
-import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, linkFor, idOf, fold, staysOn, isFilm, playsHere, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
+import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, staysOn, isFilm, playsHere, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
 import { store } from './store.js';
 import { player, elsewhere } from './player.js';
 import { pin } from './board.js';
@@ -768,9 +768,16 @@ function wantedPage(parts, params) {
 
 // ---------- Set details ----------
 
-function setPage(parts) {
+async function setPage(parts) {
   const set = lib.byId.get(parts[1]);
-  if (!set) { view.innerHTML = pageHead('Set not found', '', '#/') + empty('That set is no longer here', 'The upload may have been taken down.', '<a class="btn" href="#/browse">Browse sets</a>'); return; }
+  if (!set) {
+    view.innerHTML = pageHead('Finding that set', '', '#/');
+    const at = location.hash, now = await movedTo(parts[1] || '');
+    if (location.hash !== at) return;
+    if (now) return location.replace('#/set/' + now.id);
+    view.innerHTML = pageHead('Set not found', '', '#/') + empty('That set is no longer here', 'The upload may have been taken down.', '<a class="btn" href="#/browse">Browse sets</a>');
+    return;
+  }
   // A shared link lands on the set's night, or its event, with the details open on top.
   const e = lib.eventById.get(set.events[0]);
   if (set.date.length === 10 && e) nightPage(['night', e.id, set.date]); else if (e) eventPage(['event', e.id], {}); else home();
@@ -975,6 +982,13 @@ window.addEventListener('hashchange', route);
 
 // ---------- Start ----------
 
+// Favourites, the queue, the played list and notes follow a set when a better copy of it takes over.
+async function followMoves() {
+  let n = 0;
+  for (const id of store.ids()) if (!lib.byId.has(id)) { const now = await movedTo(id); if (now) { store.swap(id, now.id); n++; } }
+  if (n && document.body.dataset.page === 'saved') { lastHash = ''; route(); }
+}
+
 async function start() {
   // Links that hand the page from one browser to another carry the page in the address, as the part after # can get lost.
   const go = new URLSearchParams(location.search).get('go') || '';
@@ -988,6 +1002,7 @@ async function start() {
     if (up && page === 'home' && !store.setting('unsure') && !store.setting('lock')) { if (lib.ready) fillHome(); }
     else if (!up || (what === 'list' && !EARLY.includes(page)) || page === 'home') { up = true; lastHash = ''; route(); }
     if (what === 'newer') watchCovers();
+    if (lib.ready && what !== 'extras') setTimeout(followMoves, 1500);
     if (page === 'locked') drawTest();
     if (lib.ready && onceOpen) { const fn = onceOpen; onceOpen = null; fn(); }
   };
