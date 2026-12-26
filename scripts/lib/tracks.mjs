@@ -115,6 +115,8 @@ const DATED = /\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\b(?:19|20)\d\d[./-]\d\d\b|\b\d{1
 const LINKED = /https?:|www\.|\b[\w-]+\.[a-z]{2,6}\/\S|\bfirst appeared on\b|#\S+ #\S/i;
 const RIGHTS = /[©℗]|^\W*\([cp]\) ?\d{4}|\ba division of\b|\bunder (?:exclusive )?licen[cs]e\b|\bhours of techno from\b|\beintritt:|\buhr\b.*\b(?:tage?|tag)\b/i;
 const HEADING = /^(?:(?:free )?download|free ?dl|track ?list(?:ing)?|dj mix|buy|stream|listen|support|follow|website|booking|contact|genre|style|dates?|venue|location|label|format|bpm|length|duration)s?:?$/i;
+// Lines with no artist that come off the back of a CD, or ask people to follow somebody.
+const SMALL_PRINT = /^(?:follow\b|links?$|distribut\w+|(?:made|printed|manufactured|pressed) in\b|press(?:ed)? by|master(?:ed|ing) (?:by|at)|licen[cs]\w+|design(?:ed)?(?: by\b|:)|sleeve (?:by|design)|art(?:work| on my sleeve)? ?by|marketed by|booklet|this compilation|mix(?:ed)? engineer\w*|music compiled|a warner music|become a\b|get connected|connect with|exclusive .*content|member sales|the .*member treatment|possibility to win|support (?:me|us|the|kutski)|commission\b|grab (?:music|a)|see you\b|for more\b|thank(?:s| you)|and much more|unknown\b|d & ad\b|dmc:|all .*live ?streams|the archive on|all rights|enjoy\b|subscribe\b|merch\w*|get .* merch\w*)/i;
 const ROLE = '(?:(?:re)?mix(?:ed|er)?|producer|produced|written|writer|lyrics|music|composer|composed|vocals?|featuring|artwork|photography|engineer(?:ed)?|compiled|published|distributed|licensed|recorded|mastered|manufactured|programmed|arranged|performer|instruments?|keyboards|guitar|bass)(?:[ -]by)?(?: \\[[^\\]]*\\])?';
 const CREDIT = new RegExp(`^${ROLE}(?:, ?${ROLE})*:?$`, 'i'); // "Producer, Written-By - Garbage"
 const A_MIX = /\b(?:mix|remix|edit|dub|vip|version|bootleg|rework|refix|mash-?up|instrumental|vocal|original|feat|ft|vs|part|pt)\b/i;
@@ -128,7 +130,7 @@ const climbing = (times) => times.length >= 3 && times.filter((a, i) => i && a >
 
 export function cleanTracks(list, { isDj = () => false, isNight = () => false } = {}) {
   if (!list?.length) return null;
-  let out = list.map((x) => [...x]).filter(([, by]) => !HEADING.test(by) && !CREDIT.test(by));
+  let out = list.map((x) => [...x]).filter(([, by, name]) => !HEADING.test(by) && !CREDIT.test(by) && (by || !SMALL_PRINT.test(name)) && !(by === name && /\bvol(?:ume)?\b|\be\.?p\b/i.test(name)));
   const share = (f) => out.filter(f).length / (out.length || 1), first = (x, f) => { if (x[1]) x[1] = f(x[1]); else x[2] = f(x[2]); };
   // Times typed in a way the first look didn't know, or a second one saying where the tune ends: "0:03:50 | Lomax - Artisan", "Ma Baker 00:00 - 02:28".
   for (const [re, at] of [[TIMED, (x) => x[1] || x[2]], [TIMED_LAST, (x) => x[2]]]) {
@@ -142,6 +144,8 @@ export function cleanTracks(list, { isDj = () => false, isNight = () => false } 
   if (share((x) => !x[1] && /\S\s+[-–—]\s+\S/.test(x[2])) > 0.5) for (const x of out) { const m = !x[1] && /^(.{1,80}?)\s+[-–—]\s+(\S.*)$/.exec(x[2]); if (m) { x[1] = m[1]; x[2] = m[2]; } }
   out = out.map(([at, by, name]) => [at, by.replace(/^[^\p{L}\p{N}'"([¿¡$@!.&]+/u, '').replace(/^[A-H]\d{1,2}$/, ''), name.replace(/^[^\p{L}\p{N}'"([¿¡$@!.&?]+/u, '')])
     .filter(([, by, name]) => name.length > 1 && LETTER.test(name) && !LINKED.test(by + ' ' + name) && !RIGHTS.test(by + ' ' + name) && !/^\d{1,2}(?::\d\d)+$/.test(name) && !(by && !LETTER.test(by)) && !(!by && (/^[?#]/.test(name) || WRAPPED.test(name) || isDj(name))));
+  // Tags ("Tidytrax, Hardhouse"), and stations with a number in front ("4 / Kool FM").
+  if ((share((x) => !x[1] && !/\s/.test(x[2])) > 0.8 && share((x) => x[0] >= 0) < 0.5) || share((x) => !x[1] && /^\d{1,2} ?\/ ?\S/.test(x[2])) > 0.4) return null;
   // Somebody's other tapes ("Brockie @ Hysteria 10 - 20th January 1996"), or the same line over and over.
   const whole = (x) => x[1] + ' ' + x[2];
   if (share((x) => DATED.test(whole(x))) > 0.3 || share((x) => /\s@\s/.test(x[1])) > 0.3 || share((x) => /\bvol(?:ume)?\b|\b(?:19[89]|20[0-2])\d\b/i.test(whole(x)) && isNight(whole(x))) > 0.3 || new Set(out.map(whole)).size < out.length * 0.6) return null;
