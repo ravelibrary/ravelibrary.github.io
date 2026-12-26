@@ -1,5 +1,5 @@
 // Keeps the app opening quickly and working on a weak signal. Audio always streams live from the original site.
-const VERSION = 'rl-11';
+const VERSION = 'rl-12';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data.js', 'js/tapes.js', 'js/store.js', 'js/player.js', 'js/board.js', 'js/phone.js', 'js/ui.js', 'manifest.webmanifest', 'manifest-browser.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'fonts/unbounded-latin-800-normal.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-500-normal.woff2', 'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
