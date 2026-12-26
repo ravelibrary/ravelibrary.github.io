@@ -61,7 +61,7 @@ function route() {
   const page = parts[0] || 'home';
   if (!keepSheet) closeSheet();
   observer?.disconnect();
-  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage };
+  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage };
   document.body.dataset.page = page;
   (pages[page] || home)(parts, params);
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('is-on', a.dataset.nav === navFor(page)));
@@ -516,9 +516,48 @@ function helpPage(parts, params) {
       <button class="option${store.setting('unsure') ? ' is-on' : ''}" data-action="setting-unsure" aria-pressed="${!!store.setting('unsure')}"><span>Show unsure matches everywhere<small>${plural(unsure, 'set')} of ${num(s)}</small></span>${icon('check')}</button>
       <p class="quiet">Spotted a mistake? Open the set and tap Report a problem.</p></section>
     <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them.</p>
-      <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p></section>`;
+      <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
+      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are. <a href="#/visitors">See the totals</a></p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
 }
+
+// ---------- Visitor count ----------
+// Plain totals and nothing else: new visitors, visits, people arriving from Facebook, and sets played.
+// Abacus is a free public counter. It is sent the name of the total to add one to, and no other details.
+
+const COUNTER = 'https://abacus.jasoncameron.dev';
+const COUNTS = 'ravelibrary-github-io';
+const live = location.hostname === 'ravelibrary.github.io' && !navigator.webdriver;
+const dayKey = (back = 0) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+const addOne = (k) => { if (live) fetch(`${COUNTER}/hit/${COUNTS}/${k}`, { referrerPolicy: 'no-referrer', credentials: 'omit', keepalive: true }).catch(() => {}); };
+const readCount = (k) => fetch(`${COUNTER}/get/${COUNTS}/${k}`, { referrerPolicy: 'no-referrer', credentials: 'omit' }).then((r) => (r.ok ? r.json() : r.status === 404 ? { value: 0 } : Promise.reject(new Error(r.status)))).then((r) => r.value || 0);
+
+function countVisit() {
+  try {
+    if (!localStorage.getItem('rl-visitor')) {
+      localStorage.setItem('rl-visitor', dayKey());
+      addOne('visitors'); addOne('new-' + dayKey());
+      if (/facebook|fbclid/i.test(document.referrer + location.search)) addOne('from-facebook');
+    }
+    if (localStorage.getItem('rl-last') !== dayKey()) { localStorage.setItem('rl-last', dayKey()); addOne('visits'); addOne('day-' + dayKey()); }
+  } catch { /* private browsing with storage switched off: not counted */ }
+}
+
+async function visitorsPage() {
+  view.innerHTML = `${pageHead('Visitors', 'How many people have opened the Rave Library since counting began on 26 December 2026.', '#/help')}<div id="counts"><p class="quiet">Fetching the numbers</p></div>`;
+  const box = view.querySelector('#counts');
+  try {
+    const [visitors, facebook, plays, ...days] = await Promise.all([readCount('visitors'), readCount('from-facebook'), readCount('plays'), ...Array.from({ length: 7 }, (_, i) => readCount('day-' + dayKey(i)))]);
+    if (!box.isConnected) return;
+    const row = (k, v) => `<div><dt>${k}</dt><dd>${num(v)}</dd></div>`;
+    box.innerHTML = `<dl class="facts">${row('People', visitors)}${row('From Facebook', facebook)}${row('Sets played', plays)}</dl>
+      <section><h2>Last 7 days</h2><dl class="facts">${days.map((n, i) => row(i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtNight(dayKey(i)), n)).join('')}</dl></section>
+      <p class="quiet">Someone who opens it on two devices counts as two people. The daily figures count each device once a day.</p>`;
+  } catch { if (box.isConnected) box.innerHTML = empty('The counter is not answering', 'Try again in a few minutes. Nothing has been lost.'); }
+}
+
+let lastPlayed = '';
+document.addEventListener('player:change', () => { const id = player.current()?.id || ''; if (id && id !== lastPlayed) addOne('plays'); lastPlayed = id; });
 
 // ---------- Set details ----------
 
@@ -708,6 +747,7 @@ async function start() {
     return;
   }
   route();
+  countVisit();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 start();
