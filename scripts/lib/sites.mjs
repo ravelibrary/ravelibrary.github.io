@@ -63,10 +63,12 @@ export async function readPointers({ get, notes, sleep, log }) {
   let added = 0;
   for (const [list, address] of [['sets', 'https://www.ukraves.co.uk/mixes/streams'], ['mixes', 'https://www.ukraves.co.uk/mixes/other-streams']]) {
     const have = new Set(notes[list]);
-    for (let page = 1, empty = 0; page <= 400 && empty < 2; page++) {
+    let last = 0;
+    for (let page = 1; page <= Math.min(last || 1, 400); page++) {
       const html = await get(`${address}?sort=date_desc&page=${page}`, { text: true, tries: 3 });
       const ids = [...(html || '').matchAll(/youtube\.com\/(?:watch\?v=|embed\/)([\w-]{11})(?![\w-])/g)].map((m) => m[1]);
-      empty = ids.length ? 0 : empty + 1; // one page might only have failed to load
+      last = Math.max(last, ...[...(html || '').matchAll(/[?;&]page=(\d+)/g)].map((m) => +m[1])); // some pages have no links, so go by the page numbers
+      if (page === 1 && !last) throw new Error('the list could not be read');
       for (const id of ids) if (!have.has(id)) { have.add(id); added++; }
       notes[list] = [...have];
       await sleep(3000);
