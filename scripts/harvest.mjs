@@ -84,7 +84,15 @@ async function mixcloud() {
   const save = (now) => { if (!now && ++since % 25) return; writeRaw('mixcloud', raw); writeJson('data/state.json', state); };
   state.mixcloud.rules ??= {}; state.mixcloud.readAt ??= {};
 
+  // One private or closed account must not end the run, but three refusals in a row mean we should stop asking.
+  let refused = 0;
   const crawl = async (user) => {
+    try { await readAll(user); refused = 0; } catch (err) {
+      if (/budget or time/.test(err.message) || ++refused >= 3) throw err instanceof Stop ? err : new Stop(err.message);
+      state.mixcloud.readAt[user] = today; state.mixcloud.rules[user] = RULES;
+    }
+  };
+  const readAll = async (user) => {
     const force = keepAll.has(user.toLowerCase());
     // An account newly marked "keep everything" is read again from the start, once.
     const since = full || (force && !state.mixcloud.keptAll.includes(user)) || (state.mixcloud.rules[user] || 1) < RULES ? null : state.mixcloud.seen[user];
@@ -92,7 +100,7 @@ async function mixcloud() {
     let newest = since || '';
     let pages = 0;
     while (url) {
-      const page = await get(url);
+      const page = await get(url, { tries: 3 });
       if (!page?.data?.length) break;
       pages++;
       let older = 0;
