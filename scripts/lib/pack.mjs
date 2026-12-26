@@ -8,7 +8,7 @@ import { LAYOUT, SHELF, shrink, slugOf, unpack } from '../../js/tapes.js';
 
 const table = () => { const list = []; const ix = new Map(); return { list, id: (v) => { if (!ix.has(v)) { ix.set(v, list.length); list.push(v); } return ix.get(v); } }; };
 const tidy = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-const staysOn = (s) => s.platform !== 'youtube' && s.platform !== 'web' && !(s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key));
+const staysOn = (s) => !['youtube', 'odysee', 'web'].includes(s.platform) && !(s.platform === 'archive' && /\.(?:mp4|m4v)$/i.test(s.embed || s.key));
 
 export function pack(all, more) {
   const { generated, events, groups } = more;
