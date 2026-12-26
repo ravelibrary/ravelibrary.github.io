@@ -26,6 +26,10 @@ function embed(set) {
   if (set.platform === 'youtube') return { src: `https://www.youtube-nocookie.com/embed/${k}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`, video: true };
   if (set.platform === 'soundcloud') return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://soundcloud.com/' + k)}&auto_play=true&show_comments=false&show_teaser=false&visual=false&color=%23ffd84a`, height: 120 };
   if (set.platform === 'hearthis') return { src: `https://app.hearthis.at/embed/${encodeURIComponent(set.embed)}/transparent_black/?hcolor=&color=&style=2&block_size=2&block_space=1&background=1&waveform=0&cover=0&autoplay=1&css=`, height: 150 };
+  // The Internet Archive lets a recording be streamed straight from its own address, so the phone's own player is used.
+  // That keeps going with the screen locked and shows the set on the lock screen.
+  const file = set.embed ? `${k}/${set.embed}` : k.includes('/') ? k : '';
+  if (file) return { audio: 'https://archive.org/download/' + file.split('/').map(encodeURIComponent).join('/'), height: 56 };
   return { src: `https://archive.org/embed/${encodeURIComponent(k)}?autoplay=1`, height: 120 };
 }
 
@@ -33,6 +37,24 @@ function setPlaying(on) { dock?.classList.toggle('is-playing', on); }
 
 function wire(set, frame) {
   const stillThis = () => current && current.id === set.id;
+  if (frame.tagName === 'AUDIO') {
+    const note = dock.querySelector('.dock-note');
+    frame.addEventListener('playing', () => { if (stillThis()) { setPlaying(true); note.hidden = true; } });
+    frame.addEventListener('waiting', () => { if (stillThis()) note.hidden = false; });
+    frame.addEventListener('pause', () => stillThis() && setPlaying(false));
+    frame.addEventListener('ended', () => stillThis() && player.next(true));
+    frame.addEventListener('error', () => { if (stillThis()) { setPlaying(false); note.hidden = false; note.textContent = 'The Internet Archive is not answering. Try again in a minute, or open it with the arrow above.'; } });
+    frame.play()?.catch(() => { note.hidden = true; });
+    if ('mediaSession' in navigator) {
+      const event = lib.eventById.get(set.events[0]);
+      navigator.mediaSession.metadata = new MediaMetadata({ title: headline(set), artist: [eventLine(set), fmtDate(set)].filter(Boolean).join(', '), album: event?.name || 'Rave Library', artwork: [{ src: new URL('icons/icon-192.png', document.baseURI).href, sizes: '192x192', type: 'image/png' }] });
+      const act = (k, fn) => { try { navigator.mediaSession.setActionHandler(k, fn); } catch { /* not offered on this phone */ } };
+      act('seekbackward', () => { frame.currentTime = Math.max(0, frame.currentTime - 30); });
+      act('seekforward', () => { frame.currentTime += 30; });
+      act('nexttrack', store.queue().length ? () => player.next() : null);
+    }
+    return;
+  }
   if (set.platform === 'mixcloud') {
     loadScript('https://widget.mixcloud.com/media/js/widgetApi.js').then(() => {
       if (!stillThis() || !window.Mixcloud) return;
@@ -94,11 +116,11 @@ function render() {
       <a class="icon-btn" href="${esc(set.url)}" target="_blank" rel="noopener" aria-label="Open on ${PLATFORM_NAME[set.platform]}">${icon('out')}</a>
       <button class="icon-btn" data-action="stop" aria-label="Close player">${icon('close')}</button>
     </div>
-    <div class="dock-frame" style="${e.video ? '' : `height:${e.height}px`}">
-      <iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="dock-frame" style="${e.video || e.audio ? '' : `height:${e.height}px`}">
+      ${e.audio ? `<audio controls autoplay preload="auto" src="${esc(e.audio)}"></audio><p class="dock-note">Starting. The Internet Archive can take a few seconds.</p>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
     </div>`;
   document.body.classList.add('has-dock');
-  wire(set, dock.querySelector('iframe'));
+  wire(set, dock.querySelector('audio, iframe'));
 }
 
 export const player = {
