@@ -4,7 +4,7 @@ const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h
 export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export const lib = { sets: [], byId: new Map(), events: [], eventById: new Map(), groups: [], generated: null, djs: new Map(), mcs: new Map(), years: new Map(), nights: new Map() };
+export const lib = { flyers: [], sets: [], byId: new Map(), events: [], eventById: new Map(), groups: [], generated: null, djs: new Map(), mcs: new Map(), years: new Map(), nights: new Map() };
 
 export function linkFor(platform, key) {
   if (platform === 'mixcloud') return 'https://www.mixcloud.com' + key;
@@ -62,6 +62,8 @@ export async function loadLibrary() {
   lib.events = [...ev.events, ...auto].map((e) => ({ ...e, sets: [], years: [null, null] }));
   lib.eventById = new Map(lib.events.map((e) => [e.id, e]));
   lib.generated = raw.generated;
+  // Flyers are an extra: the library opens without waiting for them.
+  get('data/flyers.json').then((list) => { lib.flyers = list.filter((f) => f.f && lib.eventById.has(f.e)); document.dispatchEvent(new CustomEvent('flyers:ready')); }).catch(() => {});
 
   lib.sets = raw.sets.map((r) => {
     const s = {
