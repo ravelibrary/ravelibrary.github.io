@@ -65,7 +65,7 @@ export async function loadLibrary() {
   lib.eventById = new Map(lib.events.map((e) => [e.id, e]));
   lib.generated = raw.generated;
   lib.flyers = (await flyers).filter((f) => f.f && lib.eventById.has(f.e));
-  lib.wanted = (await wanted).map((x) => ({ djs: [], mcs: [], event: '', night: '', date: '', note: '', ...x }));
+  lib.wanted = (await wanted).map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
 
   lib.sets = raw.sets.map((r) => {
     const s = {
