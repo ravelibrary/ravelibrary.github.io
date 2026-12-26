@@ -119,12 +119,15 @@ async function hangCover(el) {
   el.insertAdjacentHTML('afterbegin', pic(src));
 }
 
+const placeOf = (s) => (s.venue && s.city && !s.venue.includes(s.city) ? `${s.venue}, ${s.city}` : s.venue || s.city);
+const placeOfNight = (sets) => countBy(sets.filter((s) => s.venue), placeOf)[0]?.[0] || countBy(sets, (s) => s.city)[0]?.[0] || '';
+
 function setRow(set, { showEvent = true, inNight = false } = {}) {
   const fav = store.isFav(set.id);
   const playing = player.current()?.id === set.id;
   const meta = [];
   if (set.mcs.length) meta.push(`<span class="mcs">MC${set.mcs.length > 1 ? 's' : ''} ${esc(set.mcs.join(', '))}</span>`);
-  if (set.venue) meta.push(`<span>${esc(set.venue)}</span>`); else if (set.city) meta.push(`<span>${esc(set.city)}</span>`);
+  if (!inNight && placeOf(set)) meta.push(`<span>${esc(placeOf(set))}</span>`); // the night's own page says it once, at the top
   if (set.arena) meta.push(`<span>${esc(set.arena)}</span>`);
   if (set.part) meta.push(`<span>${esc(set.part)}</span>`);
   if (set.duration) meta.push(`<span>${fmtLength(set.duration)}</span>`);
@@ -379,12 +382,12 @@ function nightsOf(e) {
 
 function nightCard(e, date, sets) {
   const edition = countBy(sets, (s) => s.edition)[0]?.[0] || '';
-  const cover = sets.find(hasPicture);
+  const cover = sets.find(hasPicture), place = placeOfNight(sets);
   const djs = countBy(sets, (s) => s.djs).slice(0, 6).map((d) => d[0]).join(', ');
   const mcs = countBy(sets, (s) => s.mcs).slice(0, 6).map((d) => d[0]).join(', ');
   return `<a class="night" href="#/night/${e.id}/${date}" style="--c1:${e.colors[0]};--c2:${e.colors[1]}">
     ${cover ? art(cover, 160) : '<span class="art" aria-hidden="true"><b>' + initials(e) + '</b></span>'}
-    <span class="night-text"><time>${fmtNight(date)}</time><strong>${esc(edition ? (/^[\dIVX]+(?::|$)/.test(edition) ? `${e.name} ${edition}` : edition) : djs || e.name)}</strong><span>${esc(edition ? djs : mcs ? 'MCs ' + mcs : '')}</span></span>
+    <span class="night-text"><time>${fmtNight(date)}${place && place !== e.city ? ', ' + esc(place) : ''}</time><strong>${esc(edition ? (/^[\dIVX]+(?::|$)/.test(edition) ? `${e.name} ${edition}` : edition) : djs || e.name)}</strong><span>${esc(edition ? djs : mcs ? 'MCs ' + mcs : '')}</span></span>
     <b class="night-count">${sets.length}<small>${sets.length === 1 ? 'set' : 'sets'}</small></b>
   </a>`;
 }
@@ -433,7 +436,7 @@ function nightPage(parts) {
   const sets = (lib.nights.get(`${parts[1]}/${date}`) || []).filter(shown);
   if (!e || !sets.length) return (view.innerHTML = pageHead('Night not found', '', '#/events') + empty('Nothing here', 'That night has no sets in the library.', '<a class="btn" href="#/events">All events</a>'));
   const edition = countBy(sets, (s) => s.edition)[0]?.[0] || '';
-  const venue = countBy(sets, (s) => s.venue)[0]?.[0] || countBy(sets, (s) => s.city)[0]?.[0] || '';
+  const venue = placeOfNight(sets);
   const total = sets.reduce((n, s) => n + s.duration, 0);
   view.innerHTML = `
     <header class="event-head" style="--c1:${e.colors[0]};--c2:${e.colors[1]}">
