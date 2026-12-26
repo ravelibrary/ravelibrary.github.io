@@ -5,7 +5,7 @@
 #   MINUTES  how long to keep going altogether
 #   ROUND    how long each round lasts, in minutes
 set -u
-MINUTES="${MINUTES:-320}"; ROUND="${ROUND:-60}"; BUDGET="${BUDGET:-20000}"; CHECKS="${CHECKS:-300}"
+MINUTES="${MINUTES:-320}"; ROUND="${ROUND:-60}"; BUDGET="${BUDGET:-20000}"; CHECKS="${CHECKS:-900}"
 git config user.name "rave-library-bot"
 git config user.email "actions@users.noreply.github.com"
 
@@ -43,7 +43,7 @@ while :; do
   node scripts/harvest.mjs --lane "$LANE" --minutes "$ROUND" --budget "$BUDGET"
   code=$?
   if [ "$first" = 1 ]; then
-    case "$LANE" in mixcloud|archive|youtube) node scripts/check-links.mjs --only "$LANE" --count "$CHECKS" || true;; esac
+    case "$LANE" in mixcloud|archive) node scripts/check-links.mjs --only "$LANE" --count "$CHECKS" || true;; esac
     first=0
   fi
   save || exit 1
