@@ -10,7 +10,9 @@ export const secs = (l) => { if (!l) return 0; const s = String(l); return s.inc
 const stem = (n) => n.replace(/\.[a-z0-9]{2,5}$/i, '');
 const squash = (s) => s.replace(/\s+/g, ' ').trim();
 const people = (s) => squash(s.replace(/\bfeat\.?(?=\s)/ig, 'w/').replace(/\s*\[(?:part|pt)\.? ?(\d+)\]/i, ' Part $1'));
-const realDate = (d) => String(d || '').replace(/-(?:xx|00)/ig, '');
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// 1993-XX-XX is just 1993, and 1990-01 is written "Jan 1990" so the parser reads it.
+const realDate = (d) => { const t = String(d || '').replace(/-(?:xx|00|99)/ig, ''); const m = /^(\d{4})-(\d\d)$/.exec(t); return m && MON[m[2] - 1] ? MON[m[2] - 1] + ' ' + m[1] : t; };
 
 // Event "Edition": long editions lose their bracketed subtitle so the parser can still read them.
 function night(event, edition) {
@@ -18,7 +20,7 @@ function night(event, edition) {
   if (ed.length > 38) ed = squash(ed.replace(/\s*\(.*$/, ''));
   return ed ? event + ' "' + ed.slice(0, 38).trim() + '"' : event;
 }
-const build = (who, event, date, part, venue) => ({ title: squash(people(who) + ' @ ' + event + (date ? ' ' + realDate(date) : '') + (part ? ' ' + part : '')), venue: venue ? squash(venue).slice(0, 60) : '' });
+const build = (who, ev, date, part, venue) => { let event = squash(String(ev || '').replace(/_ /g, ': ')).replace(/^[ ,]+/, ''); if (!event && venue) event = venue.split(',')[0]; if (event.split('(').length > event.split(')').length) event = event.replace(/\((?=[^)]*$)/, ''); return { title: squash(people(who) + ' @ ' + event + (date ? ' ' + realDate(date) : '') + (part ? ' ' + part : '')), venue: venue ? squash(venue).slice(0, 60) : '' }; };
 const splitVenue = (s) => { const i = s.indexOf(', '); return i === -1 ? [s, ''] : [s.slice(0, i), s.slice(i + 2)]; };
 const splitEdition = (s) => { const m = /^(.+?) - (.+)$/.exec(s); return m ? night(m[1], m[2]) : s; };
 
@@ -61,6 +63,12 @@ export function readName(file, itemTitle, has) {
   m = new RegExp("^" + DATE + " - (.+?)(?: - '(.+)')? \\[([^\\]]+)\\](?: - [\\d.]+)? - (.+)$", 'i').exec(raw);
   if (m) return build(m[5], m[3] ? (has(m[2]) || !has(m[3]) ? night(m[2], m[3].toLowerCase().startsWith(m[2].toLowerCase()) ? m[3].slice(m[2].length) : m[3]) : m[3]) : m[2], m[1], '', m[4]);
 
+  // 1988-08-06 - [Haçienda, Manchester] - DJ, and the same with no venue given
+  m = new RegExp('^' + DATE + ' - \\[([^\\]]+)\\](?: - [\\d.]+)? - (.+)$', 'i').exec(raw);
+  if (m) return build(m[3], m[2].split(',')[0], m[1], '', m[2]);
+  m = new RegExp("^" + DATE + " - (.+?) - '(.+?)'(?: - [\\d.]+)? - (.+)$", 'i').exec(raw);
+  if (m) return build(m[4], night(m[2], m[3]), m[1]);
+
   if (cut !== raw) {
     // 1996-01-11 - DJ feat. MC - Part 1 - Uprising
     m = new RegExp('^' + DATE + ' - (.+?)(?: - (Part \\d+))? - (.+)$', 'i').exec(cut);
@@ -68,7 +76,10 @@ export function readName(file, itemTitle, has) {
     // DJ feat. MC - Event (Venue 2008-07-04) - PART 3
     let part = ''; const t = cut.replace(/ - (Part \d+)\b.*$/i, (x, p) => { part = p; return ''; });
     m = new RegExp('^(.+?) - (.+?)(?: \\((.*?) ?' + DATE + '?(?: Mix)?\\))?$', 'i').exec(t);
-    if (m) return build(m[1], m[4] ? m[2] : night(m[2], m[3]), m[4], part, m[4] ? m[3] : '');
+    if (m) {
+      const named = m[3] && (!m[4] || /['"\u2018]/.test(m[3]) || has(m[3]));
+      return build(m[1], named ? night(m[2], m[3]) : m[2], m[4], part, named ? '' : m[3]);
+    }
   }
 
   // 92_02_21__Fantazia-Second Sight__Ellis Dee (B)
