@@ -1,12 +1,13 @@
 // MixesDB (mixesdb.com) is a community database of DJ sets, and its pages say where each set can be heard.
-// Only its ordinary pages are read, one every four seconds as its robots.txt asks, and only the title of a
-// set and the address of its player are taken. The app links back to the page, which often has the tracklist.
+// Only its ordinary pages are read, at less than half the pace its robots.txt allows and a couple of hundred at a
+// time, and only the title of a set and the address of its player are taken. If it says no, we leave it alone for days. The app links back to the page, which often has the tracklist.
 
 import crypto from 'node:crypto';
 import { linkInfo } from './links.mjs';
 
 const SITE = 'https://www.mixesdb.com';
-const GAP = 4300;
+const GAP = 9500;
+const MOST = 220; // pages in one run
 const plain = (s) => s.replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const short = (path) => crypto.createHash('sha1').update(path).digest('base64url').slice(0, 9);
 
@@ -64,10 +65,16 @@ export function layOut(title) {
 // wanted(title) and held(title) say whether a set is one of ours and whether we already have it.
 export async function readMixesdb({ get, wanted, held, notes, save, raw, events, today, daysAgo, sleep, log }) {
   notes.lists ??= {}; notes.at ??= {}; notes.todo ??= {}; notes.done ??= {};
-  let last = 0, added = 0, opened = 0;
+  if (notes.restUntil > today) { log('MixesDB: resting until ' + notes.restUntil); return 0; }
+  let last = 0, added = 0, opened = 0, asked = 0;
+  class Enough extends Error {}
   const page = async (path) => {
+    if (++asked > MOST) throw new Enough('enough for one run');
     await sleep(Math.max(0, GAP - (Date.now() - last)));
-    try { return (await get(SITE + path, { text: true, tries: 2 })) || ''; } finally { last = Date.now(); }
+    try { return (await get(SITE + path, { text: true, tries: 1 })) || ''; } catch (err) {
+      if (/keeps answering/.test(err.message)) { notes.refused = (notes.refused || 0) + 1; notes.restUntil = daysAgo(-3 * notes.refused); }
+      throw err;
+    } finally { last = Date.now(); }
   };
   const open = async () => {
     for (const [path, title] of Object.entries(notes.todo)) {
@@ -104,6 +111,7 @@ export async function readMixesdb({ get, wanted, held, notes, save, raw, events,
     for (const e of events) { await list(e, 12); await open(); }
     log('MixesDB: lists for each year');
     for (let y = 1987; y <= 2008; y++) { await list(String(y), 140); await open(); }
-  } finally { save(); log('MixesDB: ' + opened + ' pages read, ' + added + ' new recordings'); }
+    notes.refused = 0;
+  } catch (err) { if (!(err instanceof Enough)) throw err; notes.refused = 0; } finally { save(); log('MixesDB: ' + opened + ' pages read, ' + added + ' new recordings'); }
   return added;
 }
