@@ -4614,31 +4614,6 @@
       ]
     },
     {
-      "id": "bagleys",
-      "name": "Bagleys",
-      "group": "hardcore",
-      "city": "London",
-      "genres": [
-        "Hardcore",
-        "Jungle"
-      ],
-      "colors": [
-        "#FFD84A",
-        "#7A2B1F"
-      ],
-      "match": [
-        "\\bbagley'?s\\b"
-      ],
-      "ambiguous": true,
-      "not": [
-        "radio",
-        "podcast"
-      ],
-      "search": [
-        "bagleys london rave"
-      ]
-    },
-    {
       "id": "chuff-chuff",
       "name": "Chuff Chuff",
       "group": "house",
@@ -4899,40 +4874,6 @@
       ]
     },
     {
-      "id": "euphoria",
-      "name": "Euphoria",
-      "group": "hardcore",
-      "genres": [
-        "Hardcore",
-        "Jungle"
-      ],
-      "colors": [
-        "#FFD84A",
-        "#7A2B1F"
-      ],
-      "match": [
-        "\\beuphoria\\b"
-      ],
-      "ambiguous": true,
-      "not": [
-        "radio",
-        "podcast",
-        "trance",
-        "true",
-        "album",
-        "cd ",
-        "ministry",
-        "ibiza",
-        "chill",
-        "hard house",
-        "telstar",
-        "mix"
-      ],
-      "search": [
-        "euphoria jungle rave 1995"
-      ]
-    },
-    {
       "id": "mythology",
       "name": "Mythology",
       "group": "early",
@@ -4979,30 +4920,6 @@
       ]
     },
     {
-      "id": "starlight",
-      "name": "Starlight",
-      "group": "hardcore",
-      "city": "Leicester",
-      "genres": [
-        "Hardcore"
-      ],
-      "colors": [
-        "#3F8CFF",
-        "#2B1B4A"
-      ],
-      "match": [
-        "\\bstarl(?:ight|ite)(?: 2001)?\\b"
-      ],
-      "ambiguous": true,
-      "not": [
-        "radio",
-        "podcast"
-      ],
-      "search": [
-        "starlite 2001 leicester rave"
-      ]
-    },
-    {
       "id": "human-traffic",
       "name": "Human Traffic",
       "group": "hardcore",
@@ -5029,58 +4946,6 @@
       ]
     },
     {
-      "id": "empire",
-      "name": "Empire",
-      "group": "house",
-      "genres": [
-        "House",
-        "Hardcore"
-      ],
-      "colors": [
-        "#3FE0D0",
-        "#1B2E7A"
-      ],
-      "match": [
-        "\\bempire\\b"
-      ],
-      "ambiguous": true,
-      "not": [
-        "radio",
-        "podcast",
-        "roman",
-        "records",
-        "strikes"
-      ],
-      "search": [
-        "empire bognor 1990 rave",
-        "empire middlesbrough dj live"
-      ]
-    },
-    {
-      "id": "new-dawn",
-      "name": "New Dawn",
-      "group": "early",
-      "city": "Stockport",
-      "genres": [
-        "Hardcore"
-      ],
-      "colors": [
-        "#FFD84A",
-        "#7A2B1F"
-      ],
-      "match": [
-        "\\bnew dawn\\b"
-      ],
-      "ambiguous": true,
-      "not": [
-        "radio",
-        "podcast"
-      ],
-      "search": [
-        "new dawn coco savannas stockport"
-      ]
-    },
-    {
       "id": "circus-warp",
       "name": "Circus Warp",
       "group": "early",
@@ -5096,48 +4961,6 @@
       ],
       "search": [
         "circus warp free party 1992"
-      ]
-    },
-    {
-      "id": "bedlam",
-      "name": "Bedlam Sound System",
-      "group": "early",
-      "genres": [
-        "Techno"
-      ],
-      "colors": [
-        "#7A5CFF",
-        "#123B4A"
-      ],
-      "match": [
-        "\\bbedlam\\b"
-      ],
-      "ambiguous": true,
-      "not": [
-        "radio",
-        "podcast"
-      ],
-      "search": [
-        "bedlam sound system free party"
-      ]
-    },
-    {
-      "id": "desert-storm-ss",
-      "name": "Desert Storm Sound System",
-      "group": "early",
-      "city": "Glasgow",
-      "genres": [
-        "Techno"
-      ],
-      "colors": [
-        "#3F8CFF",
-        "#2B1B4A"
-      ],
-      "match": [
-        "\\bdesert storm (?:sound|bosnia|teknival)"
-      ],
-      "search": [
-        "desert storm sound system bosnia"
       ]
     },
     {
@@ -5176,26 +4999,6 @@
       ],
       "search": [
         "happy days paisley rave"
-      ]
-    },
-    {
-      "id": "hanger-13-ayr",
-      "name": "The Pavilion, Ayr",
-      "group": "hardcore",
-      "city": "Ayr",
-      "genres": [
-        "Hardcore"
-      ],
-      "colors": [
-        "#FFD84A",
-        "#7A2B1F"
-      ],
-      "match": [
-        "\\bayr pavilion\\b",
-        "\\bpavilion,? ayr\\b"
-      ],
-      "search": [
-        "ayr pavilion rave 1993"
       ]
     },
     {
