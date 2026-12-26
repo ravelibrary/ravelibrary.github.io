@@ -230,7 +230,7 @@ export function applyFilters(f, pool = lib.sets) {
     if (f.v?.length && !f.v.includes(s.venue)) return false;
     if (f.p?.length && !f.p.includes(s.platform)) return false;
     if (f.len?.length && !f.len.some((k) => LENGTHS[k][1](s.duration))) return false;
-    if ((f.lock || f.hold) && !staysOn(s)) return false;
+    if (f.hold === 'here' ? !playsHere(s) : (f.lock || f.hold) && !staysOn(s)) return false;
     if (f.pic && !hasPicture(s)) return false;
     if (f.night && s.date !== f.night) return false;
     for (const t of tests) if (!t(s.n)) return false;
