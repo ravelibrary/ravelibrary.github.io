@@ -7,6 +7,8 @@ import { makeParser } from './lib/parse.mjs';
 import { linkInfo } from './lib/links.mjs';
 import { layOut } from './lib/mixesdb.mjs';
 import { notShow, wasOut } from './lib/podcasts.mjs';
+import { songs } from './lib/songs.mjs';
+import { cleanTracks } from './lib/tracks.mjs';
 import { pack, playsHere } from './lib/pack.mjs';
 import { apart, copies, pieceOf, pieceName, samePiece } from './lib/piece.mjs';
 import fs from 'node:fs';
@@ -193,8 +195,9 @@ for (const entry of manualList) {
     if (entry.event) extra.events = [].concat(entry.event);
     for (const f of ['djs', 'mcs', 'date', 'edition', 'venue', 'city', 'genres', 'part']) if (entry[f]) extra[f] = entry[f];
     if (entry.mins) it.l = entry.mins * 60;
+    if (entry.title) it.n = entry.title;
   }
-  if (extra.date) extra.year = +String(extra.date).slice(0, 4);
+  if (extra.date) { extra.year = +String(extra.date).slice(0, 4); if (String(extra.date).length === 4) extra.date = null; } // only the year is known
   const existing = sets.findIndex((s) => s.platform === info.platform && s.key === info.key);
   if (existing !== -1) sets.splice(existing, 1);
   addFrom(info.platform, info.key, it, extra);
@@ -244,14 +247,6 @@ for (const s of sets) if (s.autoName) {
   }
   for (const [k, m] of spelt) { const best = [...m].sort((x, y) => y[1] - x[1])[0][0]; spelt.set(k, best.length > 3 && best === best.toUpperCase() ? best[0] + best.slice(1).toLowerCase() : best); }
   for (const s of sets) if (s.city) s.city = spelt.get(plain(s.city)) || s.city;
-}
-// Northern titles mention the hall in passing, if at all. One tape that says where a night was tells us about all the others.
-{
-  const halls = Object.entries(written.venues || {}).map(([name, re]) => [name.split(', '), new RegExp(re, 'i')]);
-  const north = new Set(parser.events.filter((e) => e.group === 'yorkshire' || e.group === 'northeast').map((e) => e.id));
-  const ours = sets.filter((s) => north.has(s.events[0])), at = new Map(), night = (s) => (s.date?.length === 10 ? s.events[0] + s.date : '');
-  for (const s of ours) { const said = [s.title, s.venue, s.city].join(' | '), hall = halls.find(([, re]) => re.test(said))?.[0]; if (hall) { [s.venue, s.city] = hall; if (night(s)) at.set(night(s), hall); } }
-  for (const s of ours) if (!s.venue && at.has(night(s))) [s.venue, s.city] = at.get(night(s));
 }
 { let at = 0; for (const s of sets) if (!s.gone) sets[at++] = s; stats.radio = (stats.radio || 0) + sets.length - at; sets.length = at; }
 {
@@ -327,6 +322,72 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
     s.confidence = Math.max(s.confidence, 1); stats.named++;
   }
   log(`  gave ${stats.named} tapes the night they came from`);
+}
+
+// Nights that go by a number or a name of their own. Where the people who date "Dreamscape 8" or "Helter Skelter, Human Nature" all give
+// the same day, the tapes without a date get it too. A name used every year ("Easter Special") gives a different day each time, so it doesn't count.
+{
+  const plain = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim();
+  const nightOf = (s) => { const n = /^(\d{1,3})(?=:|$)/.exec(s.edition || '')?.[1], k = n ? '#' + +n : plain(s.edition || ''); return s.events[0] !== 'other' && (n || k.length >= 4) ? s.events[0] + '|' + k : ''; };
+  const told = new Map();
+  for (const s of sets) if (s.date?.length === 10 && s.edition) {
+    const k = nightOf(s); if (!k) continue;
+    const t = told.get(k) || told.set(k, { all: 0, days: new Map() }).get(k), d = t.days.get(s.date) || t.days.set(s.date, { n: 0, by: new Set() }).get(s.date);
+    t.all++; d.n++; d.by.add(s.uploader.toLowerCase());
+  }
+  stats.dated = 0;
+  for (const s of sets) if (s.date?.length !== 10 && s.edition) {
+    const t = told.get(nightOf(s)); if (!t || t.all < 4) continue;
+    const [day, d] = [...t.days].sort((x, y) => y[1].n - x[1].n)[0];
+    if (d.n < t.all * 0.9 || d.by.size < 2 || !day.startsWith(s.date || (s.year ? String(s.year) : ''))) continue;
+    s.date = day; s.year = +day.slice(0, 4); stats.dated++;
+  }
+  log(`  gave ${stats.dated} tapes the date of their night`);
+}
+
+// Titles mention the hall in passing, in all sorts of ways, if at all. The halls we know are written one way (data/nights.json), and
+// one tape that says where a night was tells us about all the others.
+{
+  const halls = [...Object.entries(written.venues || {}).map(([name, says]) => ({ name, says, north: true })), ...Object.entries(written.halls || {}).map(([name, x]) => ({ name, ...x }))]
+    .map((h) => ({ ...h, place: h.name.split(/, (?=[^,]*$)/), says: new RegExp(h.says || '^$', 'i'), near: h.near && new RegExp(h.near, 'i'), at: new Set((h.at || []).flatMap((x) => written[x] || [x])) }));
+  const north = new Set(parser.events.filter((e) => e.group === 'yorkshire' || e.group === 'northeast').map((e) => e.id)), notHall = new RegExp(written.nothalls || '^$', 'i');
+  const night = (s) => (s.date?.length === 10 && s.events[0] !== 'other' ? s.events[0] + s.date : '');
+  // Towns, so "Lakota Bristol", "The Rocket, London" and plain "Luton" can be told apart from the hall itself.
+  const plain = (c) => c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const towns = new Map([...Object.entries(written.towns || {}), ...(written.othertowns || []).map((t) => [t, []])].flatMap(([to, list]) => (to ? [to, ...list.filter((n) => !/ /.test(n))].map((n) => [plain(n), to]) : []))), often = new Map(), wrote = new Map();
+  for (const s of sets) { if (s.city) often.set(s.city, (often.get(s.city) || 0) + 1); if (s.venue) wrote.set(s.venue, (wrote.get(s.venue) || 0) + 1); }
+  for (const [c, n] of often) if (n >= 10 && !towns.has(plain(c))) towns.set(plain(c), c);
+  const LOOSE = /^(?:the|an?|at|in|near|from|live|live (?:in|at|from)|club|city|north|south|east|west|new|old|greater|central|festival|party|rave|carnival|university|summer|winter)$/i;
+  const COLOUR = /^(?:(?:friday|saturday|sunday) )?(blue|black|red|white|magenta|yellow|gold|silver|uv|purple|brown|indigo|green|orange|pink)$/i;
+  const at = new Map();
+  for (const s of sets) {
+    const said = [s.title, s.venue, s.city].join(' | '), up = north.has(s.events[0]); let m, to;
+    if (s.venue) {
+      let v = s.venue.trim();
+      if ((m = /^(.{4,}?)\s+-\s+(.{2,60}?)(?:\s+set)?$/i.exec(v)) && (/ set$/i.test(v) || wrote.get(m[1]) >= 3)) { v = m[1]; s.arena ||= m[2]; } // "Sanctuary Music Arena, Milton Keynes - Technodrome Set"
+      if (s.events[0] === 'defqon-1' && (m = COLOUR.exec(v))) { s.arena ||= m[1] + ' stage'; v = ''; }
+      if (notHall.test(v)) v = '';
+      if ((to = towns.get(plain(v)))) { s.city = to; v = ''; }
+      else if ((m = /^(.{3,}?),\s*([^,]+?)(?:,\s*[^,]+)?$/.exec(v)) && (to = towns.get(plain(m[2])))) { s.city = to; v = m[1]; }
+      else if ((m = /^(.*\S)\s+(\S+)$/.exec(v)) && !LOOSE.test(m[1]) && /^\p{Lu}/u.test(m[2]) && (to = towns.get(plain(m[2])))) { s.city = to; v = m[1]; }
+      s.venue = v || null;
+    }
+    const hall = halls.find((h) => (!h.north || up) && (h.says.test(said) || (h.near && h.at.has(s.events[0]) && h.near.test(said))));
+    if (hall) { [s.venue, s.city] = hall.place; s.hall = 1; }
+    const n = night(s); if (!n || !s.venue) continue;
+    const list = at.get(n) || at.set(n, new Map()).get(n), k = s.venue + '|' + (s.city || ''), x = list.get(k) || list.set(k, { n: 0, by: new Set(), hall: s.hall }).get(k);
+    x.n++; x.by.add(s.uploader.toLowerCase());
+  }
+  stats.placed = 0;
+  for (const s of sets) if (!s.venue && at.has(night(s))) {
+    // The place most people give, with more weight to a hall we know. With only one person's word for a hall we don't, he has to have said it twice.
+    const worth = (x) => (x.hall ? x.n * 3 + 1 : x.n);
+    const [best, x] = [...at.get(night(s))].sort((p, q) => worth(q[1]) - worth(p[1]))[0];
+    if (!(x.hall || x.by.size > 1 || x.n > 1)) continue;
+    const [venue, city] = best.split('|');
+    s.venue = venue; s.city = city || s.city; stats.placed++;
+  }
+  log(`  gave ${stats.placed} tapes the hall their night was in`);
 }
 
 // A radio show or podcast that shares an event's name ("Helter Skelter - A Good Laugh", "After Dark
@@ -426,6 +487,16 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
   }
 }
 
+// "New Monkey classics by Project 88" isn't from 1988. A night can't have a tape from years before it began.
+{
+  const since = new Map(eventsDoc.events.filter((e) => e.since).map((e) => [e.id, e.since]));
+  for (const s of sets) {
+    const could = s.events.filter((id) => !(s.year < since.get(id))); if (could.length === s.events.length || !s.year) continue;
+    if (could.length) s.events = could; else { s.year = null; s.date = null; } // a bonus CD "recorded at Helter Skelter 1994" is from there
+    stats.tooEarly = (stats.tooEarly || 0) + 1;
+  }
+}
+
 // The same tape uploaded twice: keep the best copy and list the others as spare links.
 // Short clips of a set people are still hunting for stay apart, so they never hide the full one when it turns up.
 const clips = new Set(readJson('data/wanted.json', []).flatMap((x) => x.clips || []));
@@ -480,6 +551,33 @@ if (pagesFor.length) {
   }
 }
 
+// SoundCloud doesn't always say what a set is called, so all there is to go on is its link: "mark eg dizstruxshon 1997". Those get a
+// proper title made from what the link says.
+{
+  const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], named = new Map([...eventsDoc.events, ...autoEvents].map((e) => [e.id, e.name]));
+  const day = (s) => (s.date?.length === 10 ? `${+s.date.slice(8)} ${MONTH[+s.date.slice(5, 7) - 1]} ${s.date.slice(0, 4)}` : s.year || '');
+  for (const s of finalSets) if (s.platform === 'soundcloud' && !/[A-Z@.,()]/.test(s.title)) {
+    const night = [...new Set(s.events.map((id) => named.get(id)).filter(Boolean))].join(' vs ');
+    s.title = s.djs.length && s.events[0] !== 'other' ? `${s.djs.join(' & ')}${s.mcs.length ? ` w/ MC ${s.mcs.join(' & ')}` : ''} @ ${[night, s.edition, day(s)].filter(Boolean).join(' ')}` : s.title.replace(/(^|[\s-])(\p{L})/gu, (m, a, c) => a + c.toUpperCase());
+  }
+}
+
+// What was played, where somebody has written it down. A copy's list will do if the set has none of its own, but not its times, as
+// two copies hardly ever start at the same moment.
+{
+  const from = { y: readRaw('tracks-youtube'), a: readRaw('tracks-archive'), h: readRaw('tracks-hearthis'), o: readRaw('tracks-odysee'), p: {} }, byHand = readJson('data/tracks.json', {});
+  const told = readRaw('tracks-podcasts'); for (const [k, it] of Object.entries(readRaw('podcasts'))) if (told[k]) from.p[it.a] = told[k];
+  const listOf = (p, key) => byHand[p + ':' + key] || cleanTracks(from[p]?.[key]);
+  stats.lists = 0;
+  for (const s of finalSets) {
+    s.tracks = listOf(s.platform[0], s.key);
+    if (!s.tracks) { const best = (s.alt || []).map(([p, key]) => listOf(p, key)).filter(Boolean).sort((x, y) => y.length - x.length)[0]; if (best) s.tracks = best.map(([, by, name]) => [-1, by, name]); }
+    if (!s.tracks) continue;
+    stats.lists++;
+    if (s.duration && s.tracks.some((x) => x[0] > s.duration + 90)) s.tracks = s.tracks.map(([, by, name]) => [-1, by, name]); // the times go with some longer recording
+  }
+}
+
 // Sets from the same night sit together, which packs best and means their covers can be fetched in one go.
 finalSets.sort((a, b) => (a.events[0] || '').localeCompare(b.events[0] || '') || String(a.date || a.year || '').localeCompare(String(b.date || b.year || '')) || a.title.localeCompare(b.title));
 const generated = new Date().toISOString();
@@ -488,7 +586,12 @@ const phone = pack(finalSets, { generated, events, groups: autoEvents.length ? [
 const out = (f) => new URL('../data/' + f, import.meta.url);
 fs.rmSync(out('x'), { recursive: true, force: true });
 fs.mkdirSync(out('x'), { recursive: true });
-fs.writeFileSync(out('home.json'), phone.home);
+const tunes = songs(phone.order, phone.v);
+fs.rmSync(out('t'), { recursive: true, force: true });
+fs.mkdirSync(out('t'), { recursive: true });
+for (const [name, text] of tunes.files) fs.writeFileSync(out(`t/${name}.json`), text);
+log(`  ${tunes.about.sets} sets have a track list, with ${tunes.about.tunes} different tunes between them (${tunes.turned} lists were the wrong way round)`);
+fs.writeFileSync(out('home.json'), JSON.stringify({ ...JSON.parse(phone.home), songs: { ...tunes.about, of: phone.v } }));
 fs.writeFileSync(out('lib.json'), phone.lib);
 fs.writeFileSync(out('rest.json'), phone.rest || 'null');
 phone.shelves.forEach((text, i) => fs.writeFileSync(out(`x/${i}.json`), text));
