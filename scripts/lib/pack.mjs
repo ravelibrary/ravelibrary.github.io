@@ -134,5 +134,5 @@ export function pack(all, more) {
   if (odd.size) return pack(sets.filter((s) => !odd.has(s)), more);
   if (new Set(sets.map((s) => s.id)).size !== sets.length) console.warn('Two sets share a code');
 
-  return { v, home: JSON.stringify({ ...front, size: libText.length, rest: restText.length }), lib: libText, rest: restText, shelves: shelves.map((s) => JSON.stringify(s)), moved: moved.map((s) => JSON.stringify(s)) };
+  return { v, order: sets, home: JSON.stringify({ ...front, size: libText.length, rest: restText.length }), lib: libText, rest: restText, shelves: shelves.map((s) => JSON.stringify(s)), moved: moved.map((s) => JSON.stringify(s)) };
 }
