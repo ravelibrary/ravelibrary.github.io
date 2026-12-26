@@ -157,6 +157,7 @@ const PALETTE = [['#FF4D97', '#FFD84A'], ['#3FE0D0', '#7A5CFF'], ['#FF7A3D', '#F
 // Tidy the guessed names first. A name that is really a DJ, a station or the uploader goes to
 // "Other nights", and a name that is a longer form of another one ("Warning 4th Birthday") joins
 // the plain event ("Warning") with the rest kept as the night's name.
+const EDITION = /^[("'\s]*(?:\d|[ivx]+\b|(?:birthday|b-?day|anniversary|special|festival|party|opening|closing|reunion|nye|new year|xmas|christmas|halloween|easter|summer|winter|spring|autumn|presents?|pres|vs?|part|vol(?:ume)?|weekender|on tour|tour|allnighter|all nighter)\b)/i;
 const autoKey = (n) => n.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const NOT_EVENTS = new Set(['hardcore', 'arena', 'bangkok', 'dizzyuk', 'uncle dugs', 'melvin', 'hcore', 'reload', 'north radical', 'jungle', 'old skool', 'oldskool', 'live', 'rave', 'techno', 'house', 'drum & bass']);
 const isNotEvent = (n) => NOT_EVENTS.has(n.toLowerCase()) || knownNames.has(n.toLowerCase()) || /\b(?:fm|radio|b2b)\b/i.test(n) || /^(?:uk rave (?:mix)?tapes|rave library online|rave ?downloads|rave preservation|rave archive|175bpm|golden era|media timeline|t saturday night|warehouse|bagleys?|the leisurebowl|sanctuary|planet|retro|code|void)\b/i.test(n) || /^(?:dj|mc)\b/i.test(n) || /\s&\s(?:steal|def)\b/i.test(n);
@@ -172,7 +173,8 @@ for (const s of sets) if (s.autoName) {
   for (const s of sets) if (s.autoName && !s.autoDrop) {
     const low = s.autoName.toLowerCase();
     const cur = curated.find((c) => c.name.length >= 5 && low.startsWith(c.name + ' '));
-    const base = cur ? null : bases.find((b) => b !== low && low.startsWith(b + ' '));
+    // A one-word name only takes in "Tunnel 5th Birthday", never "Tunnel Vision", and nothing that is a regular night itself.
+    const base = cur || tally.get(low) >= 8 ? null : bases.find((b) => b !== low && low.startsWith(b + ' ') && (b.includes(' ') || EDITION.test(low.slice(b.length + 1))));
     if (!cur && !base) { s.events[0] = 'a-' + autoKey(s.autoName); continue; }
     const cut = (cur ? cur.name : base).length;
     const rest = s.autoName.slice(cut).replace(/^[\s:/&-]+/, '').trim();
@@ -225,6 +227,36 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
     if (named < 0.1 && era < 0.1) { for (const s of group) shows.add(s); log(`  left out ${group.length} uploads by ${group[0].uploader} (reads as a show, not ${group[0].events[0]})`); }
   }
   if (shows.size) { for (let i = sets.length - 1; i >= 0; i--) if (shows.has(sets[i])) sets.splice(i, 1); stats.shows = shows.size; }
+}
+
+// "Wigan Pier Dream Splash Vol 4 Side A" says neither when it was nor who played. From somebody whose uploads are nearly all
+// good rave sets that is still a fair bet, so it is shown.
+{
+  const by = new Map();
+  const who = (s) => s.platform + '|' + s.uploader.toLowerCase();
+  for (const s of sets) { const u = by.get(who(s)) || by.set(who(s), { good: 0, fair: 0, all: 0 }).get(who(s)); u.all++; if (s.confidence === 2) u.good++; if (s.confidence) u.fair++; }
+  for (const s of sets) if (s.confidence === 0 && !s.weak && s.uploader) { const u = by.get(who(s)); if (u.good >= 20 && u.fair >= u.all * 0.7) { s.confidence = 1; stats.vouched = (stats.vouched || 0) + 1; } }
+}
+
+// One person, one spelling: "Smig-E", "Smig E" and "Smige" are the same man. The names list says how he is written, and for
+// anybody not on it the spelling used most often does.
+{
+  const letters = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(?:dj|mc) (?=\S{3})/, '').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]/gu, '');
+  const apart = new Set((artists.apart || []).map((n) => n.toLowerCase()));
+  for (const role of ['djs', 'mcs']) {
+    const held = new Map([...artists[role === 'djs' ? 'mcs' : 'djs'], ...artists[role]].filter((n) => !apart.has(n.toLowerCase())).map((n) => [letters(n), n])); // this role's own list has the last say
+    const spelt = new Map();
+    for (const s of sets) for (const n of s[role]) if (!apart.has(n.toLowerCase())) { const k = letters(n); if (!spelt.has(k)) spelt.set(k, new Map()); const m = spelt.get(k); m.set(n, (m.get(n) || 0) + 1); }
+    const name = new Map();
+    // When two spellings are as common, "Goncalo M" beats "Goncalom", "Paradizer" beats "Para Dizer" and "He She They" beats "HE SHE They".
+    const odd = (n) => (n.match(/\b\p{Lu}{2,}\b/gu) || []).length * 2 + (/[ -]\p{L}$/u.test(n) ? -1 : (n.match(/[ '-]/g) || []).length);
+    const weight = ([n, count]) => count * (/[\u00c0-\u024f]/.test(n) ? 3 : 1); // most uploads leave the accents off
+    for (const [k, m] of spelt) if (k.length > 1 && (m.size > 1 || held.has(k))) name.set(k, held.get(k) || [...m].sort((a, b) => weight(b) - weight(a) || odd(a[0]) - odd(b[0]))[0][0]);
+    for (const s of sets) if (s[role].length) {
+      const now = [...new Set(s[role].map((n) => (apart.has(n.toLowerCase()) ? n : name.get(letters(n)) || n)))];
+      if (now.join('|') !== s[role].join('|')) { s[role] = now; stats.spelt = (stats.spelt || 0) + 1; }
+    }
+  }
 }
 
 // The same tape uploaded twice: keep the best copy and list the others as spare links.
