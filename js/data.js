@@ -1,7 +1,8 @@
 // Loads the library and builds the lookups the pages use.
 
-const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h: 'hearthis' };
-export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis' };
+const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'archive', h: 'hearthis', w: 'web' };
+export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis', web: 'Other sites' };
+export const siteName = (set) => (set.platform === 'web' ? set.key.split('/')[0] : PLATFORM_NAME[set.platform]);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const lib = { flyers: [], wanted: [], sets: [], byId: new Map(), events: [], eventById: new Map(), groups: [], generated: null, djs: new Map(), mcs: new Map(), years: new Map(), nights: new Map() };
@@ -11,6 +12,7 @@ export function linkFor(platform, key) {
   if (platform === 'youtube') return 'https://www.youtube.com/watch?v=' + key;
   if (platform === 'soundcloud') return 'https://soundcloud.com/' + key;
   if (platform === 'hearthis') return 'https://hearthis.at/' + key + '/';
+  if (platform === 'web') return 'https://' + key;
   return 'https://archive.org/details/' + key.split('/').map(encodeURIComponent).join('/');
 }
 
@@ -76,7 +78,7 @@ export async function loadLibrary() {
       duration: r.l || 0, uploader: r.u != null ? raw.uploaders[r.u] : '', picture: r.x || '', added: r.a || '', plays: r.h || 0,
       alt: (r.o || []).map(([p, k]) => ({ platform: PLATFORM[p], key: k })), conf: r.q ?? 1, embed: r.z || '', page: r.m || '',
     };
-    s.url = linkFor(s.platform, s.key);
+    s.url = s.platform === 'web' && s.embed ? s.embed : linkFor(s.platform, s.key);
     s.sortDate = s.date ? s.date.padEnd(10, '-00') : s.year ? `${s.year}-00-00` : '';
     s.hay = fold([s.title, ...s.djs, ...s.mcs, ...s.events.map((id) => lib.eventById.get(id)?.name || ''), s.edition, s.venue, s.city, s.year || '', ...s.genres].join(' '));
     return s;
