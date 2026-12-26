@@ -172,7 +172,8 @@ for (const entry of manualList) {
   } else {
     extra.confidence = 2;
     if (entry.event) extra.events = [].concat(entry.event);
-    for (const f of ['djs', 'mcs', 'date', 'edition', 'venue', 'city', 'genres']) if (entry[f]) extra[f] = entry[f];
+    for (const f of ['djs', 'mcs', 'date', 'edition', 'venue', 'city', 'genres', 'part']) if (entry[f]) extra[f] = entry[f];
+    if (entry.mins) it.l = entry.mins * 60;
   }
   if (extra.date) extra.year = +String(extra.date).slice(0, 4);
   const existing = sets.findIndex((s) => s.platform === info.platform && s.key === info.key);
