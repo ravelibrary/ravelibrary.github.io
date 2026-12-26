@@ -5,7 +5,7 @@
 const AUDIO = /\.(?:mp3|m4a|mp4a|ogg|oga|opus|flac|wav|aiff?|aac|wma)$/i;
 const PLAYS = /\.(?:mp3|m4a|aac)$/i;
 const FILM = /\.(?:mp4|m4v)$/i;
-const RADIO = /\b(?:fm|radio\w*|rinse|kool london|solid steel|essential mix|podcasts?|live ?stream|kiss 100|key 103|one in the jungle|bassdrive|breezeblock|peel session|jungletrain|green apple|bbc|1xtra|wbmx|studio (?:mix|set)|promo|demo (?:mix|tape)|interview|documentary)\b/i;
+const RADIO = /\b(?:fm|\w*radio\w*|\w+fm|ssl|hr3|clubnight|a state of trance|asot|global dj broadcast|trekstor|sunshine live|kiss ?100|resident nation|hardtraxx|evosonic|digitally imported|solid sounds|rinse|kool london|solid steel|essential mix|podcasts?|live ?stream|kiss 100|key 103|one in the jungle|bassdrive|breezeblock|peel session|jungletrain|green apple|bbc|1xtra|wbmx|studio (?:mix|set)|promo|demo (?:mix|tape)|interview|documentary)\b/i;
 
 export const secs = (l) => { if (!l) return 0; const s = String(l); return s.includes(':') ? s.split(':').reduce((a, b) => a * 60 + +b, 0) : +s || 0; };
 const stem = (n) => n.replace(/\.[a-z0-9]{2,5}$/i, '');
@@ -58,13 +58,13 @@ function sceneName(folder, raw, has) {
     [night, who] = eventFirst ? [bits[0], bits[1]] : [bits.slice(1).join(' '), bits[0]];
   } else night = bits[0];
   // On a tape pack each file names its own DJ, and a tape shared by two is split between them.
-  const file = raw.replace(/^\d{1,3}[-_. ]+/, '');
+  const file = raw.replace(/^\d{1,4}[-_. ]+/, '');
   const cut = file.search(AT);
   const own = words((cut > 0 ? file.slice(0, cut) : file.split(/-|_-_/)[0]).replace(/[-_]+$/, '')).replace(/-/g, ' & ');
   if (!who || /^va$/i.test(who) || (own.length > 1 && own.length < who.length && words(who).toLowerCase().includes(own.toLowerCase()))) who = own;
   who = caps(words(who).replace(/\s+(?:live|liveset|in the mix)$/i, ''));
   let event = caps(words(night).replace(/[([][A-Z]{2,5}\d{2,4}[)\]]/g, '').replace(/\b(?:19|20)\d\d\b/g, ' ').replace(/\s+(?:live|liveset|event)$/i, ''));
-  event = squash(event);
+  event = squash(event.replace(/\s*\([^)]*$/, ''));
   if (!event || !who) return null;
   const w = event.split(' ');
   for (let i = 1; i <= Math.min(5, w.length); i++) if (has(w.slice(0, i).join(' '))) {
@@ -136,6 +136,13 @@ export function readName(file, itemTitle, has) {
     }
   }
 
+  // EXTREME - 1996.03.23-01 - Tom - side A: the club first, then the date, then the DJ if there is one
+  m = /^(.+?) - (\d{4})\.(\d\d)\.(\d\d)(?:-\d\d)?(?: - (.+?))?(?: - side ([ab]))?$/i.exec(raw);
+  if (m) {
+    const club = { extreme: 'Club Extreme', illusion: 'Club Illusion', cherrymoon: 'Cherry Moon' }[m[1].toLowerCase()] || caps(m[1].toLowerCase());
+    return { title: squash((m[5] ? people(m[5]) + ' @ ' : '') + club + ' ' + realDate(m[2] + '-' + m[3] + '-' + m[4]) + (m[6] ? ' Side ' + m[6].toUpperCase() : '')), venue: '' };
+  }
+
   // Chris Liebing - 2004-03-05 - Awakenings, Amsterdam - Part 1
   m = /^(.+?) - (\d{4}-(?:\d\d|xx)-(?:\d\d|xx)) - (?:(?:live )?(?:at|@) )?(.+?)(?: - (Part \d+))?$/i.exec(raw);
   if (m && !/^\d+$/.test(m[1])) { const [ev, venue] = splitVenue(m[3]); return build(m[1], ev, m[2], m[4], venue); }
@@ -170,7 +177,7 @@ export function readName(file, itemTitle, has) {
 export function recordings(id, meta, has) {
   const title = [].concat(meta.metadata?.title || id)[0];
   // A film of a night plays from the smaller copy the Archive makes for watching in a browser.
-  const film = meta.metadata?.mediatype === 'movies';
+  const film = meta.metadata?.mediatype === 'movies' && (meta.files || []).filter((f) => FILM.test(f.name)).length * 2 > (meta.files || []).filter((f) => PLAYS.test(f.name)).length;
   const files = (meta.files || []).filter((f) => (film ? FILM : AUDIO).test(f.name));
   const byStem = new Map();
   // "tape_64kb.mp3" is a smaller copy the Archive makes of "tape.mp3", not another recording.
