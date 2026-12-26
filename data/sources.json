@@ -39,7 +39,7 @@
    "The_Rave_Music_Archive"
   ],
   "searchPages": 10,
-  "autoTrustAt": 4,
+  "autoTrustAt": 1,
   "keepAll": [
    "Dizzyuk",
    "mark-smith51",
@@ -59,12 +59,79 @@
   ]
  },
  "archive": {
-  "rows": 200
+  "rows": 500,
+  "items": [
+   "RavePreservationLibrary",
+   "rave-library-online",
+   "mediatimeline",
+   "RaveDownloads",
+   "rave-tapes-1988-1991",
+   "rave-tapes-1992",
+   "rave-tapes-1993",
+   "rave-tapes-1994",
+   "rave-tapes-1995",
+   "uk-rave-mixtapes-1988-1993-complete",
+   "uk-rave-mixtapes-1991",
+   "uk-rave-mixtapes-1990",
+   "uk-rave-mixtapes-1988-1989",
+   "uk-rave-mixtapes-1992",
+   "uk-rave-mixtapes-1993",
+   "helter-skelter-tape-packs",
+   "175bpm.pl-HelterSkelterCollection",
+   "Vibealite_Tape_Packs",
+   "fac51-the-hacienda",
+   "thecolosseumstockton1996041313thapr1996djcrossfaderavetapes.uk",
+   "golden_era_jungle_mixes_archive",
+   "175bpm.plLtjBukemMixtapesCollection",
+   "175bpm.pl-KennyKen",
+   "175bpm.pl-KennyKen2",
+   "175bpmPL-CarlCox",
+   "175bpmPL-Mickey_Finn_Mixpack",
+   "random-concept",
+   "definition-biological-beats",
+   "rave-london",
+   "scenic-advisory",
+   "CHERRYMOON1991-1995",
+   "ATTHEVILLA1990-1999",
+   "CARAT2002-2016",
+   "ParkzichtMixtapesLiveRecordings",
+   "MikeDredMixTapes1988-1994",
+   "uprising-vs-hardcore-heaven-10.08.07",
+   "uprising-new-beginings-17.8.13",
+   "uprising-christmas-ball-14.12.07_20210923_1711",
+   "jake-nicholls-topgrooveuprising-vs-the-pleasuredome-masters-of-the-old-skool-14-6-13"
+  ],
+  "strict": [
+   "golden_era_jungle_mixes_archive",
+   "mediatimeline",
+   "175bpm.plLtjBukemMixtapesCollection",
+   "175bpm.pl-KennyKen",
+   "175bpm.pl-KennyKen2",
+   "175bpmPL-CarlCox",
+   "175bpmPL-Mickey_Finn_Mixpack",
+   "MikeDredMixTapes1988-1994",
+   "scenic-advisory"
+  ],
+  "uploaders": [
+   "hardcorejungletechno@gmail.com",
+   "adambaguetpro@gmail.com",
+   "garrietodd@gmail.com",
+   "admin@michaelwhalen.co.uk",
+   "noiserelations@gmail.com",
+   "manuinwashington@gmail.com",
+   "ravedownloads@gmail.com"
+  ],
+  "collections": [
+   "ravetapes",
+   "ravearchive"
+  ]
  },
  "youtube": {
-  "queriesPerRun": 60,
+  "queriesPerRun": 38,
   "channels": [],
-  "channelUnitsPerRun": 3500,
-  "channelAt": 1
- }
+  "channelUnitsPerRun": 3200,
+  "channelAt": 1,
+  "playlistUnitsPerRun": 2100
+ },
+ "rules": 2
 }
