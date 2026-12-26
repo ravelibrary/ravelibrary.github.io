@@ -38,7 +38,7 @@
    "ravetapesoldskool",
    "The_Rave_Music_Archive"
   ],
-  "searchPages": 8,
+  "searchPages": 10,
   "autoTrustAt": 4,
   "keepAll": [
    "Dizzyuk",
@@ -64,7 +64,7 @@
  "youtube": {
   "queriesPerRun": 60,
   "channels": [],
-  "channelUnitsPerRun": 3000,
-  "channelAt": 3
+  "channelUnitsPerRun": 3500,
+  "channelAt": 1
  }
 }
