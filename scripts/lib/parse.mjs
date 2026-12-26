@@ -15,7 +15,7 @@ const WEAK = new Set(('space dream rush fade finn ace storm styles scott marcus 
   'impact direct matrix destroy infinity banks trace hype producer supreme demand pilgrim vibes recon breeze lyric beatz impulse nitro ' +
   'nemesis elliot spinner expression irwin welly bowa fallout goldie sasha fergie zinc pooch devotion dair moose foxy terrorist flux det ' +
   'ruff odyssey conrad kaos obie hectic dynamite navigator lenni trigga fearless paulo simz noya sy ss dna fabio brisk druid seduction ' +
-  'scorpio warlock phantasy junior hooley holty kashi').split(' '));
+  'scorpio warlock phantasy junior hooley holty kashi hazard friction fluid excel tango mongoose bailey alchemist darwin energy ufo profile probe optical frisky escape swift digital static massive freestyle shocker presha jet steal felon rhymes tempo phantom biggie octane mayhem blacka funsta rudd sugars supa pascal wildchild marky heist baron twista moonie stylus sappo luna slam surgeon digweed tiesto gemini judge sparks creed neat viper wiley tempa kurt melvin dolphin cally choony sides illusion attack crossfade destiny scotty rapture flame frenzy karma fever eclipse compulsion adrenalin').split(' '));
 
 const PLACES = new Set(('sunderland newcastle doncaster leeds sheffield scarborough hull howden york manchester liverpool coventry stoke ' +
   'northampton london birmingham wakefield bradford morley mansfield skegness blackburn middlesbrough gateshead durham glasgow edinburgh ' +
@@ -46,7 +46,7 @@ function yearFrom(y) {
 }
 const pad = (n) => String(n).padStart(2, '0');
 
-export function parseDate(t) {
+export export function parseDate(t) {
   let m;
   // 1996-12-14
   if ((m = /(?<!\d)(19[89]\d|20[0-2]\d)[-./](\d{1,2})[-./](\d{1,2})(?!\d)/.exec(t))) {
@@ -157,8 +157,30 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     return kept;
   }
 
+  // A night we have no entry for is still worth having when the title reads like a recording of one:
+  // a DJ or MC we know, at a place, with a date from the rave years. Shows, podcasts and studio mixes are not.
+  const NOT_LIVE = /\b(?:radio\w*|\w*fm|podcasts?|studio|essential mix|guest mix|promo|episodes?|ep\.? ?\d+|mini ?mix|mega ?mix|mix ?tapes?|in the mix|classics mix|tribute|interviews?|documentary|trailer|tutorial|album|official|remix(?:es)?|playlist|live ?stream(?:ed)?|twitch|lockdown|quarantine|isolation|compilation|sessions? \d+|show(?:case)?s?|tracklist only)\b/i;
+  function liveSet(title, uploader) {
+    const t = clean(title);
+    if (NOT_LIVE.test(t) || /\b(?:radio|podcast)\b|fm$/i.test(uploader || '')) return false;
+    const d = parseDate(t);
+    const fullDate = Boolean(d.date && d.date.length === 10);
+    const at = /@|\blive (?:at|from|in)\b| at (?=[A-Z])/.test(t);
+    const withMc = /\bmc'?s?\b|\bw\/|\bm\.c\b/i.test(t);
+    strongName.lastIndex = 0;
+    const known = strongName.test(t);
+    if (known && d.year && d.year <= 2012 && (at || withMc || fullDate)) return true;
+    if (known && at && fullDate) return true;
+    if (at && d.year && d.year <= 2005) return true;
+    if (/\bmix\b/i.test(t)) return false;
+    let dj = false, mc = false;
+    t.replace(anyName, (m) => { const x = dict.get(m.toLowerCase()); if (x.mc) mc = true; else dj = true; return m; });
+    return known && dj && mc && withMc;
+  }
+
   // Quick test used by the harvester to decide whether an upload is worth keeping at all.
-  function mightMatch(title, uploader) { return matchEvents(clean(title), uploader).length > 0; }
+  function mightMatch(title, uploader) { return matchEvents(clean(title), uploader).length > 0 || liveSet(title, uploader); }
+  const names = (title) => matchEvents(clean(title), '').length > 0;
 
   function splitNames(text, role, out, opts = {}) {
     if (!text) return;
@@ -218,7 +240,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     let guessed = null;
     if (!hits.length) {
       // Archive accounts we keep in full: read the event name from the title's layout instead.
-      if (!item.keepAll) return null;
+      if (!item.keepAll && !liveSet(title, uploader)) return null;
       guessed = guessEvent(title, date);
       hits = [guessed
         ? { e: { id: 'a-' + guessed.key, name: guessed.name, auto: true, genres: [] }, s: guessed.s, t: guessed.t }
@@ -379,5 +401,5 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     };
   }
 
-  return { parse, mightMatch, events };
+  return { parse, mightMatch, names, liveSet, events };
 }
