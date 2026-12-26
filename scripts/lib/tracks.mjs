@@ -109,3 +109,27 @@ export function readTracks(text, { isNight = () => false, isDj = () => false } =
   }
   return out.length >= 3 ? out.slice(0, 120) : [];
 }
+
+// A second look at a finished list, taken each time the library is built, so that what is learnt from one list helps with them all.
+const DATED = /\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\b(?:19|20)\d\d[./-]\d\d\b|\b\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,? (?:19|20)\d\d\b/i;
+const LINKED = /https?:|www\.|\b[\w-]+\.[a-z]{2,6}\/\S|\bfirst appeared on\b/i;
+const HEADING = /^(?:(?:free )?download|free ?dl|track ?list(?:ing)?|dj mix|buy|stream|listen|support|follow|website|booking|contact|genre|style|dates?|venue|location|label|format|bpm|length|duration|recorded|mixed)s?:?$/i;
+const A_MIX = /\b(?:mix|remix|edit|dub|vip|version|bootleg|rework|refix|mash-?up|instrumental|vocal|original|feat|ft|vs|part|pt)\b/i;
+const KEYED = /^\(?\d{1,2}[AB]\)?\s+(?=\S)/; // "3A Lonely Boy": the key the tune is in, from the DJ's software
+const LABELLED = /\s+[-–—]\s+([^()[\]]{2,60})$/;
+const unquote = (s) => ((s.match(/[“”]/g) || []).length % 2 ? s.replace(/[“”]/g, '') : (s.match(/"/g) || []).length === 1 && !/\b(?:7|10|12)"/.test(s) ? s.replace('"', '') : s);
+export function cleanTracks(list) {
+  if (!list?.length) return null;
+  let out = list.filter(([, by, name]) => !LINKED.test(by + ' ' + name) && !HEADING.test(by));
+  const share = (f) => out.filter(f).length / (out.length || 1);
+  // Somebody's other tapes ("Brockie @ Hysteria 10 - 20th January 1996"), or the same line over and over.
+  if (share((x) => DATED.test(x[1] + ' ' + x[2])) > 0.3 || share((x) => /\s@\s/.test(x[1])) > 0.3 || new Set(out.map((x) => x[1] + x[2])).size < out.length * 0.6) return null;
+  while (out.length && (DATED.test(out[0][1] + ' ' + out[0][2]) || /\blive\s?(?:at|@|in|from)\b/i.test(out[0][1] + ' ' + out[0][2]))) out = out.slice(1); // the name of the set itself, at the top
+  const keyed = share((x) => KEYED.test(x[1] || x[2])) > 0.5, labelled = share((x) => LABELLED.test(x[2]) && !A_MIX.test(LABELLED.exec(x[2])[1])) > 0.6;
+  out = out.map(([at, by, name]) => {
+    if (keyed) { if (by) by = by.replace(KEYED, ''); else name = name.replace(KEYED, ''); }
+    if (labelled) name = name.replace(LABELLED, (m, a) => (A_MIX.test(a) ? m : ''));
+    return [at, unquote(by).trim(), unquote(noLabel(name.replace(/\s*\/\/.*$/, '').replace(/([)\]])[.,;]+$/, '$1'))).trim()];
+  }).filter((x) => x[2].length > 1);
+  return out.length >= 3 ? out : null;
+}
