@@ -13,7 +13,7 @@ export const PLATFORM = { m: 'mixcloud', y: 'youtube', s: 'soundcloud', a: 'arch
 // Only everyday letters count, so an old phone and a new one always agree.
 export const slugOf = (title) => (/^[\u0000-\u04ff\u2010-\u2044]*$/.test(title) ? encodeURIComponent(title.toLowerCase().replace(/[^\p{L}\p{N}_\s-]/gu, '').trim().replace(/[-\s]+/g, '-')) : '?');
 
-const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+export const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const bytesOf = new TextEncoder();
 const W = new Int32Array(80);
 
