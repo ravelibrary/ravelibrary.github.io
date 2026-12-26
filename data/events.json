@@ -26,7 +26,7 @@
     },
     {
       "id": "europe",
-      "name": "Belgium and the Netherlands"
+      "name": "Europe"
     }
   ],
   "events": [
@@ -2475,7 +2475,8 @@
         "#A8325E"
       ],
       "match": [
-        "\\bmayday\\b(?=.*\\b(?:dortmund|westfalenhalle|berlin|frankfurt|k(?:o|ö)ln|germany)\\b)"
+        "\\bmayday\\b(?=.*\\b(?:dortmund|westfalenhalle|berlin|frankfurt|k(?:o|ö)ln|germany)\\b)",
+        "\\bmayday\\b(?=.*\\b\\d{4}-(?:04-30|05-01)\\b)"
       ],
       "ambiguous": true,
       "not": [
@@ -5018,6 +5019,660 @@
       ],
       "search": [
         "rhumba club scotland"
+      ]
+    },
+    {
+      "id": "nature-one",
+      "name": "Nature One",
+      "group": "festival",
+      "city": "Kastellaun",
+      "genres": [
+        "Techno",
+        "Trance"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bnature ?one\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "nature one live set"
+      ]
+    },
+    {
+      "id": "time-warp",
+      "name": "Time Warp",
+      "group": "festival",
+      "city": "Mannheim",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\btime ?warp\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "rocky"
+      ],
+      "search": [
+        "time warp mannheim live"
+      ]
+    },
+    {
+      "id": "sensation",
+      "name": "Sensation",
+      "group": "festival",
+      "city": "Amsterdam",
+      "genres": [
+        "Trance",
+        "Hardstyle"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bsensation (?:white|black|20\\d\\d)\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "sensation white live set",
+        "sensation black live set"
+      ]
+    },
+    {
+      "id": "trance-energy",
+      "name": "Trance Energy",
+      "group": "festival",
+      "city": "Utrecht",
+      "genres": [
+        "Trance"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\btrance ?energy\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "trance energy live set"
+      ]
+    },
+    {
+      "id": "innercity",
+      "name": "Innercity",
+      "group": "festival",
+      "city": "Amsterdam",
+      "genres": [
+        "House",
+        "Trance"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\binner ?city\\b(?=.*\\b(?:rai|amsterdam)\\b)"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "innercity amsterdam rai live"
+      ]
+    },
+    {
+      "id": "dance-valley",
+      "name": "Dance Valley",
+      "group": "festival",
+      "city": "Spaarnwoude",
+      "genres": [
+        "House",
+        "Trance"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bdance ?valley\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "dance valley live set"
+      ]
+    },
+    {
+      "id": "mysteryland",
+      "name": "Mysteryland",
+      "group": "festival",
+      "city": "Netherlands",
+      "genres": [
+        "House",
+        "Trance"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bmystery ?land\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "mysteryland live set"
+      ]
+    },
+    {
+      "id": "awakenings",
+      "name": "Awakenings",
+      "group": "festival",
+      "city": "Amsterdam",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bawakenings\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "awakenings gashouder live"
+      ]
+    },
+    {
+      "id": "street-parade",
+      "name": "Street Parade",
+      "group": "festival",
+      "city": "Zurich",
+      "genres": [
+        "Techno",
+        "House"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bstreet ?parade\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "street parade zurich live set"
+      ]
+    },
+    {
+      "id": "sonnemondsterne",
+      "name": "SonneMondSterne",
+      "group": "festival",
+      "city": "Saalburg",
+      "genres": [
+        "Techno"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bsonne ?mond ?sterne\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "sonnemondsterne live set"
+      ]
+    },
+    {
+      "id": "masters-of-hardcore",
+      "name": "Masters of Hardcore",
+      "group": "festival",
+      "city": "Netherlands",
+      "genres": [
+        "Gabber"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bmasters of hardcore\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "compilation"
+      ],
+      "search": [
+        "masters of hardcore live set"
+      ]
+    },
+    {
+      "id": "dominator",
+      "name": "Dominator",
+      "group": "festival",
+      "city": "Eersel",
+      "genres": [
+        "Gabber"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bdominator (?:festival|20\\d\\d|\\()"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "dominator festival liveset"
+      ]
+    },
+    {
+      "id": "qlimax",
+      "name": "Qlimax",
+      "group": "festival",
+      "city": "Arnhem",
+      "genres": [
+        "Hardstyle"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bqlimax\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast",
+        "warm ?up mix"
+      ],
+      "search": [
+        "qlimax live set"
+      ]
+    },
+    {
+      "id": "hard-bass",
+      "name": "Hard Bass",
+      "group": "festival",
+      "city": "Arnhem",
+      "genres": [
+        "Hardstyle"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bhard ?bass 20\\d\\d\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "hard bass gelredome liveset"
+      ]
+    },
+    {
+      "id": "raving-nightmare",
+      "name": "Raving Nightmare",
+      "group": "europe",
+      "city": "Netherlands",
+      "genres": [
+        "Gabber"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\braving nightmare\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "raving nightmare hardcore live"
+      ]
+    },
+    {
+      "id": "hullabaloo",
+      "name": "Hullabaloo",
+      "group": "hardcore",
+      "city": "Toronto",
+      "genres": [
+        "Happy hardcore"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bhullabaloo\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "hullabaloo anabolic frolic live",
+        "hullabaloo toronto hardcore"
+      ]
+    },
+    {
+      "id": "boccaccio",
+      "name": "Boccaccio",
+      "group": "europe",
+      "city": "Destelbergen",
+      "genres": [
+        "Acid house",
+        "Techno"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bboccaccio\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "opera"
+      ],
+      "search": [
+        "boccaccio new beat 1988"
+      ]
+    },
+    {
+      "id": "balmoral",
+      "name": "Balmoral",
+      "group": "europe",
+      "city": "Gentbrugge",
+      "genres": [
+        "House",
+        "Techno"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bbalmoral\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast",
+        "castle",
+        "hotel"
+      ],
+      "search": [
+        "balmoral gentbrugge 1994"
+      ]
+    },
+    {
+      "id": "club-extreme",
+      "name": "Extreme",
+      "group": "europe",
+      "city": "Affligem",
+      "genres": [
+        "Trance",
+        "Techno"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bclub extreme\\b",
+        "\\bextreme\\b.{0,20}\\baffligem\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "extreme affligem 1996"
+      ]
+    },
+    {
+      "id": "club-illusion",
+      "name": "Illusion",
+      "group": "europe",
+      "city": "Lier",
+      "genres": [
+        "Trance",
+        "House"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bclub illusion\\b",
+        "\\billusion\\b.{0,15}\\blier\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "illusion lier 1996"
+      ]
+    },
+    {
+      "id": "la-rocca",
+      "name": "La Rocca",
+      "group": "europe",
+      "city": "Lier",
+      "genres": [
+        "House",
+        "Trance"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bla rocca\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "la rocca lier 1994"
+      ]
+    },
+    {
+      "id": "la-bush",
+      "name": "La Bush",
+      "group": "europe",
+      "city": "Esquelmes",
+      "genres": [
+        "Trance"
+      ],
+      "colors": [
+        "#7A5CFF",
+        "#123B4A"
+      ],
+      "match": [
+        "\\bla bush\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "la bush 1996 live"
+      ]
+    },
+    {
+      "id": "central-rock",
+      "name": "Central Rock",
+      "group": "europe",
+      "city": "Almoradi",
+      "genres": [
+        "Makina"
+      ],
+      "colors": [
+        "#FF7A3D",
+        "#3B1B5E"
+      ],
+      "match": [
+        "\\bcentral rock\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "central rock almoradi sesion"
+      ]
+    },
+    {
+      "id": "pont-aeri",
+      "name": "Pont Aeri",
+      "group": "europe",
+      "city": "Terrassa",
+      "genres": [
+        "Makina"
+      ],
+      "colors": [
+        "#3F8CFF",
+        "#2B1B4A"
+      ],
+      "match": [
+        "\\bpont ?aeri\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "pont aeri sesion 1996",
+        "pont aeri makina"
+      ]
+    },
+    {
+      "id": "xque",
+      "name": "Xque",
+      "group": "europe",
+      "city": "Palafrugell",
+      "genres": [
+        "Makina"
+      ],
+      "colors": [
+        "#FF4D97",
+        "#2B1B6B"
+      ],
+      "match": [
+        "\\bxqu[eé]\\b"
+      ],
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "xque makina sesion"
+      ]
+    },
+    {
+      "id": "chasis",
+      "name": "Chasis",
+      "group": "europe",
+      "city": "Mataro",
+      "genres": [
+        "Makina"
+      ],
+      "colors": [
+        "#3FE0D0",
+        "#1B2E7A"
+      ],
+      "match": [
+        "\\bchasis\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "chasis makina sesion"
+      ]
+    },
+    {
+      "id": "scorpia",
+      "name": "Scorpia",
+      "group": "europe",
+      "city": "Igualada",
+      "genres": [
+        "Makina"
+      ],
+      "colors": [
+        "#FFD84A",
+        "#7A2B1F"
+      ],
+      "match": [
+        "\\bscorpia\\b"
+      ],
+      "ambiguous": true,
+      "not": [
+        "radio",
+        "podcast"
+      ],
+      "search": [
+        "scorpia makina sesion"
       ]
     }
   ]
