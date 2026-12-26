@@ -401,6 +401,13 @@ async function archive() {
     await sleep(400);
   };
 
+  // Items listed under "again" were misread once: what they gave is dropped and they are read afresh.
+  S.again ??= {};
+  for (const [id, version] of Object.entries(A.again || {})) if (S.again[id] !== version) {
+    for (const k of Object.keys(raw)) if (k.startsWith(id + '/')) delete raw[k];
+    delete S.opened[id]; S.again[id] = version; list.add(id);
+  }
+
   // An item can hold one set or hundreds. Each recording inside becomes a set of its own.
   const seenTitles = new Map();
   for (const [k, it] of Object.entries(raw)) if (k.includes('/')) seenTitles.set(it.n.toLowerCase(), it.l || 0);
@@ -418,7 +425,7 @@ async function archive() {
     if (own && all.length === 1) { Object.assign(own, { l: all[0].length, fn: all[0].key.slice(id.length + 1) }); if (all[0].venue) own.v = all[0].venue; return; }
     if (by && wanted.length) S.people[by] = (S.people[by] || 0) + wanted.length;
     if (own && (!all.length || wanted.length)) own.multi = 1; // nothing long enough to be a set, or listed one by one below
-    const label = String(one(meta.metadata?.title) || id).slice(0, 60);
+    const label = (all.mixed ? one(meta.metadata?.creator) || 'A tape collection' : String(one(meta.metadata?.title) || id)).slice(0, 60);
     for (const r of wanted) {
       const t = r.title.toLowerCase();
       if (!raw[r.key]) {
@@ -434,7 +441,7 @@ async function archive() {
 
   try {
     log('Internet Archive: tape collections');
-    for (const id of A.items || []) { await open(id); save(); await sleep(300); }
+    for (const id of [...Object.keys(A.again || {}), ...(A.items || [])]) { await open(id); save(); await sleep(300); }
     if (flag('packs')) throw new Stop('collections only, as asked');
     log('Internet Archive: searching');
     for (const k of Object.keys(readRaw('mixesdb'))) if (k.startsWith('archive:')) list.add(k.slice(8).split('/')[0]);
