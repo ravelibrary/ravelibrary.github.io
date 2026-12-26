@@ -49,6 +49,10 @@ let handlers = {};
 for (const ev of ['playing', 'waiting', 'pause', 'ended', 'error', 'timeupdate', 'stalled']) tape.addEventListener(ev, () => { if (left && ev !== 'timeupdate') left.log.push(`${ev} ${Math.round((Date.now() - left.at) / 1000)}s`); handlers[ev]?.(); });
 
 function setPlaying(on) { dock?.classList.toggle('is-playing', on); }
+// Sets that open somewhere else: a collector's own site, or Mixcloud's app if that switch is on.
+export const elsewhere = (set) => set.platform === 'web' || (set.platform === 'mixcloud' && !!store.setting('mixapp'));
+// A real link, because that is what a phone hands to an app.
+function goTo(url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
 function sound(on) { heard = on; setPlaying(on); if (left) left.log.push(`${on ? 'play' : 'pause'} ${Math.round((Date.now() - left.at) / 1000)}s`); }
 
 function wire(set, frame) {
@@ -179,9 +183,8 @@ document.addEventListener('visibilitychange', async () => {
 
 export const player = {
   current: () => current,
-  play(set) {
-    // Hobby sites play from their own page, so that is where the listener goes.
-    if (set.platform === 'web') { store.played(set.id); store.dequeue(set.id); window.open(set.url, '_blank', 'noopener'); return; }
+  play(set, here = false) {
+    if (elsewhere(set) && !here) { store.played(set.id); store.dequeue(set.id); goTo(set.url); return; }
     current = set; onUnlock = false;
     musicPage();
     store.played(set.id);
@@ -195,7 +198,7 @@ export const player = {
     // recording that plays in the app's own player can start, so the first of those goes next and the rest keep their place.
     store.queue().filter((id) => !lib.byId.has(id)).forEach((id) => store.dequeue(id)); // taken down since it was queued
     const asleep = auto && document.hidden;
-    const waiting = store.queue().map((id) => lib.byId.get(id)).filter((s) => s && !(auto && s.platform === 'web'));
+    const waiting = store.queue().map((id) => lib.byId.get(id)).filter((s) => s && !(auto && elsewhere(s)));
     const set = asleep ? waiting.find(playsHere) : waiting[0];
     if (set) this.play(set);
     else if (auto) { setPlaying(false); onUnlock = asleep && waiting.length > 0; }
