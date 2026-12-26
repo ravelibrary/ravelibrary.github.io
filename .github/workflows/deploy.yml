@@ -36,7 +36,8 @@ jobs:
           mkdir -p _site/data
           cp -r index.html manifest.webmanifest manifest-browser.webmanifest sw.js robots.txt css js icons fonts _site/
           cp data/events.json data/sets.json _site/data/
-          cp data/version.json data/flyers.json _site/data/ 2>/dev/null || true
+          cp data/version.json _site/data/
+          for f in flyers wanted; do if [ -f "data/$f.json" ]; then cp "data/$f.json" _site/data/; fi; done
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
