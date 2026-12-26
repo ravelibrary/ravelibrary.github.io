@@ -6,7 +6,7 @@ import { readJson, writeJson, readRaw, log } from './lib/io.mjs';
 import { makeParser } from './lib/parse.mjs';
 import { linkInfo } from './lib/links.mjs';
 import { layOut } from './lib/mixesdb.mjs';
-import { pack } from './lib/pack.mjs';
+import { pack, playsHere } from './lib/pack.mjs';
 import fs from 'node:fs';
 
 const eventsDoc = readJson('data/events.json');
@@ -240,16 +240,26 @@ for (const s of sets) {
 const drop = new Set();
 for (const group of groups.values()) {
   if (group.length < 2) continue;
-  // Between copies of the same tape, one that keeps playing with the phone locked comes before a YouTube video.
-  const video = (x) => (x.platform === 'web' ? 3 : x.platform === 'youtube' ? 2 : x.platform === 'archive' ? 1 : 0);
+  // Between copies of the same tape, one that keeps playing with the phone locked comes before a video.
+  const video = (x) => ({ web: 4, odysee: 3, youtube: 2, archive: 1 }[x.platform] || 0);
   group.sort((a, b) => (video(a) - video(b)) || (b.trusted - a.trusted) || (b.confidence - a.confidence) || (b.duration - a.duration) || (b.plays - a.plays));
-  const [best, ...rest] = group;
+  const [lead, ...rest] = group;
   // Only merge copies of about the same length, so side A and side B of a tape stay separate.
-  const same = rest.filter((r) => !best.duration || !r.duration || Math.abs(r.duration - best.duration) < Math.max(240, best.duration * 0.08));
+  const same = rest.filter((r) => !lead.duration || !r.duration || Math.abs(r.duration - lead.duration) < Math.max(240, lead.duration * 0.08));
   if (!same.length) continue;
-  best.alt = [...(best.alt || []), ...same.map((r) => [r.platform[0], r.key]), ...same.flatMap((r) => r.alt || [])];
-  for (const r of same) { drop.add(r); if (!best.mcs.length && r.mcs.length) best.mcs = r.mcs; if (!best.page && r.page) best.page = r.page; }
-  stats.merged += same.length;
+  // The app plays Internet Archive recordings itself, which is the surest way for them to carry on with the phone locked, so
+  // one of those takes the lead if it is known to be as long as the rest.
+  const best = (!playsHere(lead) && lead.duration && same.find((r) => playsHere(r) && r.duration)) || lead;
+  const others = [lead, ...same].filter((r) => r !== best);
+  best.alt = [...(best.alt || []), ...others.map((r) => [r.platform[0], r.key]), ...others.flatMap((r) => r.alt || [])];
+  for (const r of others) {
+    drop.add(r);
+    for (const k of ['mcs', 'genres']) if (!best[k].length && r[k].length) best[k] = r[k];
+    for (const k of ['page', 'venue', 'city', 'arena', 'edition', 'picture']) if (!best[k] && r[k]) best[k] = r[k];
+    for (const k of ['plays', 'confidence']) best[k] = Math.max(best[k], r[k]);
+    if (r.added && r.added < best.added) best.added = r.added;
+  }
+  stats.merged += others.length;
 }
 const finalSets = sets.filter((s) => !drop.has(s));
 
@@ -274,6 +284,7 @@ fs.mkdirSync(out('x'), { recursive: true });
 fs.writeFileSync(out('home.json'), phone.home);
 fs.writeFileSync(out('lib.json'), phone.lib);
 phone.shelves.forEach((text, i) => fs.writeFileSync(out(`x/${i}.json`), text));
+phone.moved.forEach((text, i) => fs.writeFileSync(out(`x/moved-${i}.json`), text));
 
 const byEvent = {}; const byConf = [0, 0, 0];
 for (const s of finalSets) { byConf[s.confidence]++; for (const e of s.events) byEvent[e] = (byEvent[e] || 0) + 1; }
