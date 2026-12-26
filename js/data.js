@@ -1,6 +1,6 @@
 // Opens the library and does the searching and filtering.
 
-import { LAYOUT, PLATFORM, SHELF, unpack, linkFor, grow, idOf } from './tapes.js';
+import { B64, LAYOUT, PLATFORM, SHELF, unpack, linkFor, grow, idOf } from './tapes.js';
 export { linkFor, idOf };
 
 export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis', odysee: 'Odysee', web: 'Other sites' };
@@ -171,12 +171,31 @@ export function loadExtras(set) {
   return (from.shelves[no] = fetch(`data/x/${no}.json?v=${from.v}`).then((r) => r.json()).then((d) => { from.shelves[no] = d.v === from.v ? { ...d, x: d.x.split('\n') } : none; }).catch(() => { from.shelves[no] = undefined; }));
 }
 
+// The spare copy to fall back on when a set's own site isn't answering: the same set in every way, but played from elsewhere.
+export async function spareOf(set) {
+  await loadExtras(set);
+  const other = extrasOf(set)?.alt.find((a) => ['mixcloud', 'youtube', 'soundcloud', 'odysee'].includes(a.platform));
+  return other ? Object.create(set, { id: { value: set.id }, platform: { value: other.platform }, key: { value: other.key }, embed: { value: '' } }) : null;
+}
+
+// When a better copy of a set turns up it takes over, and the old one becomes a spare. Links and favourites made with the old
+// copy follow it: this gives the set it belongs to now.
+export async function movedTo(id) {
+  const { from } = lib, no = B64.indexOf(String(id)[1] || '?');
+  if (!from || no < 0 || id.length !== 8) return null;
+  const list = (from.moved ??= []);
+  const d = await (list[no] ??= fetch(`data/x/moved-${no}.json?v=${from.v}`).then((r) => r.json()).catch(() => { list[no] = undefined; }));
+  if (d?.v !== from.v) return null;
+  for (let i = 0; i < d.m.length; i += 16) if (d.m.startsWith(id, i)) return from.byId.get(d.m.slice(i + 8, i + 16)) || null;
+  return null;
+}
+
 export const hasPicture = (s) => s.hasCover || s.platform === 'youtube' || s.platform === 'archive';
 export function pictureFor(set, size = 160) {
   if (set.platform === 'youtube') return `https://i.ytimg.com/vi/${set.key}/${size > 200 ? 'hqdefault' : 'mqdefault'}.jpg`;
-  if (set.platform === 'archive') return `https://archive.org/services/img/${encodeURIComponent(set.key.split('/')[0])}`;
+  if (set.platform === 'archive' && !set.hasCover) return `https://archive.org/services/img/${encodeURIComponent(set.key.split('/')[0])}`;
   const cover = set.hasCover ? extrasOf(set)?.cover : '';
-  return !cover ? '' : set.platform === 'mixcloud' ? `https://thumbnailer.mixcloud.com/unsafe/${size}x${size}/${cover}` : cover;
+  return !cover ? '' : /^https?:/.test(cover) ? cover : `https://thumbnailer.mixcloud.com/unsafe/${size}x${size}/${cover}`;
 }
 
 // ---------- Searching and filtering ----------
