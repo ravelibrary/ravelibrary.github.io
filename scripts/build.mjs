@@ -51,11 +51,12 @@ function archiveOk(r, title) {
 // They are left out unless a DJ or MC we know is named, and the plainest cases are left out either way.
 const NOT_A_NIGHT = /\b(?:comp(?:etition)?(?: entry)?|contest|entry|warm ?up mix|(?:gold|colou?r|special|anthem|promo|tribute|classics?|festival|summer|winter|easter|halloween|birthday|year|studio|home|vinyl|dj|mini|guest|exclusive) ?mix|mix 20\d\d|megamix|mix ?tape|podcast|homage|memories|in memory|respect to|inspired|history of|best of|experience mix|take ?over|weekend warmup|harder faster|show \d+|(?:stream|streaming) show|park sess?ions?|promo|playlist|music video|throwback|days\.{2,}|soundtrack|preview|teaser|radio|\w+radio|\w*fm)\b|\bmix\)?$|^mix\b/i;
 const NEVER = /\b(?:full album|un-?mixed|official (?:music )?(?:video|audio)|after ?movie|trailer|mixed by|audiobook|sound ?track|ost|karaoke|dj comp(?:etition)?|contest entry|mix (?:comp|contest)|essential selection|at home 202\d|virtual festival)\b/i;
-function addFrom(platform, key, it, extra = {}) {
+const refused = []; // uploads whose title didn't say enough, looked at again once we know who uploads what
+function addFrom(platform, key, it, extra = {}, keen = false) {
   stats.raw++;
   if (it.dead) { stats.dead++; return; }
-  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], collector: Boolean(it.k), keepAll: (platform === 'archive' && Boolean(it.ka)) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
-  if (!r && !extra.events) { stats.noMatch++; return; }
+  const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keen, collector: keen || Boolean(it.k), keepAll: (platform === 'archive' && Boolean(it.ka)) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
+  if (!r && !extra.events) { stats.noMatch++; if (!keen && (platform === 'mixcloud' || platform === 'youtube' || platform === 'hearthis')) refused.push([platform, key, it]); return; }
   if (!extra.confidence && r && !r.trusted) {
     const named = [...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()));
     const era = r.year && r.year <= 2012;
@@ -93,6 +94,18 @@ for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi && (it
 }
 // A video from a playlist picked by hand always goes in, even when its title doesn't say which night it was.
 for (const [key, it] of Object.entries(readRaw('youtube'))) addFrom('youtube', key, it, it.pin ? { confidence: 1, ...(parser.parse({ title: it.n, uploader: it.u, tags: [] }) ? {} : { events: ['other'] }) } : {});
+
+// Some people only ever upload rave sets, so a title of theirs that says little ("cd1 Maximes Allnighter Aug 05") is believed.
+{
+  const by = new Map(), who = (p, u) => p + '|' + (u || '').toLowerCase();
+  const tally = (k, f) => { if (!by.has(k)) by.set(k, { good: 0, fair: 0, no: 0 }); by.get(k)[f]++; };
+  for (const s of sets) tally(who(s.platform, s.uploader), s.confidence === 2 ? 'good' : s.confidence ? 'fair' : 'no');
+  for (const [p, , it] of refused) tally(who(p, it.u), 'no');
+  for (const [p, key, it] of refused.splice(0)) {
+    const u = by.get(who(p, it.u)); if (!it.u || u.good < 25 || u.good + u.fair < (u.good + u.fair + u.no) * 0.75) continue;
+    const n = sets.length; addFrom(p, key, it, {}, true); if (sets.length > n) stats.believed = (stats.believed || 0) + 1;
+  }
+}
 
 // Recordings found through MixesDB. Most are on SoundCloud and YouTube, which we can't search in full ourselves.
 // Where we had the set all along, it gains a link to its MixesDB page, which often has the tracklist.
