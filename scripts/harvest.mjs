@@ -18,7 +18,7 @@ import { linkInfo } from './lib/links.mjs';
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); return i === -1 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 // Each source has a lane of its own, with its own notes and its own files, so they can all be searched at once.
-const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites'] };
+const LANES = { mixcloud: ['mixcloud'], archive: ['flyers', 'archive'], youtube: ['ytplaylists', 'ytchannels', 'youtube'], hearthis: ['hearthis'], odysee: ['odysee'], mixesdb: ['mixesdb'], manual: ['board', 'manual', 'sites'] };
 const only = LANES[flag('lane')] || (flag('only') ? String(flag('only')).split(',') : Object.values(LANES).flat());
 let unfinished = false;
 let budget = +(flag('budget') || 2500);
@@ -47,7 +47,7 @@ class Stop extends Error {}
 
 const quietUntil = {}; // sites that asked us to slow down, and until when. Everything waits, not just the one that was told.
 
-async function get(url, { tries = 4, timeout = 30000, text = false } = {}) {
+async function get(url, { tries = 4, timeout = 30000, text = false, post = null } = {}) {
   const host = new URL(url).host;
   for (let attempt = 1; attempt <= tries; attempt++) {
     while (quietUntil[host] > Date.now()) await sleep(quietUntil[host] - Date.now() + 100);
@@ -55,7 +55,7 @@ async function get(url, { tries = 4, timeout = 30000, text = false } = {}) {
     budget--; summary.requests++;
     let res;
     try {
-      res = await fetch(url, { headers: { 'User-Agent': UA, Accept: text ? 'text/html' : 'application/json' }, signal: AbortSignal.timeout(timeout) });
+      res = await fetch(url, { headers: { 'User-Agent': UA, Accept: text ? 'text/html' : 'application/json', ...(post && { 'Content-Type': 'application/json' }) }, ...(post && { method: 'POST', body: JSON.stringify(post) }), signal: AbortSignal.timeout(timeout) });
     } catch (err) {
       if (attempt === tries) throw err;
       await sleep(2000 * attempt); continue;
@@ -769,6 +769,56 @@ async function sites() {
   state.manual.sites = today;
 }
 
+// ---------- Odysee ----------
+// An open video site that some tape collectors moved to. Its catalogue is public, so a channel can be read from end to end.
+// Uploads that cost money or are for members only are passed over.
+
+async function odysee() {
+  const raw = readRaw('odysee');
+  const notes = (state.odysee ??= {}); notes.searched ??= {}; notes.read ??= {}; notes.found ??= {};
+  let added = 0;
+  const ask = async (params) => {
+    const res = await get('https://api.lbry.tv/api/v1/proxy?m=claim_search', { post: { jsonrpc: '2.0', id: 1, method: 'claim_search', params: { claim_type: ['stream'], stream_types: ['video', 'audio'], has_source: true, duration: '>900', page_size: 50, ...params } } });
+    await sleep(1300);
+    if (res?.error) log('  Odysee: ' + String(res.error.message).slice(0, 120));
+    return res?.result?.items || [];
+  };
+  const take = (items) => {
+    for (const x of items) {
+      const v = x.value || {}, title = String(v.title || '').replace(/\s+/g, ' ').trim();
+      const key = String(x.canonical_url || '').replace('lbry://', '').replace(/#/g, ':');
+      const user = (x.signing_channel?.value?.title || x.signing_channel?.name || '').trim();
+      if (!title || !key.startsWith('@') || v.fee || (v.tags || []).some((t) => /^c:(?:members|purchase|rental|unlisted|private)/i.test(t))) continue;
+      if (!parser.mightMatch(title, user)) continue;
+      const at = key.split('/')[0];
+      if (!raw[key]) { added++; notes.found[at] = (notes.found[at] || 0) + 1; }
+      raw[key] = { n: title, u: user, l: v.video?.duration || v.audio?.duration || 0, c: v.release_time ? new Date(v.release_time * 1000).toISOString().slice(0, 10) : '', p: v.thumbnail?.url || '', id: x.claim_id, f: raw[key]?.f || today };
+    }
+  };
+  const channel = async (at) => {
+    if (notes.read[at] > daysAgo(20)) return;
+    for (let page = 1; page <= 60; page++) { const items = await ask({ channel: at.replace(':', '#'), page, order_by: ['release_time'], no_totals: true }); take(items); if (items.length < 50) break; }
+    notes.read[at] = today;
+  };
+  const search = async (text, days) => { const k = text.toLowerCase(); if (notes.searched[k] > daysAgo(days)) return; take(await ask({ text, no_totals: true })); notes.searched[k] = today; };
+  try {
+    log('Odysee: reading channels');
+    for (const at of sources.odysee?.channels || []) await channel(at);
+    log(`Odysee: searching by event (${added} new so far)`);
+    for (const e of [...eventsDoc.events].sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0))) for (const term of (e.search || [e.name]).slice(0, e.core ? 4 : 2)) await search(term, 13);
+    // A channel that keeps turning up is worth reading from end to end.
+    for (const [at, n] of Object.entries(notes.found)) if (n >= 3) await channel(at);
+    log(`Odysee: searching by DJ (${added} new so far)`);
+    for (const n of artists.djs) await search(n.includes(' ') ? n : 'DJ ' + n, 40);
+    for (const [at, n] of Object.entries(notes.found)) if (n >= 3) await channel(at);
+  } catch (err) {
+    if (!(err instanceof Stop)) throw err;
+    summary.notes.push('Odysee stopped early: ' + err.message);
+  }
+  writeRaw('odysee', raw);
+  summary.added.odysee = added;
+}
+
 // ---------- Links added by hand (data/manual.json) ----------
 
 // People send links, requests and corrections from the app without needing an account. They are pinned to a
@@ -799,7 +849,7 @@ async function board() {
       const same = (x) => x.event === about.event && (x.date || x.year || '') === (about.date || about.year || '') && [...x.djs, ...x.mcs].join() === [...about.djs, ...about.mcs].join();
       if ((about.djs.length || about.mcs.length) && (about.event || d.year) && !wanted.some(same) && wanted.length < 400) { wanted.push({ id: 'w' + m.id, ...about, at: today }); asks++; }
       else inbox.unshift({ at: today, kind: 'want', ...b });
-    } else if (b.kind === 'report') { inbox.unshift({ at: today, ...b }); fixes++; }
+    } else if (b.kind === 'report' || b.kind === 'lock') { inbox.unshift({ at: today, ...b }); fixes++; }
   }
   if (sent.length) writeJson('data/suggested.json', sent);
   if (wanted.length) writeJson('data/wanted.json', wanted);
@@ -851,7 +901,7 @@ async function manual() {
   summary.added.manual = added;
 }
 
-const jobs = { board, sites, flyers, mixcloud, hearthis, archive, youtube, ytplaylists, ytchannels, mixesdb, manual };
+const jobs = { board, sites, flyers, mixcloud, hearthis, odysee, archive, youtube, ytplaylists, ytchannels, mixesdb, manual };
 for (const name of only) {
   if (!jobs[name]) { log('Unknown source: ' + name); continue; }
   try { await jobs[name](); } catch (err) { summary.notes.push(`${name} failed: ${err.message}`); log(`${name} failed: ${err.stack}`); }
