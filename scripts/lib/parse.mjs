@@ -35,6 +35,7 @@ const NOT_NAMES = new Set(('livepa|liveset|live set|moving|jam|spezial|special|f
   'twice as nice|morning glory|pure trance|spook factory|a decade|camping village|no date|los angeles|hbs showcase|hypnotized area|robotics area|dominated area|experimental area|basic house|italia network|' +
   'cricketer reunions|xx xx|pure energy|red race|good times|tall trees|vice versa|essential platinum|palm beach|mint warehouse|wigan tonight|limite local|hr-xxl nightgroove|boat city|' +
   'retro celebration|logical progression|dance factory|scouse house|sanctary|i love mondays|hook torrevieja|echoes club|daylight robbery productions|mond und sterne|wired records|der letzte tag|kick off|' +
+  'never ending story|front room|uc|mag hq|midnight|sa|sb|sc|sd|td|liveact|live act|yacht|drive|beachcomber|princesa|borken|viva house tv|ostgut ton|ultra music|tomorrowland|viva swiss|quarta puntata|quinta puntata|double druid|sonne|sic|sic n mix|snmp|' +
   'is outta control|bouncy makina|bouncy techno|ne makina|ravetapes uk|danger shu records|abschlusskundgebung|q-dance|brabanthallen|white label|very rare|rare|hardhouse|rave tapes|full set|part one|part two').split('|'));
 
 const WEAK = new Set(('space dream rush fade finn ace storm styles scott marcus ell joker marley junior smiley madness reality haze rage fats ' +
@@ -105,7 +106,13 @@ const clean = (s) => s.replace(/(?:\p{Extended_Pictographic}[\u200D\uFE0F]*|[°�
   .replace(/^\S+$/, (w) => ((w.match(/\.(?=[a-z])/gi) || []).length >= 2 ? w.replace(/(?<=[a-z])\.(?=\S)|(?<=\d)\.(?=[a-z])/gi, ' ') : w))
   .replace(/\b(Mr|Dr)\.(?=\s?[A-Z])/g, '$1') // "Mr. Traumatik"
   // "D J Adrian Street", "M C Natz" and "N Y E".
-  .replace(/(?<![\p{L}\p{N}.'&-])([dm]) ([jc])(?='?s? [\p{L}\p{N}]{2})/giu, (m, a, b) => (/^(?:dj|mc)$/i.test(a + b) ? a + b : m)).replace(/\bn y e\b/ig, 'NYE').trim();
+  .replace(/(?<![\p{L}\p{N}.'&-])([dm]) ([jc])(?='?s? [\p{L}\p{N}]{2})/giu, (m, a, b) => (/^(?:dj|mc)$/i.test(a + b) ? a + b : m)).replace(/\bn y e\b/ig, 'NYE')
+  // The site a tape came from, tacked on the end: "... 1989 - Side A @ www.oldskoolanthemz.com", "...@TAPE to Digital.mp3".
+  .replace(/\s*@\s*(?:www\.[\w.-]+|tape to digital(?:\.mp3)?)\s*$/i, '').replace(/\.ia(?=\s|$)/g, '')
+  // "SP:MC", "Randall w' MC Marley", "Dougal wae MC Magika".
+  .replace(/\bSP ?: ?MC\b/ig, 'MC SP').replace(/(?<=[\p{L}\p{N})] )w['’.]?(?= \p{Lu})/gu, 'w/').replace(/(?<=\s)wae(?=\s+(?:mc|dj)\b)/ig, 'w/').replace(/\bdouble\s*-\s*d\b/ig, 'Double D')
+  // A stage is no night: "Hardwell @ Mainstage, Tomorrowland". Toru S. lists the producers of the tunes he played, not other DJs.
+  .replace(/(?<=@\s*)(?:the )?main ?stage\s*,\s*/ig, '').replace(/^(\W*toru s\b.*?)\s+ft\b.*$/i, '$1').trim();
 
 function yearFrom(y) {
   y = String(y).replace("'", '');
@@ -136,12 +143,12 @@ export function parseDate(t) {
     return { date: `${y}-${pad(mo)}-${pad(d)}`, year: y, span: [m.index, m.index + m[0].length] };
   }
   // 20th June 2015, 3rd December 1993, 1ST MAY 1999
-  if ((m = new RegExp(`(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}\\.?,?\\s+('?\\d{2}|\\d{4})(?!\\d)`, 'i').exec(t))) {
+  if ((m = new RegExp(`(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}\\.?,?\\s+('?\\d{2}|\\d{4})(?!\\d|:\\d\\d)`, 'i').exec(t))) { // but not "4th April, 01:00"
     const y = yearFrom(m[3]); const mo = MONTHS[m[2].slice(0, 3).toLowerCase()] || MONTHS[m[2].slice(0, 4).toLowerCase()];
     if (y && +m[1] >= 1 && +m[1] <= 31) return { date: `${y}-${pad(mo)}-${pad(+m[1])}`, year: y, span: [m.index, m.index + m[0].length] };
   }
-  // June 20th, 2015
-  if ((m = new RegExp(`${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?[.,]?\\s+(\\d{4})(?!\\d)`, 'i').exec(t))) {
+  // June 20th, 2015 and Aug.6 1995
+  if ((m = new RegExp(`${MONTH_RE}(?:\\.\\s*|\\s+)(\\d{1,2})(?:st|nd|rd|th)?[.,]?\\s+(\\d{4})(?!\\d)`, 'i').exec(t))) {
     const y = yearFrom(m[3]); const mo = MONTHS[m[1].slice(0, 3).toLowerCase()];
     if (y && +m[2] >= 1 && +m[2] <= 31) return { date: `${y}-${pad(mo)}-${pad(+m[2])}`, year: y, span: [m.index, m.index + m[0].length] };
   }
@@ -156,7 +163,7 @@ export function parseDate(t) {
     if (y) return { date: `${y}-12-31`, year: y, span: [m.index, m.index + m[0].length], keep: 'NYE' };
   }
   // June 98, Dec 1996
-  if ((m = new RegExp(`\\b${MONTH_RE}\\.?\\s+('\\d{2}|\\d{4}|\\d{2}(?!(?:st|nd|rd|th)?[.,]?\\s+\\d{4}))(?!\\d)`, 'i').exec(t))) {
+  if ((m = new RegExp(`\\b${MONTH_RE}\\.?\\s+('\\d{2}|\\d{4}|\\d{2}(?!(?:st|nd|rd|th)?[.,]?\\s+\\d{4}))(?!\\d|:\\d\\d)`, 'i').exec(t))) {
     const y = yearFrom(m[2]); const mo = MONTHS[m[1].slice(0, 3).toLowerCase()];
     if (y) return { date: `${y}-${pad(mo)}`, year: y, span: [m.index, m.index + m[0].length] };
   }
@@ -253,7 +260,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
   function matchEvents(title, uploader) {
     const hits = [];
     for (const e of events) {
-      if (e.nots.some((r) => r.test(title) || r.test(uploader || ''))) continue;
+      if (e.nots.some((r) => r.test(title) || (uploader !== 'ravetapepodcast' && r.test(uploader || '')))) continue;
       for (const r of e.res) {
         r.lastIndex = 0; let m;
         while ((m = r.exec(title))) {
@@ -363,6 +370,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       if (!told && kept.some((w) => WORDS.has(w.toLowerCase())) && kept.every((w) => WORDS.has(w.toLowerCase()) || noName(w)) && !(kept.length === 1 && role !== 'mc' && (opts.lead || ((role === 'cand' || several) && dict.get(place)?.dj)))) continue;
       if (NOT_NAMES.has(kept.join(' ').toLowerCase()) && !(told && kept.length === 1)) continue;
       let name = titleCase(kept.join(' '));
+      if (name.length === 1 && known) continue; // "DJ Ratty B" is side B
       if (name.length === 1 && told && role === 'dj') name = 'DJ ' + name; // DJ Q
       if (kept.length === 1) name = dict.get(place)?.[role === 'mc' ? 'mc' : 'dj'] || name;
       if (name.length < 2 || name.length > 28) continue;
@@ -373,11 +381,24 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
   }
 
   // "DJ w/ MC @ Event "Edition" 3rd June 1995 Venue" or "DJ - Event 'Edition' - Venue - 3.6.95".
+  // Words that describe a recording and are no night's name.
+  const PLAIN = /\b(?:(?:mini|mega|demo|promo|studio|guest|vinyl|pool)?mix(?:es|ed|tape)?|sessions?|dj ?sets?|sets?|demo|promo|show|radio|fm|parts?|pt|vol(?:ume)?|tapes?|live|unknown|studio|broadcast|countdown|top ?\d+|hits|podcast|episode|classics|cd ?\d*|side|interview|album|remix(?:es)?|ep|anthems?|tunes?|tracks?|years?|month|special|bash|guest|collection|kits|ktu|warm ?up)\b|\d{3}/i;
   function guessEvent(title, date) {
     let s = -1;
     const at = title.lastIndexOf('@');
+    // "Miss Djax at "Rimbu" at Kompass (Gent - Belgium) - 5 May 2018": the place is what stands before the town.
+    const place = at === -1 && /^.{2,}\s+at\s+(?=[^\s"'(][^()"@]{1,38}\s\((?![^()]*\d\d)[^()]*\p{L}{3}[^()]*\))/iu.exec(title);
     if (at !== -1) s = at + 1;
-    else { const dashes = [...title.matchAll(/\s[-–—]\s/g)]; if (dashes.length >= 2) s = dashes[0].index + dashes[0][0].length; }
+    else if (place) s = place[0].length;
+    else {
+      const inside = (i) => (title.slice(0, i).match(/\(/g) || []).length > (title.slice(0, i).match(/\)/g) || []).length; // "(Gent - Belgium)"
+      const dashes = [...title.matchAll(/\s[-–—]\s/g)].filter((m) => !inside(m.index)); if (dashes.length >= 2) s = dashes[0].index + dashes[0][0].length;
+      else if (dashes.length === 1 && date.span) {
+        // "Dean Savonne - Empire Tonic 22.08.1992", "Craig Richards - Live at Fuse (13.03.1999)": one dash, the night, the date.
+        const from = dashes[0].index + dashes[0][0].length, raw = title.slice(from, date.span[0]), named = raw.replace(/^(?:recorded )?live (?:at|from|in) (?:the )?/i, '');
+        if (date.span[0] > from && /\p{L}{3}/u.test(named) && !hasPerson(named) && !PLAIN.test(named) && !/\p{L}{4}/u.test(title.slice(date.span[1]).replace(/\b(?:part|side|tape|disc|with|tracklist)\b/ig, ''))) s = from + raw.length - named.length;
+      }
+    }
     if (s === -1) return null;
     while (title[s] === ' ') s++;
     let stop = title.length;
@@ -416,6 +437,9 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const accepted = [];
     const masked = hits.reduce((t, h) => t.slice(0, h.s) + ' '.repeat(h.t - h.s) + t.slice(h.t), title);
     const anyArtist = hasPerson(masked);
+    // "DJ Freak - Nosebleed (05.07.97)": nothing but the night between the dash and the date.
+    const onItsOwn = (h) => Boolean(date.year && date.year <= 2012 && date.span && date.span[0] >= h.t && /[-–—]\s*$/.test(title.slice(0, h.s)) && !/[\p{L}\p{N}]/u.test(title.slice(h.t, date.span[0]) + title.slice(date.span[1])));
+    const mcAndDj = (t) => { let mc = false, dj = false; t.replace(somebody, (m) => { const d = dict.get(m.toLowerCase()); if (d.mc && !d.dj) mc = true; else if (d.dj && !d.mc) dj = true; return m; }); return mc && dj; };
     for (const h of hits) {
       if (!h.e.ambiguous || h.sure) { accepted.push(h); continue; }
       // After Dark closed in 2003: a later "After Dark" with nobody we know on it is most likely somebody's radio show.
@@ -433,7 +457,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       if ((at && (hasArtist || date.date?.length === 10 || (date.year && date.year <= 2012))) || (disc && date.year)) { accepted.push(h); continue; }
       if ((date.year && (billing || (hasArtist && !h.e.strict))) || (item.keen && (anyArtist || date.year || cue || billing || SIDE.test(title)))) { accepted.push(h); continue; }
       if (h.e.strict) {
-        if (isTrusted || firm.length || (hasMarker && (hasArtist || anyArtist) && date.year) || (cue && anyArtist && date.year)) accepted.push(h);
+        if (isTrusted || firm.length || (hasMarker && (hasArtist || anyArtist) && date.year) || (cue && anyArtist && date.year) || (h.e.group === 'yorkshire' && mcAndDj(masked)) || onItsOwn(h)) accepted.push(h);
       } else if (isTrusted || firm.length || hasArtist || (hasMarker && date.year) || (cue && (date.year || anyArtist || numbered))) accepted.push(h);
       else if (hasMarker || cue) accepted.push({ ...h, weak: true });
     }
@@ -521,6 +545,9 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const out = { dj: new Set(), mc: new Set(), city: null, said: new Map() }; // said: how the title puts each name
     const marker = /(?<![\w'])(w\/|(?:d\.?j\.?(?:['"*]?s)?|m\.?c\.?(?:['"*]?s)?|with|hosted by|featuring|feat\.?|ft\.?)(?![\w']))/ig;
     const hasDjLabel = /(?<![\w'])d\.?j\.?(?:['"*]?s)?(?![\w'])/i.test(work);
+    // "Doc Scott feat. Hifi, Bassman & Long John": at a hardcore or jungle night that is who was on the mic, known to us or not.
+    const mic = accepted.some((h) => ['yorkshire', 'northeast', 'hardcore'].includes(h.e.group));
+    const mcsOnly = (text) => { let mc = 0, dj = 0; text.replace(anyName, (m) => { const d = dict.get(m.toLowerCase()); if (d.mc && !d.dj) mc++; else if (d.dj && !d.mc) dj++; return m; }); return mc > 0 && !dj; };
     // Zones are stretches of the title between event names, dates and "@"; a DJ/MC label only carries on inside its own zone.
     const pending = []; // unlabelled, unrecognised names, decided once the whole title has been read
     const zones = work.split(/\s*\|\s*|\s*@\s*|\s+(?:live at|at|presents|pres\.?)\s+/i);
@@ -542,7 +569,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
           const piece = pieces[i];
           if (i % 2 === 1) {
             const p = piece.toLowerCase().replace(/[^a-z/]/g, '');
-            if (/^(?:feat|featuring|ft)$/.test(p)) role = lastExplicit || 'dj'; else role = p.startsWith('d') ? 'dj' : 'mc';
+            if (/^(?:feat|featuring|ft)$/.test(p)) role = lastExplicit || (mic || mcsOnly(pieces[i + 1] || '') ? 'mc' : 'dj'); else role = p.startsWith('d') ? 'dj' : 'mc';
             lastExplicit = role;
             continue;
           }
@@ -605,7 +632,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
 
     return {
       events: [...new Set([...accepted].sort((x, y) => (y.e.partOf ? 1 : 0) - (x.e.partOf ? 1 : 0)).map((h) => h.e.id))],
-      edition, date: date.date, year: date.year, part, arena, venue,
+      edition: edition?.replace(/\s*\|\s*/g, ' ').trim() || null, date: date.date, year: date.year, part, arena, venue,
       city: town || out.city || primary.city || null,
       djs: billed(out.dj), mcs: billed(out.mc), genres: useGenres, confidence, weak: accepted.every((h) => h.weak), fallback: Boolean(item.near), trusted: isTrusted, autoName: guessed ? guessed.name : null,
     };
