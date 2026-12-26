@@ -46,7 +46,7 @@ function yearFrom(y) {
 }
 const pad = (n) => String(n).padStart(2, '0');
 
-export export function parseDate(t) {
+export function parseDate(t) {
   let m;
   // 1996-12-14
   if ((m = /(?<!\d)(19[89]\d|20[0-2]\d)[-./](\d{1,2})[-./](\d{1,2})(?!\d)/.exec(t))) {
