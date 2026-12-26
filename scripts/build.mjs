@@ -283,6 +283,7 @@ fs.rmSync(out('x'), { recursive: true, force: true });
 fs.mkdirSync(out('x'), { recursive: true });
 fs.writeFileSync(out('home.json'), phone.home);
 fs.writeFileSync(out('lib.json'), phone.lib);
+fs.writeFileSync(out('rest.json'), phone.rest || 'null');
 phone.shelves.forEach((text, i) => fs.writeFileSync(out(`x/${i}.json`), text));
 phone.moved.forEach((text, i) => fs.writeFileSync(out(`x/moved-${i}.json`), text));
 
