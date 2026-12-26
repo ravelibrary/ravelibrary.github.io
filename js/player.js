@@ -1,12 +1,14 @@
 // The player dock. Sets play through each site's own embedded player, so the audio never leaves the original upload.
 
-import { PLATFORM_NAME, headline, eventLine, fmtDate, lib } from './data.js';
+import { PLATFORM_NAME, headline, eventLine, fmtDate, lib, playsHere } from './data.js';
 import { store } from './store.js';
 import { icon, esc } from './ui.js';
+import { musicPage } from './phone.js';
 
 let current = null;
 let dock = null;
 let scTimer = null;
+let onUnlock = false; // the queue is waiting for the phone to be unlocked
 const scripts = new Map();
 
 function loadScript(src) {
@@ -36,17 +38,34 @@ function embed(set) {
   return { src: `https://archive.org/embed/${encodeURIComponent(k)}?autoplay=1`, height: 120 };
 }
 
+// One player is kept for every recording that plays straight from its own address. A phone lets a player it already
+// knows start the next recording by itself, but not a new one.
+const tape = document.createElement('audio');
+tape.controls = true; tape.preload = 'auto';
+let handlers = {};
+for (const ev of ['playing', 'waiting', 'pause', 'ended', 'error', 'timeupdate']) tape.addEventListener(ev, () => handlers[ev]?.());
+
 function setPlaying(on) { dock?.classList.toggle('is-playing', on); }
 
 function wire(set, frame) {
   const stillThis = () => current && current.id === set.id;
+  // Another site's player puts its own name on the lock screen, so ours is taken off first.
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = null;
+    for (const k of ['seekbackward', 'seekforward', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, null); } catch { /* not offered on this phone */ }
+  }
   if (frame.tagName === 'AUDIO' || frame.tagName === 'VIDEO') {
     const note = dock.querySelector('.dock-note') || document.createElement('p');
-    frame.addEventListener('playing', () => { if (stillThis()) { setPlaying(true); note.hidden = true; } });
-    frame.addEventListener('waiting', () => { if (stillThis()) note.hidden = false; });
-    frame.addEventListener('pause', () => stillThis() && setPlaying(false));
-    frame.addEventListener('ended', () => stillThis() && player.next(true));
-    frame.addEventListener('error', () => { if (stillThis()) { setPlaying(false); note.hidden = false; note.textContent = 'The Internet Archive is not answering. Try again in a minute, or open it with the arrow above.'; } });
+    const on = {
+      playing: () => { if (stillThis()) { setPlaying(true); note.hidden = true; } },
+      waiting: () => { if (stillThis()) note.hidden = false; },
+      pause: () => stillThis() && setPlaying(false),
+      ended: () => stillThis() && player.next(true),
+      error: () => { if (stillThis()) { setPlaying(false); note.hidden = false; note.textContent = 'The Internet Archive is not answering. Try again in a minute, or open it with the arrow above.'; } },
+      // With the screen locked, an iPhone goes to sleep the moment a recording ends, so the next one is put on just before that.
+      timeupdate: () => { if (document.hidden && stillThis() && frame.duration > 60 && frame.duration - frame.currentTime < 1.5 && store.queue().some((id) => { const s = lib.byId.get(id); return s && playsHere(s); })) player.next(true); },
+    };
+    if (frame === tape) handlers = on; else for (const [k, fn] of Object.entries(on)) frame.addEventListener(k, fn);
     frame.play()?.catch(() => { note.hidden = true; });
     if ('mediaSession' in navigator) {
       const event = lib.eventById.get(set.events[0]);
@@ -54,7 +73,7 @@ function wire(set, frame) {
       const act = (k, fn) => { try { navigator.mediaSession.setActionHandler(k, fn); } catch { /* not offered on this phone */ } };
       act('seekbackward', () => { frame.currentTime = Math.max(0, frame.currentTime - 30); });
       act('seekforward', () => { frame.currentTime += 30; });
-      act('nexttrack', store.queue().length ? () => player.next() : null);
+      act('nexttrack', store.queue().length ? () => player.next(document.hidden) : null);
     }
     return;
   }
@@ -97,13 +116,16 @@ window.addEventListener('message', (ev) => {
   if (st === 1) setPlaying(true); else if (st === 2) setPlaying(false); else if (st === 0) player.next(true);
 });
 
-function render() {
+function render(soundOnly = false) {
   dock = document.getElementById('dock');
+  if (!current || !playsHere(current)) { handlers = {}; if (tape.src) { tape.pause(); tape.removeAttribute('src'); tape.load(); } }
   if (!current) { dock.hidden = true; dock.innerHTML = ''; document.body.classList.remove('has-dock'); return; }
   const set = current;
-  const e = embed(set);
+  const own = embed(set);
+  const e = own.film && soundOnly ? { audio: own.film, height: 56 } : own;
   const queued = store.queue().length;
   const event = lib.eventById.get(set.events[0]);
+  const tip = player.tipFor?.(set, soundOnly) || '';
   dock.hidden = false;
   dock.className = 'dock' + (e.video ? ' dock-video' : '');
   dock.style.setProperty('--c1', event?.colors?.[0] || '#FF4D97');
@@ -119,19 +141,24 @@ function render() {
       <a class="icon-btn" href="${esc(set.url)}" target="_blank" rel="noopener" aria-label="Open on ${PLATFORM_NAME[set.platform]}">${icon('out')}</a>
       <button class="icon-btn" data-action="stop" aria-label="Close player">${icon('close')}</button>
     </div>
+    ${tip ? `<p class="dock-tip">${tip}</p>` : ''}
     <div class="dock-frame" style="${e.video || e.audio ? '' : `height:${e.height}px`}">
-      ${e.audio ? `<audio controls autoplay preload="auto" src="${esc(e.audio)}"></audio><p class="dock-note">Starting. The Internet Archive can take a few seconds.</p>` : e.film ? `<video controls autoplay playsinline preload="metadata" src="${esc(e.film)}"></video>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
+      ${e.audio ? `<p class="dock-note">Starting. The Internet Archive can take a few seconds.</p>` : e.film ? `<video controls autoplay playsinline preload="metadata" src="${esc(e.film)}"></video>` : `<iframe title="${PLATFORM_NAME[set.platform]} player" src="${esc(e.src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
     </div>`;
   document.body.classList.add('has-dock');
+  if (e.audio) { tape.src = e.audio; dock.querySelector('.dock-frame').prepend(tape); }
   wire(set, dock.querySelector('audio, video, iframe'));
 }
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden && onUnlock) { onUnlock = false; player.next(true); } });
 
 export const player = {
   current: () => current,
   play(set) {
     // Hobby sites play from their own page, so that is where the listener goes.
     if (set.platform === 'web') { store.played(set.id); store.dequeue(set.id); window.open(set.url, '_blank', 'noopener'); return; }
-    current = set;
+    current = set; onUnlock = false;
+    musicPage();
     store.played(set.id);
     store.dequeue(set.id);
     render();
@@ -139,12 +166,16 @@ export const player = {
     document.dispatchEvent(new CustomEvent('player:change'));
   },
   next(auto = false) {
-    let id, set;
-    // A set that plays on another site can't follow on by itself, so it is passed over.
-    while ((id = store.shiftQueue())) { set = lib.byId.get(id); if (set && !(auto && set.platform === 'web')) break; set = null; }
+    // A set that plays on another site can't follow on by itself, so it is passed over. With the screen locked, only a
+    // recording that plays in the app's own player can start, so the first of those goes next and the rest keep their place.
+    store.queue().filter((id) => !lib.byId.has(id)).forEach((id) => store.dequeue(id)); // taken down since it was queued
+    const asleep = auto && document.hidden;
+    const waiting = store.queue().map((id) => lib.byId.get(id)).filter((s) => s && !(auto && s.platform === 'web'));
+    const set = asleep ? waiting.find(playsHere) : waiting[0];
     if (set) this.play(set);
-    else if (auto) setPlaying(false);
+    else if (auto) { setPlaying(false); onUnlock = asleep && waiting.length > 0; }
   },
+  justSound() { if (current) { render(true); setPlaying(true); } },
   stop() { current = null; clearInterval(scTimer); render(); document.dispatchEvent(new CustomEvent('player:change')); },
   refresh() {
     // Queue changed: update the "next" button without reloading the iframe.
