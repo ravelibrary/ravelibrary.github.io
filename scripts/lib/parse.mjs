@@ -102,6 +102,8 @@ const TAG_GENRES = [
 ];
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// A night that stopped years ago and came back for one more.
+const BACK = /\bre-?un\w*|\breturns?\b|\breturned\b|\banniversary\b|\bbirthday\b|\bre-?visited\b|\brewind\b|\brebirth\b|\bresurrection\b|\b[1-4][05] ?(?:th)? ?(?:years?|yrs?)\b|\bhomecoming\b|\bback (?:to|2|in)\b|\bone (?:more|last)\b|\bclassics? (?:night|party)\b/i;
 // Where there have been other nights of any name since.
 const BIG_TOWN = /^(?:london|manchester|birmingham|glasgow|liverpool|leeds|sheffield|newcastle|nottingham|bristol|edinburgh|dublin|belfast|berlin|amsterdam|rotterdam|frankfurt|hamburg|cologne|munich|toronto|new york|chicago|detroit|barcelona|madrid|ibiza|budapest|prague|sydney|melbourne)$/i;
 // One pattern for thousands of names, letter by letter, so names that start alike are only read once.
@@ -196,6 +198,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     home: e.city ? new RegExp(`(?<!\\p{L})(?:${esc(e.city)}|${esc(e.city.normalize('NFD').replace(/\p{M}/gu, ''))})(?!\\p{L})`, 'iu') : null, homeUntil: BIG_TOWN.test(e.city || '') ? 2003 : 2012,
     sures: (e.sure || []).map((src) => new RegExp(src, 'i')), // what leaves no doubt: "North 30", "North Radical"
     alsos: (e.also || []).map((src) => new RegExp(src, 'i')), // what can follow the name and still be the same night: "Sensation Innerspace"
+    backs: (e.back || []).map((src) => new RegExp(src, 'i')), // what says a set from after the night stopped is still theirs
   }));
 
   // Name dictionary: lower-case variant -> { dj: name, mc: name }. DJ Storm and MC Storm are two different people.
@@ -277,8 +280,8 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const z = title.slice(t).search(/[)\]]/); return z >= 0 && /^[)\]][^@()]{0,30}@/.test(title.slice(t + z)) && !/\d|birthday|anniversary|gashouder|festival|reunion|party|\sx\s/i.test(title.slice(a + 1, s) + ' ' + title.slice(t, t + z)); // "(Dreamscape 20)" is the night after all
   };
 
-  function matchEvents(title, uploader) {
-    const hits = []; let elsewhere = false; const people = [], labels = [], played = /@|\blive (?:at|from|in)\b/i.test(title); // "Ran-D @ Qlimax 2019" posted by a radio station
+  function matchEvents(title, uploader, year = 0) {
+    const hits = []; let elsewhere = false, left = false; const people = [], labels = [], played = /@|\blive (?:at|from|in)\b/i.test(title); // "Ran-D @ Qlimax 2019" posted by a radio station
     if (inside.length) title.replace(insideName, (m, at) => { people.push([at, at + m.length]); return m; });
     for (const e of events) {
       if (e.elses.length && e.elses.some((r) => r.test(title)) && !e.nots.some((r) => r.test(title)) && e.res.some((r) => { r.lastIndex = 0; return r.test(title); })) { elsewhere = true; continue; }
@@ -294,12 +297,14 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
         }
       }
     }
+    // The Eclipse in Coventry shut in 1992, so "Eclipse U18s 31.3.2009" is another place by that name, unless it says it was a reunion.
+    if (year && !BACK.test(title)) for (const h of [...hits]) if (h.e.gone && year > h.e.gone && !h.e.backs.some((r) => r.test(title)) && !h.e.home?.test(title)) { hits.splice(hits.indexOf(h), 1); left = true; }
     hits.sort((a, b) => (b.t - b.s) - (a.t - a.s) || a.s - b.s);
     const kept = [];
     for (const h of hits) if (!kept.some((k) => h.s < k.t && k.s < h.t)) kept.push(h);
     kept.sort((a, b) => a.s - b.s);
     kept.elsewhere = elsewhere || (labels.length > 0 && !NOT_LIVE.test(title) && !/\b(?:exclusive|guest|mini) (?:\w+ )?mix\b|\bbunker #|\b1 ?xtra\b|\bsirius\b/i.test(title)); // somebody of theirs, playing at another place
-    kept.labels = labels;
+    kept.labels = labels; kept.left = left;
     return kept;
   }
 
@@ -503,10 +508,12 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
   function parse(item) {
     const uploader = item.uploader || '', whole = clean(item.title || ''), title = unquote(noLabels(whole, uploader));
     const isTrusted = trusted.has(uploader.toLowerCase());
-    let hits = item.near ? [] : matchEvents(title, uploader);
-    const byLabel = whole.includes('(') && !item.near && !hits.length ? matchEvents(whole, uploader) : []; // "Goldie (Metalheadz, Rhino) @ Recycle": one of theirs, playing at another place
-    const elsewhere = !hits.length && Boolean(hits.elsewhere || byLabel.length || byLabel.elsewhere), labels = hits.labels || [];
     let date = parseDate(title);
+    let hits = item.near ? [] : matchEvents(title, uploader, date.year);
+    const byLabel = whole.includes('(') && !item.near && !hits.length ? matchEvents(whole, uploader, date.year) : []; // "Goldie (Metalheadz, Rhino) @ Recycle": one of theirs, playing at another place
+    // After a night has stopped, its name alone says nothing ("Reggae Revolution 7-3-18"): there has to be a place, or somebody playing.
+    const played = () => !NOT_LIVE.test(title) && (/@|\blive (?:at|in|from)\b/i.test(title) || liveSet(whole, uploader) || (date.date?.length === 10 && /\bmcs?\b/i.test(title) && hasPerson(title)));
+    const elsewhere = !hits.length && Boolean(hits.elsewhere || byLabel.length || byLabel.elsewhere || (hits.left && played())), labels = hits.labels || [];
     // "Hangar 13 august 2002", "Dreamscape 2, Feb 1992": the number is the night's own, unless it makes a Friday or a Saturday of it.
     const own = /\b(?:(hang[ae]r)|dreamscape|hysteria)[ -]?(\d{1,2})(?=[\s,]+(?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b)/i.exec(title), ownAt = own ? own.index + own[0].length - own[2].length : -1;
     if (own && date.date?.length === 10 && date.span?.[0] === ownAt && (own[1] ? own[2] === '13' : ![5, 6].includes(new Date(date.date + 'T12:00Z').getUTCDay()))) date = parseDate(title.slice(0, ownAt) + ' '.repeat(own[2].length) + title.slice(ownAt + own[2].length));
@@ -768,6 +775,16 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
         const listed = /(?:[,&+/]|\b(?:b2b|vs?\.?|and|feat\.?|ft\.?|with|dj)|w\/)\s*$/i.test(title.slice(0, i)) || /^\s*(?:&|\+|b2b\b|vs\b)/i.test(after);
         if (!listed && (out.dj.size > 1 || /\b(?:altes|im|in)\s*$/i.test(title.slice(0, i)) || /^[\s,(-]*(?:borken|berlin|rostock|m(?:ü|u|ue)nchen|dresden|verona|vr|szczecin|budapest|tampa)\b/i.test(after))) out.dj.delete(n);
       }
+    }
+
+    // "MC's Rockeye, Banks & Genno D": whoever stands in a list of MCs is on the mic, even when the only one we know by that name is a DJ.
+    if (out.dj.size && out.mc.size) for (const n of [...out.dj]) {
+      const said = out.said.get(n) || n, i = place(n); if (i > 999) continue;
+      const list = /(?<![\p{L}\p{N}])(?<!\bjam )mc ?['’´`]?s[ :.-]+([^|@()[\]"“”~]+)$/iu.exec(title.slice(0, i))?.[1]; if (!list || !/(?:[,&/]|(?<!\p{L})(?:and|b2b))\s*$|\p{L}\s+$/iu.test(list)) continue;
+      if (/(?<![\p{L}\p{N}])(?:djs?|live|with|at|feat|ft|records?|presents?|pres)(?![\p{L}\p{N}])|\d{2,}|\s[-–—]\s|[+.]\s/iu.test(list) || /^\s*(?:mcs?\b|ep\b|records?\b|beatz\b|radio\b|&? ?(?:[\w-]+ )?mcs?\b)/i.test(title.slice(i + said.length))) continue;
+      const from = i - list.length; if (![...out.mc].some((x) => place(x) >= from && place(x) < i)) continue;
+      const again = new RegExp(`(?<![\\p{L}\\p{N}])${esc(said)}(?![\\p{L}\\p{N}])`, 'giu'); if ((title.match(again) || []).length > 1) continue;
+      out.dj.delete(n); out.mc.add(dict.get(said.toLowerCase())?.mc || n.replace(/^dj /i, '')); out.said.set(dict.get(said.toLowerCase())?.mc || n.replace(/^dj /i, ''), said);
     }
 
     for (const [names, role] of [[out.dj, 'dj'], [out.mc, 'mc']]) for (const n of names) if ((nobody.has(n.toLowerCase()) || nobody.has(`${n.toLowerCase()}/${role}`) || (DAY_OR_LAND.test(n) && !dict.has(n.toLowerCase()))) && !new RegExp(`(?<![\\p{L}\\p{N}])(?:djs?|mcs?)[ .]+${esc(out.said.get(n) || n)}`, 'iu').test(title)) names.delete(n);
