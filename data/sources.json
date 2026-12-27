@@ -1,5 +1,5 @@
 {
- "note": "Where the set finder looks. Uploaders are crawled in full and treated as trusted scene archives. Those under keepAll have every upload kept, with the event read from the title. believed: people whose uploads we have looked through and who post tapes and videos of these nights, so a title of theirs that says little is taken at its word (platform|uploader, and after another | the only nights it goes for).",
+ "note": "Where the set finder looks. Uploaders are crawled in full and treated as trusted scene archives. Those under keepAll have every upload kept, with the event read from the title. believed: people whose uploads we have looked through and who post tapes and videos of these nights, so a title of theirs that says little is taken at its word (platform|uploader, and after another | the only nights it goes for). archive.not: what turns up in the Internet Archive and isn't a night out (television, talks, comics, rock concerts, rooms in virtual worlds).",
  "mixcloud": {
   "uploaders": [
    "Dizzyuk",
@@ -276,6 +276,21 @@
    "hardstylelivesets",
    "hardcore.-techno.-livesets.-2010-2018",
    "techno.livesets.hessentag"
+  ],
+  "not": [
+   "^(?:SL_performance|doob-net|d-oo-b)|second ?life",
+   "(?<![a-z])x[-_. ]?men\\b(?!.*(?:adrenalin|hardcore|dreamscape|helter|slammin|vibealite))",
+   "wealthtrack",
+   "saturday morning|animated tv|captain planet|beetlejuice|cartoon",
+   "\\bsurah\\b|tafseer",
+   "spacesarchive|annunakkki",
+   "dylanburns|sam pepper|linkstake|furrendo|obkatiekat",
+   "\\bnpr\\b|\\bpbs wttw|telluride tv|public library|\\bkbnd\\b|\\bkkla\\b|\\bkmvt|\\bwecb\\b|\\bwtid\\b|radio4all|alan watt|openpublica|food and drug administration|vision zero task",
+   "rage - guest program|peter pan \\((?:1960|march)|disney|george mc ?kenna|les nuls|star trek|fusion patrol|comicverso|kinda funny|roosterteeth|walkthrought|street fighter|children of the atom",
+   "golden ?age ?of ?venic|jefferson ?archite|quest for spirituality|intermedia sf|contact conference|know the code at school|life revolution: sowing|center sees the edge|iraqi revolution|expand universe|congreso de creaci|chandra x|valentina design|perception deceptions|heatwar|he?at & war zone",
+   "darkest poolrooms|vaporama|furality|mixlr|bassic mix|global trance grooves|star.?s end with host|\\bdj ?paul ?mixer|swing ?easy ?e\\b|jubilee_podcast|chatting boll",
+   "branford marsalis|bill hicks|little richard|streisand|\\bac ?dc\\b|guns n.? ?roses|mellencamp|neil young|ben harper|placebo live|deftones|gg allin|feist - live|stereolab|vanessa-?mae|princechin|prince & the revolution|aladdin las vegas|house of blues|the ark - live|michael bernier|red dirt rangers|whirligig|bj[oö]rk - live|isotope 217|information society live",
+   "demolition kitchen|joe.?s nose|big ?dipper|x-ray arcade|kohina|more than music fest|iration ?vibration|dungeon ?of ?fusion|\\belectrelane|sonic youth|white stripes"
   ],
   "queries": [
    "title:(\"tape pack\" OR \"tape packs\" OR tapepack OR tapepacks)",
