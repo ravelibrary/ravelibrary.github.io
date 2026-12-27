@@ -423,6 +423,7 @@ function eventPage(parts, params) {
       <p>${[e.city, lib.groups.find((g) => g.id === e.group)?.name, sets.length ? plural(sets.length, 'set') : '', e.years[0] ? (e.years[0] === e.years[1] ? e.years[0] : `${e.years[0]} to ${e.years[1]}`) : ''].filter(Boolean).map(esc).join('<i></i>')}</p>
     </header>
     ${sets.length ? `
+      <div class="hero-actions"><button class="btn primary" data-action="lucky" data-event="${e.id}">${icon('dice')}Lucky dip</button><button class="btn" data-action="share-page">${icon('share')}Share</button></div>
       ${histogram(yearHistogram(sets), (y) => browseLink({ e: [e.id], y0: y, y1: y }))}
       <div class="tabs" role="tablist">
         ${[['nights', 'Nights', nights.length], ['all', 'All sets', sets.length], ['djs', 'DJs', countBy(sets, (s) => s.djs).length], ['mcs', 'MCs', countBy(sets, (s) => s.mcs).length], ['flyers', 'Flyers', null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/event/${e.id}${k === 'nights' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}
@@ -497,7 +498,7 @@ function personPage(parts) {
   view.innerHTML = `${pageHead(name, `${role === 'mc' ? 'MC' : 'DJ'}<i></i>${plural(all.length, 'set')}${other ? `<i></i><a href="#/${role === 'mc' ? 'dj' : 'mc'}/${enc(name)}">Also listed as ${role === 'mc' ? 'a DJ' : 'an MC'}</a>` : ''}`, '#/artists' + (role === 'mc' ? '?role=mc' : ''))}
     ${histogram(yearHistogram(all), (y) => browseLink({ [role]: [name], y0: y, y1: y }))}
     <section><h2>Played at</h2><div class="chips">${evs.map(([id, c]) => chipLink(lib.eventById.get(id)?.name || id, browseLink({ [role]: [name], e: [id] }), c)).join('')}</div></section>
-    <div class="hero-actions"><a class="btn" href="${browseLink({ [role]: [name] })}">${icon('filter')}Filter these sets</a><button class="btn" data-action="share-page">${icon('share')}Share</button></div>
+    <div class="hero-actions"><button class="btn primary" data-action="lucky" data-${role}="${esc(name)}">${icon('dice')}Lucky dip</button><a class="btn" href="${browseLink({ [role]: [name] })}">${icon('filter')}Filter these sets</a><button class="btn" data-action="share-page">${icon('share')}Share</button></div>
     <div id="results"></div>`;
   renderList(view.querySelector('#results'), applyFilters({ unsure: true }, all));
 }
@@ -875,7 +876,8 @@ const actions = {
   'share-more'() { shareOrCopy({ title: 'Rave Library', text: INVITE(), url: SITE }); },
   async 'copy-app'() { try { await navigator.clipboard.writeText(SITE); toast('Link copied. Paste it anywhere.'); } catch { window.prompt('Copy this:', SITE); } },
   'share-page'() { shareOrCopy({ title: 'Rave Library', text: view.querySelector('h1')?.textContent.trim(), url: location.href }); },
-  lucky() { whenReady(() => { const pool = visible().filter((s) => s.platform !== 'web'); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); }); },
+  // Any set at all from the front page, or one from the event, DJ or MC whose page it is on.
+  lucky(el) { const { event, dj, mc } = el.dataset; whenReady(() => { const from = event ? lib.eventById.get(event)?.sets : dj ? lib.djs.get(dj) : mc ? lib.mcs.get(mc) : null, now = player.current()?.id; let pool = (from ? from.filter(shown) : visible()).filter((s) => s.platform !== 'web'); if (pool.length > 1) pool = pool.filter((s) => s.id !== now); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); }); },
   'play-night'(el) {
     const sets = applyFilters({ unsure: true, sort: 'az' }, (lib.nights.get(el.dataset.night) || []).filter((s) => !elsewhere(s) && shown(s)));
     if (!sets.length) return toast('These open on another site one at a time. Tap one below.');
