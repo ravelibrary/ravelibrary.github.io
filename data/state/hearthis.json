@@ -1016,9 +1016,66 @@
   "synthetic-vision-v2": 4,
   "synthetic-vision": 4,
   "t2BknDKL": 4,
-  "t9gjhkfr": 4
+  "t9gjhkfr": 4,
+  "talla": 4,
+  "tamas-prisztal": 4,
+  "taperipper": 4,
+  "tapeshift": 4,
+  "tarron-djdrift-bennett-highsynth-3g": 4,
+  "tattbear": 4,
+  "tdngqkpj": 4,
+  "tdsmix": 4,
+  "technicaldifficultiesofficial": 4,
+  "technolivesets": 4,
+  "teknobox": 4,
+  "tekonkar": 4,
+  "tgdpmgrx": 4,
+  "tgi-friday": 4,
+  "thanh-phng": 4,
+  "thato-mokolopo": 4,
+  "the-roadblock": 4,
+  "thebassline": 4,
+  "theemikeb": 4,
+  "thelastmusicfan": 4,
+  "theo-mokgadi-matlala": 4,
+  "thereverend": 4,
+  "theundergroundlair23": 4,
+  "thomass": 4,
+  "thore": 4,
+  "tlqr9ydv": 4,
+  "tobias.zeh.39": 4,
+  "tom-steadman": 4,
+  "tomasitoasito": 4,
+  "tony-concordia": 4,
+  "tony-newsome": 4,
+  "tonyvankamono": 4,
+  "toxic-sickness": 4,
+  "toxicfamily": 4,
+  "tqzycnxj": 4,
+  "tr-radio-l4": 4,
+  "trackmastermusic": 4,
+  "trackwolves": 4,
+  "trainer": 4,
+  "trance-guy": 4,
+  "trancecoda": 4,
+  "trancefamily.spain.podcast": 4,
+  "trancefamily": 4,
+  "trancefamilyglobal-official": 4,
+  "trancefamilyglobal": 4
  },
  "runs": [
+  {
+   "started": "2026-12-27T02:47:36.417Z",
+   "requests": 606,
+   "added": {
+    "tracks": 161,
+    "hearthis": 876
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-27T03:47:38.499Z"
+  },
   {
    "started": "2026-12-27T01:47:28.560Z",
    "requests": 620,
@@ -1147,17 +1204,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-26T16:48:30.330Z"
-  },
-  {
-   "started": "2026-12-26T15:04:54.875Z",
-   "requests": 305,
-   "added": {
-    "hearthis": 14
-   },
-   "notes": [
-    "HearThis stopped early: api-v2.hearthis.at keeps answering 429"
-   ],
-   "finished": "2026-12-26T15:22:26.096Z"
   }
  ],
  "v": 2
