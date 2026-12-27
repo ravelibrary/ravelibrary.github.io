@@ -222,9 +222,9 @@ function home() {
         <input type="search" name="q" placeholder="DJ, MC, event, year or song" aria-label="Search the library" autocomplete="off" enterkeyhint="search">
         <button class="btn primary" type="submit">Search</button>
       </form>
-      <div class="hero-actions">
-        <button class="btn" data-action="share-app">${icon('share')}Share with your mates</button>
+      <div class="hero-actions even">
         <button class="btn" data-action="lucky">${icon('dice')}Lucky dip</button>
+        <button class="btn" data-action="share-app">${icon('share')}Share</button>
         <a class="btn" href="#/artists">${icon('people')}DJs and MCs</a>
         <a class="btn" href="#/songs">${icon('note')}Songs</a>
         <a class="btn" href="#/wanted">${icon('flag')}Wanted sets</a>
@@ -423,7 +423,7 @@ function eventPage(parts, params) {
       <p>${[e.city, lib.groups.find((g) => g.id === e.group)?.name, sets.length ? plural(sets.length, 'set') : '', e.years[0] ? (e.years[0] === e.years[1] ? e.years[0] : `${e.years[0]} to ${e.years[1]}`) : ''].filter(Boolean).map(esc).join('<i></i>')}</p>
     </header>
     ${sets.length ? `
-      <div class="hero-actions"><button class="btn primary" data-action="lucky" data-event="${e.id}">${icon('dice')}Lucky dip</button><button class="btn" data-action="share-page">${icon('share')}Share</button></div>
+      <div class="hero-actions">${sets.some((s) => !elsewhere(s)) ? `<button class="btn primary" data-action="lucky" data-event="${e.id}">${icon('dice')}Lucky dip</button>` : ''}<button class="btn" data-action="share-page" data-note="${plural(sets.length, 'live set')}, free to stream">${icon('share')}Share</button></div>
       ${histogram(yearHistogram(sets), (y) => browseLink({ e: [e.id], y0: y, y1: y }))}
       <div class="tabs" role="tablist">
         ${[['nights', 'Nights', nights.length], ['all', 'All sets', sets.length], ['djs', 'DJs', countBy(sets, (s) => s.djs).length], ['mcs', 'MCs', countBy(sets, (s) => s.mcs).length], ['flyers', 'Flyers', null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/event/${e.id}${k === 'nights' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}
@@ -496,9 +496,10 @@ function personPage(parts) {
   const evs = countBy(all, (s) => s.events);
   const other = (role === 'mc' ? lib.djs : lib.mcs).has(name);
   view.innerHTML = `${pageHead(name, `${role === 'mc' ? 'MC' : 'DJ'}<i></i>${plural(all.length, 'set')}${other ? `<i></i><a href="#/${role === 'mc' ? 'dj' : 'mc'}/${enc(name)}">Also listed as ${role === 'mc' ? 'a DJ' : 'an MC'}</a>` : ''}`, '#/artists' + (role === 'mc' ? '?role=mc' : ''))}
+    <div class="hero-actions">${all.some((s) => !elsewhere(s)) ? `<button class="btn primary" data-action="lucky" data-${role}="${esc(name)}">${icon('dice')}Lucky dip</button>` : ''}<button class="btn" data-action="share-page" data-note="${plural(all.length, 'live set')}, free to stream">${icon('share')}Share</button></div>
     ${histogram(yearHistogram(all), (y) => browseLink({ [role]: [name], y0: y, y1: y }))}
     <section><h2>Played at</h2><div class="chips">${evs.map(([id, c]) => chipLink(lib.eventById.get(id)?.name || id, browseLink({ [role]: [name], e: [id] }), c)).join('')}</div></section>
-    <div class="hero-actions"><button class="btn primary" data-action="lucky" data-${role}="${esc(name)}">${icon('dice')}Lucky dip</button><a class="btn" href="${browseLink({ [role]: [name] })}">${icon('filter')}Filter these sets</a><button class="btn" data-action="share-page">${icon('share')}Share</button></div>
+    <div class="hero-actions"><a class="btn" href="${browseLink({ [role]: [name] })}">${icon('filter')}Filter these sets</a></div>
     <div id="results"></div>`;
   renderList(view.querySelector('#results'), applyFilters({ unsure: true }, all));
 }
@@ -639,9 +640,9 @@ function shareApp() {
     <div class="sheet-body pass-on">
       <a class="btn wa" href="https://wa.me/?text=${words}" ${out}>WhatsApp</a>
       <a class="btn fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SITE)}" ${out}>Facebook</a>
-      <a class="btn" href="sms:?&body=${words}">Text message</a>
+      ${matchMedia('(pointer: coarse)').matches ? `<a class="btn" href="sms:?&body=${words}">Text message</a>` : ''}
       <button class="btn" data-action="copy-app">Copy the link</button>
-      ${navigator.share ? '<button class="btn all" data-action="share-more">Another app</button>' : ''}
+      ${navigator.share ? '<button class="btn" data-action="share-more">Another app</button>' : ''}
       <figure><img src="icons/qr.svg" width="200" height="200" alt="QR code that opens the Rave Library"><figcaption>Stood next to them? Get them to point their camera at this.</figcaption></figure>
     </div>`);
 }
@@ -758,7 +759,8 @@ async function setPage(parts) {
   details(set);
 }
 
-function details(set) {
+// dip is set when a lucky dip picked it: what to pick from if they want another go.
+function details(set, dip = null) {
   const e = lib.eventById.get(set.events[0]);
   const fav = store.isFav(set.id);
   const fact = (label, html) => (html ? `<div><dt>${label}</dt><dd>${html}</dd></div>` : '');
@@ -766,18 +768,19 @@ function details(set) {
   const night = set.date.length === 10 && e ? lib.nights.get(`${e.id}/${set.date}`) || [] : [];
   const mark = ['Unsure match: this might not be from the event at all.', 'Partial details: the event is clear but something is missing.', 'Full details: the upload names the event, the DJ and the date.'][set.conf];
   openSheet(`
-    <header class="sheet-head"><h2>Set details</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header>
+    <header class="sheet-head"><h2>${dip ? 'Lucky dip' : 'Set details'}</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header>
     <div class="sheet-body detail" style="${eventStyle(set)}">
       <div class="detail-top">
         ${art(set, 320)}
         <div><h3>${esc(headline(set))}</h3><p>${esc(eventLine(set))}</p><p><time>${esc(fmtDate(set))}</time></p></div>
       </div>
       <div class="detail-actions">
-        <button class="btn primary" data-action="play" data-id="${set.id}">${icon('play')}Play</button>
-        <button class="btn" data-action="queue" data-id="${set.id}">${icon('queue')}Add to queue</button>
+        ${dip ? `<button class="btn primary again" data-action="lucky"${Object.entries(dip).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>${icon('dice')}Dip again</button>` : `<button class="btn primary" data-action="play" data-id="${set.id}">${icon('play')}Play</button>
+        <button class="btn" data-action="queue" data-id="${set.id}">${icon('queue')}Add to queue</button>`}
         <button class="btn fav${fav ? ' is-on' : ''}" data-action="fav" data-id="${set.id}" aria-pressed="${fav}">${icon('heart')}<span>${fav ? 'Saved' : 'Save'}</span></button>
         <button class="btn" data-action="share" data-id="${set.id}">${icon('share')}Share</button>
       </div>
+      ${dip ? '<p class="quiet">It should be playing now. No sound? Close this and press play.</p>' : ''}
       <dl class="facts">
         ${fact(set.djs.length > 1 ? 'DJs' : 'DJ', links(set.djs, 'dj'))}
         ${fact(set.mcs.length > 1 ? 'MCs' : 'MC', links(set.mcs, 'mc'))}
@@ -875,9 +878,9 @@ const actions = {
   'share-app': shareApp,
   'share-more'() { shareOrCopy({ title: 'Rave Library', text: INVITE(), url: SITE }); },
   async 'copy-app'() { try { await navigator.clipboard.writeText(SITE); toast('Link copied. Paste it anywhere.'); } catch { window.prompt('Copy this:', SITE); } },
-  'share-page'() { shareOrCopy({ title: 'Rave Library', text: view.querySelector('h1')?.textContent.trim(), url: location.href }); },
+  'share-page'(el) { shareOrCopy({ title: 'Rave Library', text: [view.querySelector('h1')?.textContent.trim(), el.dataset.note].filter(Boolean).join(': '), url: location.href }); },
   // Any set at all from the front page, or one from the event, DJ or MC whose page it is on.
-  lucky(el) { const { event, dj, mc } = el.dataset; whenReady(() => { const from = event ? lib.eventById.get(event)?.sets : dj ? lib.djs.get(dj) : mc ? lib.mcs.get(mc) : null, now = player.current()?.id; let pool = (from ? from.filter(shown) : visible()).filter((s) => s.platform !== 'web'); if (pool.length > 1) pool = pool.filter((s) => s.id !== now); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); }); },
+  lucky(el) { const { event, dj, mc } = el.dataset; whenReady(() => { const from = event ? lib.eventById.get(event)?.sets : dj ? lib.djs.get(dj) : mc ? lib.mcs.get(mc) : null, now = player.current()?.id; let pool = (from ? from.filter(shown) : visible()).filter((s) => !elsewhere(s)); if (pool.length > 1) pool = pool.filter((s) => s.id !== now); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); if (now) refreshRows(now); refreshRows(set.id); details(set, event ? { event } : dj ? { dj } : mc ? { mc } : {}); }); },
   'play-night'(el) {
     const sets = applyFilters({ unsure: true, sort: 'az' }, (lib.nights.get(el.dataset.night) || []).filter((s) => !elsewhere(s) && shown(s)));
     if (!sets.length) return toast('These open on another site one at a time. Tap one below.');
