@@ -171,6 +171,7 @@ function render() {
         <span>${esc(eventLine(set))}${fmtDate(set) ? `<i>${esc(fmtDate(set))}</i>` : ''}</span>
       </button>
       ${queued ? `<button class="icon-btn" data-action="next" aria-label="Play next in queue (${queued} waiting)">${icon('next')}<b class="badge">${queued}</b></button>` : ''}
+      <button class="icon-btn" data-action="share" data-id="${set.id}" aria-label="Share this set">${icon('share')}</button>
       <a class="icon-btn" href="${esc(set.url)}" target="_blank" rel="noopener" aria-label="Open on ${PLATFORM_NAME[set.platform]}">${icon('out')}</a>
       <button class="icon-btn" data-action="stop" aria-label="Close player">${icon('close')}</button>
     </div>
