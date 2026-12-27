@@ -52,10 +52,10 @@ ul, ol { list-style: none; }
 
 .pass-on { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pass-on .btn { justify-content: center; min-height: 50px; font-size: 17px; }
-.pass-on .all, .pass-on figure { grid-column: 1 / -1; }
+.pass-on button:last-of-type:nth-child(odd), .pass-on figure { grid-column: 1 / -1; }
 .pass-on .wa { background: #25d366; border-color: #25d366; color: #0b2114; }
-.pass-on .fb { background: #1877f2; border-color: #1877f2; color: #fff; }
-.pass-on figure { margin: 10px 0 0; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--mute); }
+.pass-on .fb { background: #1569d8; border-color: #1569d8; color: #fff; }
+.pass-on figure { margin: 10px 0 0; display: grid; justify-items: center; gap: 10px; text-align: center; text-wrap: balance; color: var(--mute); }
 .pass-on img { border-radius: 8px; }
 
 /* ---------- Navigation ---------- */
@@ -140,6 +140,8 @@ section > p + p { margin-top: 10px; }
 .page-head + .search, .page-head + .rows { margin-top: 16px; }
 
 .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+@media (max-width: 899px) { .hero-actions.even { display: grid; grid-template-columns: 1fr 1fr; } }
+@media (min-width: 600px) and (max-width: 899px) { .hero-actions.even { grid-template-columns: 1fr 1fr 1fr; } }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 9px 16px;
   background: var(--ink-3); border: 1px solid var(--line); border-radius: 4px; font: 600 15.5px/1.1 var(--body); text-decoration: none; white-space: nowrap; cursor: pointer;
@@ -332,6 +334,8 @@ section > .option { border: 1px solid var(--line); border-radius: 4px; margin: 1
 .detail-top p { line-height: 1.35; }
 .detail-top time { color: var(--mute); }
 .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+.detail-actions .again { grid-column: 1 / -1; }
+.detail-actions + .quiet { margin: 0 0 16px; }
 .facts { display: grid; gap: 0; border-top: 1px solid var(--line); margin-bottom: 12px; }
 .facts > div { display: grid; grid-template-columns: 104px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .facts dt { color: var(--mute); font-size: 14.5px; padding-top: 1px; }
@@ -379,6 +383,7 @@ textarea { resize: vertical; }
 body.has-dock { --dock-h: 210px; }
 body.has-dock:has(.dock-video) { --dock-h: calc(56px + min(56.25vw, 34dvh)); }
 .dock-bar { display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; }
+@media (max-width: 480px) { .dock-bar a.icon-btn { display: none; } } /* it is in the details, and the name needs the room */
 .reels { display: flex; gap: 3px; color: var(--mute); margin-right: 8px; }
 .reels .ic { width: 20px; height: 20px; }
 .dock.is-playing .reels .ic { color: var(--hi); animation: spin 2.6s linear infinite; }
