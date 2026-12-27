@@ -223,6 +223,7 @@ function home() {
         <button class="btn primary" type="submit">Search</button>
       </form>
       <div class="hero-actions">
+        <button class="btn" data-action="share-app">${icon('share')}Share with your mates</button>
         <button class="btn" data-action="lucky">${icon('dice')}Lucky dip</button>
         <a class="btn" href="#/artists">${icon('people')}DJs and MCs</a>
         <a class="btn" href="#/songs">${icon('note')}Songs</a>
@@ -609,6 +610,7 @@ function helpPage(parts, params) {
         <div><h3>iPhone or iPad</h3><ol class="steps"><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Choose Add to Home Screen, then Add.</li></ol></div>
         <div><h3>Android</h3><ol class="steps"><li>Open this page in Chrome.</li><li>Tap the three dots.</li><li>Choose Install app, or Add to Home screen.</li></ol></div>
       </div></section>
+    <section><h2>Tell your mates</h2><p>Send them the link, or let them scan the code off your screen. To share one set, tap Share while it is playing.</p><div class="hero-actions"><button class="btn" data-action="share-app">${icon('share')}Share the Rave Library</button></div></section>
     <section id="suggest"><h2>Add a set</h2><p class="quiet">Found a recording that is not in here? Paste the link. If it opens and its title reads like a rave set, it goes in by itself, usually within a few hours. Looking for one instead? See the <a href="#/wanted">wanted list</a>.</p>
       ${setForm()}</section>
     <section><h2>How it works</h2>
@@ -624,6 +626,23 @@ function helpPage(parts, params) {
       <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
       <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are.</p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
+}
+
+// ---------- Passing it on ----------
+
+const SITE = 'https://ravelibrary.github.io/';
+const INVITE = () => `${num(Math.floor((lib.front?.total.sure || 250000) / 1000) * 1000)}+ live rave sets, all free to stream. Dizstruxshon, Uprising, Helter Skelter, Dreamscape, New Monkey and loads more.`;
+function shareApp() {
+  const words = encodeURIComponent(`${INVITE()}\n${SITE}`), out = 'target="_blank" rel="noopener"';
+  openSheet(`<header class="sheet-head"><h2>Share the Rave Library</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header>
+    <div class="sheet-body pass-on">
+      <a class="btn wa" href="https://wa.me/?text=${words}" ${out}>WhatsApp</a>
+      <a class="btn fb" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SITE)}" ${out}>Facebook</a>
+      <a class="btn" href="sms:?&body=${words}">Text message</a>
+      <button class="btn" data-action="copy-app">Copy the link</button>
+      ${navigator.share ? '<button class="btn all" data-action="share-more">Another app</button>' : ''}
+      <figure><img src="icons/qr.svg" width="200" height="200" alt="QR code that opens the Rave Library"><figcaption>Stood next to them? Get them to point their camera at this.</figcaption></figure>
+    </div>`);
 }
 
 // ---------- Visitor count ----------
@@ -852,6 +871,9 @@ const actions = {
   stop() { const prev = player.current()?.id; player.stop(); if (prev) refreshRows(prev); },
   'close-sheet': closeSheet,
   share(el) { const set = lib.byId.get(el.dataset.id); if (set) shareOrCopy({ title: 'Rave Library', text: `${headline(set)}, ${eventLine(set)} ${fmtDate(set)}`.trim(), url: `${location.origin}${location.pathname}#/set/${set.id}` }); },
+  'share-app': shareApp,
+  'share-more'() { shareOrCopy({ title: 'Rave Library', text: INVITE(), url: SITE }); },
+  async 'copy-app'() { try { await navigator.clipboard.writeText(SITE); toast('Link copied. Paste it anywhere.'); } catch { window.prompt('Copy this:', SITE); } },
   'share-page'() { shareOrCopy({ title: 'Rave Library', text: view.querySelector('h1')?.textContent.trim(), url: location.href }); },
   lucky() { whenReady(() => { const pool = visible().filter((s) => s.platform !== 'web'); if (!pool.length) return toast('No sets yet'); const set = pool[Math.floor(Math.random() * pool.length)]; player.play(set); details(set); }); },
   'play-night'(el) {
