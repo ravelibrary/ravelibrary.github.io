@@ -957,9 +957,80 @@
   "secikipl-6e": 4,
   "selector-chalice-dubeast": 4,
   "selector-izzoh-ft-denali-kevo-mixes.com": 4,
-  "sergio-pc-q8": 4
+  "sergio-pc-q8": 4,
+  "setss": 4,
+  "sghardcore": 4,
+  "shaker-snr": 4,
+  "shakyradio": 4,
+  "shaun-jk": 4,
+  "shit-is-bangin": 4,
+  "shitisbangin": 4,
+  "shvradio": 4,
+  "sifrater": 4,
+  "simon-d": 4,
+  "sinister-minister": 4,
+  "sino-inthemix": 4,
+  "sintel76": 4,
+  "sirarthur": 4,
+  "sirushood": 4,
+  "sirwetti-ij": 4,
+  "sithi2": 4,
+  "sixrealms": 4,
+  "skdog": 4,
+  "skp": 4,
+  "slax": 4,
+  "slow-sa": 4,
+  "smurfggm": 4,
+  "solarb": 4,
+  "solidsoundfm": 4,
+  "sonidoremember": 4,
+  "soniq-92": 4,
+  "soul-tk-yf": 4,
+  "sparkidee": 4,
+  "specjdj": 4,
+  "sphola21": 4,
+  "spinovator": 4,
+  "splinta": 4,
+  "sproket-yt": 4,
+  "stargoddessadell": 4,
+  "stehuxley-qg": 4,
+  "stel": 4,
+  "stephen-carswell": 4,
+  "stevebutchjonessomethingglobal": 4,
+  "sti3": 4,
+  "stijn-verschoren": 4,
+  "stormski": 4,
+  "strictlypresents-hw": 4,
+  "strobi-wan": 4,
+  "sturmdruckkammer": 4,
+  "subfm": 4,
+  "sublime-soundz": 4,
+  "subsonic-us": 4,
+  "sunmarie-wu": 4,
+  "sunnydahm": 4,
+  "sunp": 4,
+  "supremacysounds": 4,
+  "supremesessions": 4,
+  "sven.svenson.31": 4,
+  "syntaxfreeform": 4,
+  "synthetic-vision-v2": 4,
+  "synthetic-vision": 4,
+  "t2BknDKL": 4,
+  "t9gjhkfr": 4
  },
  "runs": [
+  {
+   "started": "2026-12-27T01:47:28.560Z",
+   "requests": 620,
+   "added": {
+    "tracks": 60,
+    "hearthis": 2006
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-27T02:47:29.737Z"
+  },
   {
    "started": "2026-12-27T00:47:15.508Z",
    "requests": 611,
@@ -1087,15 +1158,6 @@
     "HearThis stopped early: api-v2.hearthis.at keeps answering 429"
    ],
    "finished": "2026-12-26T15:22:26.096Z"
-  },
-  {
-   "started": "2026-12-26T12:02:43.503Z",
-   "requests": 172,
-   "added": {},
-   "notes": [
-    "hearthis failed: Unexpected end of JSON input"
-   ],
-   "finished": "2026-12-26T12:10:23.283Z"
   }
  ],
  "v": 2
