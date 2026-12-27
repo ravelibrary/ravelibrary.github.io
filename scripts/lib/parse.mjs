@@ -189,7 +189,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
   const events = eventsDoc.events.map((e) => ({
     ...e,
     res: e.match.map((src) => Object.assign(new RegExp(src, 'ig'), { first: quick(src) })),
-    nots: (e.not || []).map((src) => new RegExp(src, 'i')),
+    nots: (e.not || []).map((src) => Object.assign(new RegExp(src, 'i'), { general: /^(?:radio|podcast|mix|music|house)$/.test(src) })),
     elses: (e.else || []).map((src) => new RegExp(src, 'i')), // somebody else's night by the same name
     sures: (e.sure || []).map((src) => new RegExp(src, 'i')), // what leaves no doubt: "North 30", "North Radical"
     alsos: (e.also || []).map((src) => new RegExp(src, 'i')), // what can follow the name and still be the same night: "Sensation Innerspace"
@@ -275,11 +275,11 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
   };
 
   function matchEvents(title, uploader) {
-    const hits = []; let elsewhere = false; const people = [], labels = [];
+    const hits = []; let elsewhere = false; const people = [], labels = [], played = /@|\blive (?:at|from|in)\b/i.test(title); // "Ran-D @ Qlimax 2019" posted by a radio station
     if (inside.length) title.replace(insideName, (m, at) => { people.push([at, at + m.length]); return m; });
     for (const e of events) {
       if (e.elses.length && e.elses.some((r) => r.test(title)) && !e.nots.some((r) => r.test(title)) && e.res.some((r) => { r.lastIndex = 0; return r.test(title); })) { elsewhere = true; continue; }
-      if (e.nots.some((r) => r.test(title) || (uploader !== 'ravetapepodcast' && r.test(uploader || '')))) continue;
+      if (e.nots.some((r) => r.test(title) || (uploader !== 'ravetapepodcast' && !(played && r.general) && r.test(uploader || '')))) continue;
       for (const r of e.res) {
         if (r.first && !r.first.test(title)) continue;
         r.lastIndex = 0; let m;
@@ -464,8 +464,11 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const at = title.lastIndexOf('@');
     // "Miss Djax at "Rimbu" at Kompass (Gent - Belgium) - 5 May 2018": the place is what stands before the town.
     const place = at === -1 && /^.{2,}\s+at\s+(?=[^\s"'(][^()"@]{1,38}\s\((?![^()]*\d\d)[^()]*\p{L}{3}[^()]*\))/iu.exec(title);
+    // "Kenny Ken & MC Fearless LIVE! at The Seminar July 5, 2000", "Mark EG Live at WEMF 1998 - Side B".
+    const live = at === -1 && !place && /\b[Ll](?:ive|IVE)!?\s+(?:[Aa]t|AT|[Ff]rom|FROM)\s+(?=["'(]*[\p{Lu}\d])/u.exec(title);
     if (at !== -1) s = at + 1;
     else if (place) s = place[0].length;
+    else if (live) s = live.index + live[0].length;
     else {
       const inside = (i) => (title.slice(0, i).match(/\(/g) || []).length > (title.slice(0, i).match(/\)/g) || []).length; // "(Gent - Belgium)"
       const dashes = [...title.matchAll(/\s[-–—]\s/g)].filter((m) => !inside(m.index)); if (dashes.length >= 2) s = dashes[0].index + dashes[0][0].length;
@@ -483,24 +486,28 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       if (m && m.index < stop) stop = m.index;
     }
     if (date.span && date.span[0] >= s && date.span[0] < stop) stop = date.span[0];
-    const name = title.slice(s, stop).replace(/\s+(?:nye|new year'?s? eve|\d{1,3}|(?:19|20)\d\d|part \d+|pt\.? ?\d+|vol(?:ume)?\.? ?\d+)\s*$/i, '').replace(/[\s,.:;!-]+$/, '');
+    const name = title.slice(s, stop).replace(/\s+(?:nye|new year'?s? eve|\d{1,3}|(?:19|20)\d\d|part \d+|pt\.? ?\d+|vol(?:ume)?\.? ?\d+|sides? ?(?:[ab12]|one|two))\s*$/i, '').replace(/[\s,.:;!-]+$/, '');
+    if (live && (hasPerson(name) || PLAIN.test(name))) return null;
     if (name.length < 3 || name.length > 40 || !/[a-z]{3}/i.test(name) || /^(?:the )?(?:best of|unknown|various|live|studio)\b/i.test(name) || /\b(?:djs?|mcs?)\b/i.test(name)) return null;
     const key = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!key) return null;
     return { name, key, s, t: s + name.length };
   }
 
+  // "Nina Kraviz (Trip Recordings, Galaxiid, Rekids) @ ...": which labels somebody is on, and not three more people.
+  const noLabels = (t, uploader) => t.replace(/^((?:.{0,60}? - \d\d - )?[^()@]{2,60}?)\s*\(([^()]*,[^()]*)\)(?=[^@]{0,40}@)/, (m, who, list) => (!/[&+]|(?<![\p{L}\p{N}])(?:djs?|mcs?|b2b|vs?|ft|feat|with|and|w)(?![\p{L}\p{N}])/iu.test(list) && (uploader === 'evil_concussion' || /\b(?:records?|recordings?|rec\.|label)(?!\p{L})/iu.test(list)) ? who : m));
+
   function parse(item) {
-    const title = unquote(clean(item.title || ''));
-    const uploader = item.uploader || '';
+    const uploader = item.uploader || '', whole = clean(item.title || ''), title = unquote(noLabels(whole, uploader));
     const isTrusted = trusted.has(uploader.toLowerCase());
     let hits = item.near ? [] : matchEvents(title, uploader);
-    const elsewhere = Boolean(hits.elsewhere) && !hits.length, labels = hits.labels || [];
+    const byLabel = whole.includes('(') && !item.near && !hits.length ? matchEvents(whole, uploader) : []; // "Goldie (Metalheadz, Rhino) @ Recycle": one of theirs, playing at another place
+    const elsewhere = !hits.length && Boolean(hits.elsewhere || byLabel.length || byLabel.elsewhere), labels = hits.labels || [];
     const date = parseDate(title);
     let guessed = null;
     if (!hits.length) {
       // Archive accounts we keep in full: read the event name from the title's layout instead.
-      if (!item.keepAll && !elsewhere && !liveSet(title, uploader) && !(item.collector && tape(title))) return null;
+      if (!item.keepAll && !elsewhere && !liveSet(whole, uploader) && !(item.collector && tape(title))) return null;
       guessed = guessEvent(title, date);
       const near = guessed && item.near?.find((e) => e.res.some((r) => { r.lastIndex = 0; return r.test(guessed.name); }));
       hits = [near ? { e: near, s: guessed.s, t: guessed.t, sure: true } : guessed
@@ -547,7 +554,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     // "The Leisurebowl" and "Venue 44" are halls: they stand for the night only when no night is named.
     if (accepted.some((h) => h.e.alone) && accepted.some((h) => !h.e.alone && !h.weak)) accepted.splice(0, accepted.length, ...accepted.filter((h) => !h.e.alone));
     // The night's name may be too ordinary to go on, and the title still read like a recording of a night.
-    if (!accepted.length) return item.near || !(item.keepAll || liveSet(title, uploader) || (item.collector && tape(title))) ? null : parse({ ...item, near: hits.map((h) => h.e) });
+    if (!accepted.length) return item.near || !(item.keepAll || liveSet(whole, uploader) || (item.collector && tape(title))) ? null : parse({ ...item, near: hits.map((h) => h.e) });
 
     // Blank out the event names and the date so what is left is people, edition and venue.
     const chars = title.split('');
@@ -787,7 +794,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     return {
       events: [...new Set([...accepted].sort((x, y) => (y.e.partOf ? 1 : 0) - (x.e.partOf ? 1 : 0)).map((h) => h.e.id))],
       edition: edition?.replace(/\s*\|\s*/g, ' ').replace(/^(\d{1,3}: ?)?\(([^()]+)\)$/, '$1$2').trim() || null, date: date.date, year: date.year, part, arena, venue,
-      city: town || out.city || primary.city || null,
+      city: town || out.city || primary.city || null, cityFrom: !town && !out.city && primary.city ? primary.id : '', // the night's own town, not one the title gives
       djs: billed(out.dj), mcs: billed(out.mc), genres: useGenres, confidence, weak: accepted.every((h) => h.weak), fallback: Boolean(item.near), trusted: isTrusted, elsewhere, autoName: guessed ? guessed.name : null,
       dateHow: date.how, dateOther: date.others, dateAt: date.span?.[0],
     };
