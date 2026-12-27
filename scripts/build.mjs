@@ -10,6 +10,7 @@ import { notShow, wasOut } from './lib/podcasts.mjs';
 import { songs } from './lib/songs.mjs';
 import { cleanTracks } from './lib/tracks.mjs';
 import { notASet } from './lib/notsets.mjs';
+import { namesakes, saysElse } from './lib/namesakes.mjs';
 import { pack, playsHere } from './lib/pack.mjs';
 import { apart, copies, pieceOf, pieceName, samePiece } from './lib/piece.mjs';
 import fs from 'node:fs';
@@ -97,7 +98,7 @@ function addFrom(platform, key, it, extra = {}, keen = false, last = false) {
   const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
   const s = {
     id: shortId(platform, key), platform, key, title: it.n.trim(), uploader: it.u || '', duration: it.l || 0,
-    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || it.fn || it.z || '', ...base, ...extra,
+    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || it.fn || it.z || '', tags: it.t || [], byHand: Boolean(it.pin) || (platform === 'archive' && archivePacks.has(key.split('/')[0])), ...base, ...extra,
   };
   if (s.date && !s.year) s.year = +s.date.slice(0, 4);
   const o = overrides[s.id];
@@ -199,7 +200,7 @@ for (const entry of manualList) {
     if (entry.mcs && !r.mcs.length) extra.mcs = entry.mcs;
     if (entry.date && !r.date) extra.date = entry.date;
   } else {
-    extra.confidence = 2;
+    extra.confidence = 2; extra.byHand = true;
     if (entry.event) extra.events = [].concat(entry.event);
     for (const f of ['djs', 'mcs', 'date', 'edition', 'venue', 'city', 'genres', 'part']) if (entry[f]) extra[f] = entry[f];
     if (entry.mins) it.l = entry.mins * 60;
@@ -298,6 +299,12 @@ for (const s of sets) if (s.autoName && (s.autoDrop || !kept.has(s.events[0]))) 
 autoEvents.sort((a, b) => b.n - a.n);
 autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CFF'] });
 
+// Clubs, radio shows and games that only share a name with one of our raves.
+{
+  const { moved, unsure } = namesakes(sets, parser.events);
+  log(`  ${moved + unsure} only shared a name with a rave (${moved} are now under the name they give, ${unsure} are marked unsure)`);
+}
+
 // A tape that only says who played and when ("DJ 007 10-11-1995 SIDE A") takes its night from another copy of the same tape, or
 // from the one night we have on that date with the same people on it.
 {
@@ -310,6 +317,7 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
     const on = nightsOn.get(s.date), id = s.events[0]; if (!on.has(id)) on.set(id, { djs: new Set(), mcs: new Set(), tapes: [] });
     const n = on.get(id); s.djs.forEach((d) => n.djs.add(d)); s.mcs.forEach((m) => n.mcs.add(m)); n.tapes.push(s);
   }
+  const nameOf = new Map(parser.events.map((e) => [e.id, e.name]));
   stats.named = 0;
   for (const s of sets) if (s.events[0] === 'other' && s.djs.length) {
     const t = bare(s.title), near = (o, by) => s.duration && o.duration && Math.abs(s.duration - o.duration) <= by;
@@ -323,7 +331,7 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
       // With no twin it has to be the only night that fits, the title must not name somewhere else, and on New Year's Eve, when
       // everybody plays three places, two of the names have to be right.
       const busy = /-(?:12-(?:2[4-7]|31)|01-01)$/.test(s.date);
-      if (!from && !s.edition && !s.venue && fits.length === 1 && (!busy || has(fits[0]) + micOn(fits[0]) >= 2)) from = fits[0].tapes.find((o) => o.djs.some((d) => s.djs.includes(d))) || fits[0].tapes[0];
+      if (!from && !s.edition && !s.venue && fits.length === 1 && (!busy || has(fits[0]) + micOn(fits[0]) >= 2) && !saysElse(s, fits[0], nameOf.get(fits[0].tapes[0].events[0]))) from = fits[0].tapes.find((o) => o.djs.some((d) => s.djs.includes(d))) || fits[0].tapes[0];
     }
     if (!from) continue;
     s.events = [...from.events]; s.edition ||= from.edition; s.city ||= from.city; s.venue ||= from.venue; if (!s.genres.length) s.genres = from.genres;
