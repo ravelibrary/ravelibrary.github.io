@@ -112,7 +112,7 @@ export function pack(all, more) {
   const v = crypto.createHash('sha1').update(JSON.stringify([lib, rest, shelves])).digest('hex').slice(0, 12);
   // Where each spare copy's set is now. Its code comes first, then the set's, and the second letter says which file it is in.
   const moved = Array.from(B64, () => ({ m: '' }));
-  for (const s of sets) for (const [p, key] of s.alt || []) if (p !== 'w') { const id = idOf(PLATFORM[p], key); moved[B64.indexOf(id[1])].m += id + s.id; }
+  for (const s of sets) for (const [p, key] of [...(s.copies || s.alt || []), ...(s.was ? [s.was] : [])]) if (p !== 'w') { const id = idOf(PLATFORM[p], key); moved[B64.indexOf(id[1])].m += id + s.id; }
   for (const x of [front, lib, ...(rest ? [rest] : []), ...shelves, ...moved]) x.v = v;
   front.generated = generated;
   // Written in plain characters only, which a phone reads several times faster.
