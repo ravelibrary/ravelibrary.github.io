@@ -127,6 +127,11 @@ export function parseDate(text, first = '') {
   if ((m = /(?<!\d)((?:19[89]|20[0-2])\d)([01]\d)([0-3]\d)(?!\d)/.exec(t)) && real(yearFrom(m[1]), +m[2], +m[3])) return at(m, { date: day(m[1], +m[2], +m[3]), year: +m[1] });
   if ((m = /(?<![\d#])([0-3]\d)([01]\d)((?:19[89]|20[0-2])\d)(?!\d)/.exec(t)) && real(yearFrom(m[3]), +m[2], +m[1])) return at(m, { date: day(m[3], +m[2], +m[1]), year: +m[3] });
 
+  // 051999 is May 1999, and 271104 the 27th of November 2004, as long as the title has no other year in it.
+  const six = (re) => { const x = re.exec(t); return x && !/^\s*(?:k|kbps|hz)\b/i.test(t.slice(x.index + x[0].length)) ? x : null; }, only = (y) => [...t.matchAll(/(?<!\d)((?:19[89]|20[0-2])\d)(?!\d)/g)].every((x) => +x[1] === y);
+  if ((m = six(/(?<![\d.\-/#:$£])(0[1-9]|1[0-2])((?:19[89]|20[0-2])\d)(?![\d:]|[./-]\d)/)) && yearFrom(m[2])) return at(m, { date: `${m[2]}-${m[1]}`, year: +m[2] });
+  if ((m = six(/(?<![\d.\-/#:$£])(\d\d)(\d\d)(\d\d)(?![\d:]|[./-]\d)/))) { const x = readings(m[1], m[2], m[3], first); if (x && only(x.y)) return at(m, { date: day(x.y, x.mo, x.d), year: x.y, how: x.how, others: x.others.filter((o) => only(o.y)) }); }
+
   // NYE 1999, New Year's Eve 96/97, Boxing Day 95, Good Friday 1998
   for (const [r, on, keep] of FEASTS) if ((m = r.exec(t))) { const y = yearFrom(m[1] || m[2]); if (y) return keep ? at(m, { date: `${y}-${on(y)}`, year: y, keep }) : { date: `${y}-${on(y)}`, year: y, span: [m.index + m[0].length - (m[1] || m[2]).length, m.index + m[0].length] }; }
 
@@ -164,7 +169,7 @@ const isoOf = (o) => day(o.y, o.mo, o.d);
 const scene = (t) => (/[-_ ](?:sat|cable|line|dvbs|fm|web|stream|dab|sbd)[-_ ]{1,3}\d/i.test(t) && /-/.test(t) ? (/[-_]([a-z][a-z0-9]{2,9})\W*(?:mp3)?$/i.exec(t)?.[1] || 'sat').toLowerCase() : '');
 const AMERICA = /\b(?:san francisco|los angeles|hollywood|san diego|oakland|sacramento|las vegas|new york|nyc|brooklyn|manhattan|chicago|detroit|miami|orlando|tampa|atlanta|philadelphia|philly|boston|baltimore|washington,? d\.?c|seattle|portland|denver|dallas|houston|austin|minneapolis|milwaukee|cleveland|pittsburgh|st\.? louis|phoenix|usa|u\.s\.a)\b|, (?:CA|NY|TX|FL|IL|MI|GA|PA|WA|CO|MA|NJ|OH|NC|MO|AZ|NV|OR|MN|WI|MD|VA|TN|LA|UT)\b/i;
 // "Easter Showcase", "Valentine's Ball", "Xmas Party".
-const SEASONS = [[/\beaster\b/i, [3, 4]], [/valentine/i, [2]], [/\bx-?mas\b|christmas/i, [12]], [/hallowe?'?en/i, [10, 11]], [/\bsummer/i, [6, 7, 8]], [/bonfire/i, [11]], [/boxing day/i, [12]], [/new year/i, [12, 1]]];
+const SEASONS = [[/\beaster\b/i, [3, 4]], [/valentine/i, [2]], [/\bx-?mas\b|christmas/i, [12]], [/hallowe?'?en/i, [10, 11]], [/\bsummer/i, [6, 7, 8]], [/bonfire/i, [11]], [/boxing day/i, [12]], [/new year/i, [12, 1]], [/epiphany|befana/i, [1]], [/rosenmontag|\bcarnevale\b|karneval|fasching/i, [2, 3]], [/carnival/i, [2, 3, 8]]];
 function habit(n, usa) {
   const w = KINDS.map(([share, says], i) => Math.log(usa ? [0.45, 0.45, 0.01, 0.09][i] : share) + ['d', 'm', 'y'].reduce((x, k) => x + (n[k] || 0) * Math.log(says[k]), 0)), top = Math.max(...w), e = w.map((x) => Math.exp(x - top)), all = e.reduce((a, b) => a + b);
   return (k) => (k === 'i' ? 0.985 : k === 'j' ? 0.015 : KINDS.reduce((x, [, says], i) => x + (e[i] / all) * says[k], 0)); // 'i' is 1996-12-04, which hardly anybody writes the other way round
@@ -180,18 +185,63 @@ export function settle(sets) {
   const out = { turned: 0, mended: 0, sold: 0, undated: 0 };
   for (const s of sets) {
     if (s.date?.length !== 10 || !s.dateOther?.length || s.dateSaid) continue;
-    const g = scene(s.title), tally = seen.get(own(s)), group = g && g !== 'sat' && seen.get('scene|' + g), says = habit(group && group.d + group.m > (tally ? tally.d + tally.m : 0) ? group : tally || {}, AMERICA.test(s.title)), season = SEASONS.find(([r]) => r.test(s.title))?.[1];
+    const g = scene(s.title), tally = seen.get(own(s)), group = g && g !== 'sat' && seen.get('scene|' + g), says = s.dateHabit ? habit(s.dateHabit) : habit(group && group.d + group.m > (tally ? tally.d + tally.m : 0) ? group : tally || {}, AMERICA.test(s.title)), season = SEASONS.find(([r]) => r.test(s.title))?.[1];
     const told = /(?<![a-z])(sun|mon|tue|wed|thu|fri|sat)(?:s|r|rs|nes|ur)?(?:day)?(?:\s+(?:the\s+)?|,\s*|\.\s*|\s*[(\[])$/i.exec(s.title.slice(0, s.dateAt || 0))?.[1].toLowerCase();
     const all = [{ how: s.dateHow, iso: s.date }, ...s.dateOther.map((o) => ({ how: o.how, iso: isoOf(o) }))].map((o) => {
       let p = says(o.how) * WEEK[weekday(o.iso)];
       if (season) p *= season.includes(+o.iso.slice(5, 7)) ? 8 : 1;
       if (told && !g) p *= DAYS[weekday(o.iso)] === told ? 8 : 0.25;
       if (s.events.some((e) => e !== 'other' && known.has(e + '|' + o.iso))) p *= 12;
+      if (/may-?day/i.test(s.title) && /-(?:04-30|05-01)$/.test(o.iso)) p *= 80; // the German one is always the night before May Day
       if (s.up && o.iso > later(s.up, 2)) p *= 0.0005;
       return { ...o, p };
     });
+    s.dateAll = all.map(({ how, iso }) => ({ how, iso }));
     const sum = all.reduce((n, o) => n + o.p, 0), best = all.reduce((a, b) => (b.p > a.p ? b : a)); s.dateSure = best.p / sum;
     if (best.iso !== s.date && s.dateSure >= 0.7) { s.date = best.iso; s.year = +best.iso.slice(0, 4); out.turned++; } // if it could go either way, it stays as it reads here
+  }
+  // Once more, now most of them are settled. When half of what we have from one night says the 2nd of August and the other half the 8th of
+  // February, it was one night, and one half has it the wrong way round. What tells which: dates written out in words, how many people say
+  // so, the day of the week, and the time of year the night is always held (Nature One in August). Where both days are written out in words
+  // by somebody there were two nights, and where a club was open every week the DJ has to be the same as well.
+  {
+    const plain = (s) => !s.dateOther?.length || s.dateSaid, who = (s) => s.platform + '|' + (s.uploader || ''), turn = (iso) => `${iso.slice(0, 5)}${iso.slice(8)}-${iso.slice(5, 7)}`, put = (map, k, v) => (map.get(k) || map.set(k, new Set()).get(k)).add(v);
+    const ofYear = (iso) => Math.round((Date.parse(iso) - Date.parse(iso.slice(0, 4))) / 864e5), told = new Map(), open = new Map(), year = new Map(), week = new Map(), plays = new Map(), pairs = new Map();
+    for (const s of sets) if (s.date?.length === 10) for (const e of s.events) if (e !== 'other') {
+      for (const d of s.djs || []) put(plays, e + '|' + d, s.date);
+      if (plain(s)) { put(told, e + '|' + s.date, who(s)); put(open, e, s.date); (year.get(e) || year.set(e, []).get(e)).push(ofYear(s.date)); const w = week.get(e) || week.set(e, Array(7).fill(0)).get(e); w[weekday(s.date)]++; continue; }
+      const other = turn(s.date); if (s.dateAll?.some((o) => o.iso === other)) { const k = e + '|' + [s.date, other].sort().join('|'); (pairs.get(k) || pairs.set(k, { e, sets: [] }).get(k)).sets.push(s); }
+    }
+    const usual = (e, iso) => { const all = year.get(e), at = ofYear(iso); if (!all) return 1; let n = 0; for (const d of all) { const off = Math.abs(d - at); if (Math.min(off, 365 - off) <= 15) n++; } return (12 * (n + 1)) / (all.length + 12); }; // only days past the 12th can't be misread, so a night held in the first week of August is mostly known by those at the end of July
+    const night = (e, iso) => { const w = week.get(e), d = weekday(iso); return w ? (w[d] + 8 * WEEK[d]) / (w.reduce((a, b) => a + b, 0) + 8) : WEEK[d]; }; // Tonic in Toronto was on Wednesdays
+    const around = (e, iso, not) => { const at = Date.parse(iso); let n = 0; for (const d of open.get(e) || []) if (d !== iso && d !== not && Math.abs(Date.parse(d) - at) < 21 * 864e5) n++; return n; };
+    const habitOf = (s) => { if (s.dateHabit) return habit(s.dateHabit); const g = scene(s.title), tally = seen.get(own(s)), group = g && g !== 'sat' && seen.get('scene|' + g); return habit(group && group.d + group.m > (tally ? tally.d + tally.m : 0) ? group : tally || {}, AMERICA.test(s.title)); };
+    // The same people, or the same name for the party, on the other day too. A resident who is there every week says nothing.
+    const party = (s) => { const k = (s.edition || '').toLowerCase().replace(/[^a-z]+/g, ''); return k.length >= 6 && !/birthday|newyear|anniversary|special$/.test(k) ? '#' + k : ''; };
+    const cast = new Map(); for (const s of sets) if (s.date?.length === 10) for (const e of s.events) for (const d of [...(s.djs || []), party(s)]) if (d) put(cast, e + '|' + s.date, d);
+    const guest = (e, s, day) => { const there = cast.get(e + '|' + day); return Boolean(there) && ((s.djs || []).some((d) => there.has(d) && (plays.get(e + '|' + d)?.size || 0) <= Math.max(6, (open.get(e)?.size || 1) / 4)) || (party(s) && there.has(party(s)))); };
+    const moves = new Map();
+    for (const { e, sets: mine } of pairs.values()) {
+      const days = [mine[0].date, turn(mine[0].date)], sure = days.map((d) => told.get(e + '|' + d)?.size || 0); if (sure[0] && sure[1]) continue;
+      const people = days.map((d) => new Set(mine.filter((s) => s.date === d && s.uploader).map(who))); if ([...people[0]].some((x) => people[1].has(x)) && Math.abs(Math.log(usual(e, days[0]) / usual(e, days[1]))) < 2 && Math.abs(Math.log(night(e, days[0]) / night(e, days[1]))) < 1.4) continue; // one man has tapes of both nights, 2-3-96 and 3-2-96
+      const L = days.map((d, i) => Math.log(night(e, d)) + Math.log(usual(e, d)) + 2.5 * Math.min(4, sure[i])), by = [new Map(), new Map()];
+      for (const s of mine) {
+        const i = days.indexOf(s.date), says = habitOf(s), how = (iso) => says(s.dateAll.find((o) => o.iso === iso).how), name = [...s.title.matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)(?:s|r|rs|nes|ur)?day\b/gi)].map((m) => m[1].toLowerCase());
+        let v = Math.min(2, Math.max(0.3, Math.log(how(s.date) / how(days[1 - i])))); by[i].set(who(s), Math.max(by[i].get(who(s)) || 0, v));
+        if (new Set(name).size === 1) for (const k of [0, 1]) if (DAYS[weekday(days[k])] === name[0]) by[k].set('day', 1.5);
+        const season = SEASONS.find(([r]) => r.test(s.title))?.[1]; if (season) for (const k of [0, 1]) if (season.includes(+days[k].slice(5, 7)) && !season.includes(+days[1 - k].slice(5, 7))) by[k].set('season', 3);
+      }
+      for (const i of [0, 1]) [...by[i].values()].sort((a, b) => b - a).forEach((v, k) => { L[i] += v / (k + 1); }); // people copy from each other, so the tenth to say so adds little
+      const w = L[0] > L[1] ? 0 : 1, to = days[w], from = days[1 - w], alike = (s) => guest(e, s, to), one = mine.some((s) => s.date === from && alike(s)), both = [...people[0]].some((x) => people[1].has(x) && !x.startsWith('archive')); // somebody with his own tapes of both days
+      if (Math.abs(L[0] - L[1]) < (both ? (one ? 4.5 : 5.5) : one ? 2.2 : sure[w] ? 3.4 : mine.some((s) => s.date === to) ? 4 : 3.6)) continue;
+      const quiet = around(e, from, to) <= 1, his = new Set(mine.filter((s) => s.date === from && alike(s)).map(who)); // all his tapes of that day are of one night
+      for (const s of mine) if (s.date === from && (quiet || his.has(who(s)))) moves.set(s, [...(moves.get(s) || []), { e, to }]);
+    }
+    for (const [s, list] of moves) for (const { to } of list) {
+      const season = SEASONS.find(([r]) => r.test(s.title))?.[1]; if ((s.up && (to > later(s.up, 2) || s.date > later(s.up, 2))) || (season?.includes(+s.date.slice(5, 7)) && !season.includes(+to.slice(5, 7)))) continue;
+      s.date = to; s.year = +to.slice(0, 4); s.dateSure = 0.8; out.again = (out.again || 0) + 1; break;
+    }
+    for (const s of sets) delete s.dateAll;
   }
   // Up on the site before the night it names. Either the date was typed or cut short wrongly, or it is a mix made to sell the tickets.
   for (const s of sets) {
