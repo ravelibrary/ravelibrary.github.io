@@ -87,7 +87,7 @@ export function namesakes(sets, events) {
 // A tape that gives only its DJ and a date takes its night from another tape of that DJ on that date, but people play two places in a night.
 // So the title must not have words left over that belong to neither the people, the date, the sound nor that night: "@ Ennenci, Napoli".
 const FILLER = /\b(?:djs?|mcs?|live|sets?|liveset|mix|tapes?|pack|side|part|parte|pt|cd|disc|vol|volume|with|and|the|feat|featuring|ft|vs|b2b|rare|old|skool|school|oldskool|hardcore|happy|jungle|techno|house|trance|rave|drum|bass|dnb|full|hours?|hrs?|mins?|mp3|wav|remastered|recorded|recording|classics?|unknown|incomplete|on|at|in|of|from|pa|st|nd|rd|th|jan\w*|feb\w*|mar\w*|apr\w*|may|june?|july?|aug\w*|sept?\w*|oct\w*|nov\w*|dec\w*|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*|\d+\w{0,2})\b/g;
-const COMMON = new Set(['club', 'dance', 'night', 'festival', 'world', 'planet', 'the', 'love', 'nation', 'warehouse']);
+const COMMON = new Set(['club', 'dance', 'night', 'festival', 'world', 'planet', 'the', 'love', 'nation', 'warehouse', 'trance', 'techno', 'hardcore', 'house', 'jungle', 'rave', 'music', 'party', 'hard', 'bass', 'drum', 'state', 'live']);
 const low = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 export function saysElse(s, night, name) {
