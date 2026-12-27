@@ -394,7 +394,9 @@
 "Donington Park, Castle Donington": {"says": "\\bcastle don+ington\\b|\\bdon+ington park\\b|\\| don+ington\\b"},
 "Westpoint, Exeter": {"near": "\\bwest ?point\\b", "at": ["uknights"]},
 "Fantasy Island, Skegness": {"says": "\\bfant(?:as|ss|s)y island\\b|^(?!.*(?:butlin|\\bpier\\b|pavill?ion)).*\\bskegness\\b"},
-"Windsor Baths, Bradford": {"says": "\\bwindsor baths\\b", "twin": true},
+"Windsor Baths, Bradford": {"says": "\\bwindsor baths\\b(?! re-?union)", "twin": true},
+"The Dome, Morecambe": {"says": "\\bdome,? (?:in )?morecambe\\b|\\bmorecambe dome\\b"},
+"Bassment, Barnsley": {"says": "\\bbass?e?ment,? barnsley\\b(?! & windsor)"},
 "Milwaukees, Rushden": {"says": "\\bmilwaukee'?s\\b"},
 "Paloma's, Wolverhampton": {"says": "(?<!\\blas )(?<!\\bde )\\bpaloma'?s\\b"},
 "First Base, Wolverhampton": {"says": "\\bfirst base\\b"},
@@ -535,5 +537,21 @@
 },
 "othertowns": ["Ilford", "Hull", "Bristol", "Leicester", "Derby", "Blackpool", "Cambridge", "Portsmouth", "Bracknell", "Reading", "Stevenage", "Wisbech", "Thame", "Telford", "Halesowen", "Willenhall", "Basingstoke", "Barnstaple", "Aldershot", "Shifnal", "Stafford", "Birkenhead", "Worthing", "Margate", "Herne Bay", "Norwich", "Braintree", "Watford", "Bolton", "Oxford", "Bognor Regis", "Colchester", "Glenrothes", "Rosyth", "Livingston", "Bath", "Wakefield", "Melton Mowbray", "Newport", "Brighton", "Bournemouth", "Newquay", "Luton", "Winchester", "Southport", "Dungannon", "Hereford", "Nottingham", "Loughborough", "Kettering", "Wellingborough", "Grimsby", "York", "Burnley", "Buenos Aires", "Las Vegas", "Warminster", "Heston"],
 "radio": ["The Prophecy", "Antena 3", "Breakbeat Sessions", "1LIVE Partyservice", "1LIVE Rocker", "Annie On One", "Beta Lounge", "Couleur 3", "Evosonic", "Fritz Soundgarden", "Galaxy Mixmasters", "Global Mix", "Hardliner", "HMF", "Hot Mix", "hr XXL Ostermarsch", "HR-XXL Nightgroove", "HR-XXL Pitch Control", "Ibiza Sonica", "Maximal", "Mix Mission", "N-Joy", "N-Joy The Mix", "NRJ", "One In The Jungle", "Pick Up", "Plattenleger", "Rádio Cidade", "Rave Satellite", "RPR Maximal", "Skyrock", "Sputnik", "Sputnik Club", "Sputnik Intensivstation", "Sunshine Live", "VIVA House TV", "WBLS", "WBMX", "Welcome to the Club", "Zero DB", "La Boum De Luxe", "Dance Department", "Dance Under The Blue Moon", "Metrodance Late Night", "master mix", "The Steve Mason Experience", "Big City Beats", "Groovetech"],
-"loose": ["All Night Long", "Free Party", "Better Days", "living room", "Country Club", "Space Club", "Central Park", "master mix", "Number One", "Sound Clash", "After Hours", "Clash Of The Titans", "Outer Limits", "Call It Techno", "History Of Hardcore", "One Nation", "Full Circle", "Summer Of Love", "In Full Effect", "Book Of Love", "Summer Sessions", "Summer Rave", "Together As One", "Sound City", "How Sweet It Is", "Double Impact", "New Years Madness", "Trance Dance", "Trance Escape", "Acid Attack", "Big Warp", "Pure Space", "Cosmic Trip", "Dance Ritual", "Techno Inside"]
+"loose": ["All Night Long", "Free Party", "Better Days", "living room", "Country Club", "Space Club", "Central Park", "master mix", "Number One", "Sound Clash", "After Hours", "Clash Of The Titans", "Outer Limits", "Call It Techno", "History Of Hardcore", "One Nation", "Full Circle", "Summer Of Love", "In Full Effect", "Book Of Love", "Summer Sessions", "Summer Rave", "Together As One", "Sound City", "How Sweet It Is", "Double Impact", "New Years Madness", "Trance Dance", "Trance Escape", "Acid Attack", "Big Warp", "Pure Space", "Cosmic Trip", "Dance Ritual", "Techno Inside"],
+  "lands": {
+    "Germany": ["Berlin", "Chemnitz", "Dortmund", "Frankfurt", "Kassel", "Kastellaun", "Leipzig", "Ludwigshafen", "Lärz", "Mannheim", "Munich", "Münster", "Offenbach", "Saalburg", "Weeze"],
+    "Netherlands": ["Netherlands", "Amsterdam", "Arnhem", "Bussloo", "Eersel", "Rotterdam", "Spaarnwoude", "Utrecht"],
+    "Belgium": ["Affligem", "Antwerp", "Brussels", "Denderleeuw", "Destelbergen", "Esquelmes", "Gentbrugge", "Ghent", "Lier", "Lokeren", "Rotselaar", "Sint-Truiden"],
+    "Italy": ["Brescia", "Desenzano", "Gabicce", "Jesolo", "Misano", "Naples", "Perugia", "Pescara", "Pisa", "Riccione", "Rimini", "Sovigliana", "Tirrenia", "Turin"],
+    "Spain": ["Almoradi", "Ibiza", "Igualada", "Mataro", "Palafrugell", "Terrassa"],
+    "Switzerland": ["Berne", "Lausanne", "Zurich"],
+    "United States": ["Chicago", "Detroit", "Phoenix"],
+    "Canada": ["Canada", "Toronto"],
+    "Czech Republic": ["Czech Republic", "Prague"],
+    "China": ["Shanghai"],
+    "Ireland": ["Dublin"],
+    "Northern Ireland": ["Northern Ireland", "Banbridge", "Belfast", "Larne", "Portrush"],
+    "Scotland": ["Scotland", "Aberdeen", "Ayr", "Edinburgh", "Glasgow", "Ingliston", "Paisley", "Rosyth", "Saltcoats", "Stirling"],
+    "Wales": ["Rhyl", "Swansea"]
+  }
 }
