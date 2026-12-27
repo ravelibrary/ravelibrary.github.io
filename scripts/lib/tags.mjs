@@ -9,3 +9,8 @@ export function otherMusic(tags) {
   if (!said.length || some(DANCE)) return '';
   return some(TALK) && !some(OTHER) && !some(BAND) ? 'talk' : some(BAND) ? 'band' : some(OTHER) || some(TALK) ? 'other' : '';
 }
+
+// Hip hop tapes, reggae sound clashes, jazz and rock concerts: live and dated like a rave, and no rave. One dance tag settles it the other way here too.
+const STREET = /hip.?hop|\brap\b|\br ?(?:&|'?n'?|and) ?b\b|\brnb|reggae|^(?:(?:digital|new|old ?school|90'?s) )?(?:(?:reggae|ragga|bashment)\W*)?dancehall\b|rub.?a.?dub|\bska\b|rocksteady|lovers? ?rock|sound ?clash|\bsoca\b|calypso|slow ?jams?|^\W*(?:post-?punk|punk|(?:indie|alternative|classic|stoner) ?rock|rock|indie|jazz|concerts?|goth(?:ic)?(?: rock)?|heavy metal|metal|grunge)\W*$/i;
+const RAVE = /house|techno|trance|rave\b|raving|hard ?core|jungle|drum|\bdnb\b|d ?& ?b\b|garage(?! rock)|electro|edm|break(?!dance)|\bacid\b(?! jazz)|m[a\u00e1]kina|gabb|hard ?(?:style|tek|trance|bass)|dubstep|\bbass|grime|progressive(?! rock)|minimal|balearic|bounce|\bdonk|tribal|psy(?!cho)|\bgoa\b|\bukg\b|disco|boogie|hi-?nrg|freestyle(?! rap)|downtempo|chill|ambient|trip.?hop|big ?beat|detroit|chicago|free ?party|tekno|\btek\b|remember|cantadit|bakala|italo|after ?hours?|warehouse|\bidm\b|dance(?! ?hall)|funk\W+soul|jazz.?funk|new ?wave|dark ?wave|northern soul|speed|terror|\btech\b|broken|2 ?step|leftfield|industrial|\bebm\b|old ?skool|euro/i;
+export const streetMusic = (tags) => { const said = (tags || []).map((t) => String(t).trim()); return said.some((t) => STREET.test(t)) && !said.some((t) => RAVE.test(t)); };
