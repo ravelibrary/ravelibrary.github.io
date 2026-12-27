@@ -32,6 +32,9 @@ export function namesakes(sets, events) {
   const tagged = (s) => { const t = s.tags || [], yes = t.filter((x) => WORDS.test(x)).length; return yes > 0 && yes > t.filter((x) => AFAR.test(x)).length; };
   const says = (s) => WORDS.test(s.title) || (/\bmcs?\b/i.test(s.title) && !(s.year > 2003));
   const worded = new Map(scene.map((s) => [s, says(s) || tagged(s)]));
+  // "The Colosseum, Stockton", "Coventry Eclipse": it gives the right town. In London or Manchester there have been others of the name since.
+  const plainly = (t) => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), town = new Map(events.filter((e) => e.city && isRave(e.id)).map((e) => [e.id, new RegExp(`(?<![a-z])${plainly(e.city).replace(/[^a-z0-9 ]/g, '.')}(?![a-z])`)]));
+  const atHome = (s) => !(s.year > 2012) && s.events.some((id) => town.has(id) && !(s.year > 2003 && /^(?:london|manchester|birmingham|glasgow|liverpool|leeds|sheffield|newcastle|nottingham|bristol|edinburgh)$/i.test(info.get(id).city)) && town.get(id).test(plainly(s.title)));
   const sure = new Map(events.filter((e) => e.sure).map((e) => [e.id, new RegExp(e.sure.join('|'), 'i')]));
 
   // Who is from that world: on the bill at two of its raves, or taped at one by more than one person. Names everybody uses prove nothing.
@@ -46,7 +49,7 @@ export function namesakes(sets, events) {
   for (const s of scene) for (const x of [...s.djs, ...s.mcs]) here.set(x, (here.get(x) || 0) + 1);
   const known = new Map([...seen].filter(([, p]) => p.at.size >= 2 || (p.n >= 3 && p.by.size >= 2)).map(([x]) => [x, here.get(x) / every.get(x)]));
   const fromHere = (s) => [...s.djs, ...s.mcs].some((x) => known.get(x) >= (s.year && s.year <= 2000 ? 0.1 : 0.3));
-  const tied = new Set(scene.filter((s) => s.trusted || s.byHand || worded.get(s) || s.events.filter(isRave).length > 1 || s.events.some((id) => sure.get(id)?.test(s.title)) || fromHere(s)));
+  const tied = new Set(scene.filter((s) => s.trusted || s.byHand || worded.get(s) || s.events.filter(isRave).length > 1 || s.events.some((id) => sure.get(id)?.test(s.title)) || atHome(s) || fromHere(s)));
 
   // Then the regulars of one rave, who may never have played another: two sets there that are ours for certain make the rest theirs too.
   const firm = (s) => s.trusted || s.byHand || says(s) || s.events.filter(isRave).length > 1 || fromHere(s); // more than a tag
