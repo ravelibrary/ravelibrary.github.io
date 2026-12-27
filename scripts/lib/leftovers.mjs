@@ -10,7 +10,7 @@ const WORDS = new Set(`retro house techno trance hardstyle progressive makina cl
   psy goa hard deep funky melodic hypnotic heavy twisted urban dirty banging maximum future euphoric epic chill vintage freeform vocal uplifting old oldskool oldschool skool school dark tribal
   tech pure session sessions drum bass and happy bouncy uk us detroit chicago french dutch german italian latin afro nu new underground commercial real true mainstream industrial ecstatic remember
   world series plus showcase halloween hallowen xmas christmas easter flashback throwback yellow monday tuesday wednesday thursday friday saturday sunday mix sat eve year years`.split(/\s+/));
-const PEOPLE = new Set(['psy funky', 'liquid bass', 'dr trance', 'mike vinyl', 'jean no', 'vibe playing', 'tim progressive', 'new classic', 'ralf summer', 'pedro winter', 'miro von berlin', // and these do call themselves that
+export const PEOPLE = new Set(['psy funky', 'liquid bass', 'dr trance', 'mike vinyl', 'jean no', 'vibe playing', 'tim progressive', 'new classic', 'ralf summer', 'pedro winter', 'miro von berlin', // and these do call themselves that
   'cannibal cooking club', 'bonito house club', 'le knight club', 'midi fight club', 'chicago social club', 's club', 'wild pitch club', 'rind retro club', 'otark breakfast club', 'rockit science club', 'jazz club']);
 const plain = (t) => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const letters = (t) => plain(t).replace(/^(?:dj|mc) (?=\S)/, '').replace(/ /g, '');
