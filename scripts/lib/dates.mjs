@@ -23,7 +23,7 @@ export const real = (y, mo, d) => Boolean(y) && mo >= 1 && mo <= 12 && d >= 1 &&
 // "88-98", "1995 - 2005", "1989 to 1995", "93/95": somebody's history mix, or a box of tapes, and not a night in the first of those
 // years. They are rubbed out before looking for a year, leaving as much space as they took up.
 const SPANS = /(?<![\d./-])'?((?:19|20)\d\d|[5-9]\d)(\s*(?:[-–—/+&]|to|till?|until|al?|and|y|bis|tot)\s*)'?((?:19|20)\d\d|\d\d)(?!\d|[-–./]\d)/gi;
-const noSpans = (t) => t.replace(SPANS, (x, a, sep, b) => {
+const noSpans = (t) => t.replace(/#\s?\d{1,3}(?!\d)/g, (x) => ' '.repeat(x.length)).replace(SPANS, (x, a, sep, b) => {
   const y = a.length === 4 ? +a : 1900 + +a, z = b.length === 4 ? +b : +b > 12 ? 1900 + +b : 0; // "1998-05" is a month
   return z - y >= 2 && z - y <= 45 && (b.length === 4 || !/\s/.test(sep) || /to/i.test(sep)) ? ' '.repeat(x.length) : x;
 });
@@ -32,7 +32,7 @@ const TH = '(?:\\s?(?:st|nd|rd|th)(?![a-z])|(?:er|e)(?![a-z])|º|ª)?';
 const GAP = "(?:[./_-]|\\s?[,.]\\s?|\\s+(?:(?:of|del?|di)\\s+)?|(?<=(?:st|nd|rd|th))\\s*[-–]\\s*|)"; // between a day and its month: "16MAY", "14th - Dec", but not "Slinky 19 - April 2018"
 const AFT = "(?:\\s+del?\\s+|[\\s./,-]*)", Y4 = "'?((?:19|20)\\d\\d)(?!\\d|…)", Y2 = "['’´`]?(\\d\\d)(?!\\d|:\\d\\d|…|(?:st|nd|rd|th)\\b|[./-]\\d)"; // but not "4th April, 01:00", nor "Dreamscape 7 November 26th"
 // "Volume 3 October 1993" is the third one, not the third of October. "Canterbury.25th april 1996" is the 25th.
-const COUNTS = '(?<!(?:vol|volume|part|pt|cd|tape|disc|disk|side|no|number|episode|ep|pack|chapter|round|room|hour|set|session|event|area|stage|track)[. ]?\\s?)';
+const COUNTS = '(?<!(?:vol|volume|part|parte|pt|cd|tape|disc|disk|side|seite|cara|lato|teil|deel|kant|partie|no|number|episode|ep|pack|chapter|round|room|hour|set|session|event|area|stage|track|top)[. ]?\\s?)';
 const D = `(?<!\\d|\\d[:./])(?:(?=\\d{1,2}(?:st|nd|rd|th))|(?<!\\.)${COUNTS})(\\d{1,2})${TH}`, M = `(?<![a-z])${MONTH_RE}(?![a-z])`;
 const TWO = `(?<!\\d|\\d[:./-])(\\d{1,2})(?:${TH}\\.?(?:[-–/]|\\s?[&+]\\s?|\\s(?:to|till|until|and|into|bis)\\s)|(?:st|nd|rd|th)\\s[-–/]\\s?)(\\d{1,2})${TH}`; // "27th/28th", "19 to 26", but not "Volume 1 - 12th May"
 const re = (x) => new RegExp(x, 'i');
@@ -101,13 +101,53 @@ function numbers(t, first) {
   return all;
 }
 
+// "16TH MAY 19972" and "19973" are the second and the third tape of that night in 1997, but "19-09-20115" is 2015 with a digit too many.
+// Where it could be either, the day of the week tells, and without a day the year stays open.
+const MONTHS3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], thisYear = new Date().getUTCFullYear();
+function fiveDigits(x, before) {
+  const tape = x.slice(0, 4) + ' ', twice = [1, 2, 3].filter((i) => x[i] === x[i + 1]).map((i) => x.slice(0, i) + x.slice(i + 1)).filter((y) => y !== x.slice(0, 4) && +y > 1984 && +y <= thisYear);
+  if (/\bvibealite 8th bday $/i.test(before)) return '2001 '; if (!twice.length) return tape;
+  const m = /(?<!\d)(\d{1,2})(?:st|nd|rd|th)?[ .,/-]+(?:(\d{1,2})|([a-z]{3})[a-z]*)[ .,/-]+$/i.exec(before); if (!m) return x;
+  const month = m[2] ? +m[2] : MONTHS3.indexOf(m[3].toLowerCase()) + 1, out = (y) => [0, 5, 6].includes(new Date(Date.UTC(+y, month - 1, +m[1])).getUTCDay());
+  const could = [...new Set([x.slice(0, 4), ...twice])].filter(out); return could.length === 1 ? could[0] + ' ' : x;
+}
+
+// "10th aprill 1999", "FEBUARY 2019", "1st Novemeber 1997", "29th 0ctober 1993": a month with a letter wrong is that month where a day and a
+// year stand on either side of it. With only a year after it, it has to be one of the long ones.
+const LONG = ['january', 'february', 'march', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december'], OTHER_WORDS = new Set(['fever', 'remember', 'match', 'mach', 'movember', 'rocktober']), seenWords = new Map();
+function lettersOut(a, b) {
+  let row = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]))); row = next; }
+  return row[b.length];
+}
+function monthLike(word) {
+  if (seenWords.has(word)) return seenWords.get(word);
+  const w = word.replace(/^0/, 'o'); let found = null;
+  if (word !== w || !WORD_OF.some((r) => r.test(w))) if (!OTHER_WORDS.has(w)) for (const m of LONG) { const n = lettersOut(w, m); if (n <= (w.length > 6 ? 2 : 1) && w[0] === m[0] || n === 1 && w.length > 4) { if (!found || n < found[1]) found = [m, n]; } }
+  if (seenWords.size > 50000) seenWords.clear(); seenWords.set(word, found && found[0]); return found && found[0];
+}
+const MISSPELT = /(?<![\p{L}\d])0?\p{L}{3,11}(?=[ .,'’_-]{1,3}(?:(\d{1,2})(?:st|nd|rd|th)?[ ,._-]{1,3})?(?:(?:19[89]|20[0-2])\d|\d\d)(?!\d))/giu;
+const spelt = (t) => t.replace(MISSPELT, (x, dayAfter, i, all) => {
+  const w = x.toLowerCase(), m = w.length > 3 && monthLike(w); if (!m) return x;
+  return (dayAfter && /^[ .,'’_-]{1,3}\d{1,2}(?:st|nd|rd|th)?[ ,._-]{1,3}(?:19[89]|20[0-2])\d/i.test(all.slice(i + x.length))) || /(?<!\d)\d{1,2} ?(?:st|nd|rd|th)?(?: of)?[ .,_-]{1,3}$/i.test(all.slice(0, i)) || (w.length > 5 && /^[ .,'’_-]{1,3}(?:19[89]|20[0-2])\d/.test(all.slice(i + x.length))) || /^(?:aprill|aprl|apil)$/.test(w) ? m.slice(0, 3) + ' '.repeat(x.length - 3) : x;
+});
+
+// "xx.06.1991", "1995-02-xx", "00-00-1999", "??.??.1995": whoever wrote it knew the month or the year, and no more. It is written out as "Jun 1991",
+// in the same number of letters. The same for "18 04 '97", for "22/0/2001", and for "Loveparade 1998-2", which is the second tape and not February.
+const NAMES = MONTH_WORDS.map((w) => w.slice(0, 3)), NOT = '(?:x{1,2}|\\?{1,2}|_{2}|0{2}|[0-3](?:x|\\?))', century = (y) => (y.length === 4 ? y : (+y > 86 ? '19' : '20') + y);
+const DAY_XX = new RegExp(`(?<![a-z\\d?./-])${NOT}([ ./_-])(\\d{1,2}|${NOT})\\1((?:19|20)\\d\\d|(?<!0{2}.{1,4})\\d\\d)(?!\\d|\\1\\d)`, 'gi'), XX_DAY = new RegExp(`(?<![\\d./-])((?:19[89]|20[0-2])\\d)([ ./_-])(\\d{1,2}|${NOT})\\2${NOT}(?![a-z\\d?]|\\2\\d)`, 'gi');
+const MO_XX = /(?<![a-z\d?./-])(\d\d)([./-])xx\2((?:19|20)\d\d)(?!\d)/gi, ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'], ROMAN = /(?<![\d./'’-])([0-2]?\d|3[01])(?:\.? ?[-/.] ?(?=[IVX])| (?=[IVX]{2}))(VI{0,3}|I[XV]|I{1,3}|XI{0,2})\.? ?[-/. ] ?((?:19[89]|20[0-2])\d)(?!\d)/g; // "10-XI-2001"
+const roughly = (x, mo, y) => { const no = /^\d/.test(mo) ? +mo : 0; if (no > 12 || !(+y > 1979 && +y <= THIS_YEAR)) return x; return (no ? (x.length > 7 ? NAMES[no - 1] + ' ' : NAMES[no - 1]) + y : y).padStart(x.length); };
+const half = (t) => t.replace(DAY_XX, (x, sep, mo, y) => roughly(x, mo, century(y))).replace(XX_DAY, (x, y, sep, mo) => roughly(x, mo, y)).replace(MO_XX, (x, mo, sep, y) => roughly(x, mo, y)).replace(ROMAN, (x, d, mo, y) => `${d}${NAMES[ROMANS.indexOf(mo)]}${y}`.padEnd(x.length)).replace(/(?<![\d./-])(\d{1,2}([ ./-])\d{1,2}\2)['’´`](\d\d)(?!\d|['’´`])/g, '$1$3 ')
+  .replace(/(?<![\d./-])\d{1,2}([./-])0\1(?=(?:19|20)\d\d(?!\d))/g, (x) => ' '.repeat(x.length)).replace(/(?<=\blove ?parade (?:19|20)\d\d)-(?!0[678](?!\d))\d{1,2}(?![-./\d])/gi, (x) => ' '.repeat(x.length));
+
 export function parseDate(text, first = '') {
   // Derrick May is not a month, "Trance 21" is no day, and Back To 95 started in 2001.
-  const t = text.replace(/\b(derrick|brian|theresa|fiona|sophie|ricky|jason|imelda) may\b/gi, (x, a) => a + ' ###').replace(/\bmay\b(?= (?:the|contain|be)\b)/gi, '###').replace(/\bback ?(?:to|2) ?['’]?95\b/gi, (x) => x.replace('95', '##'))
+  const t = spelt(half(text)).replace(/\b(derrick|brian|theresa|fiona|sophie|ricky|jason|imelda) may\b/gi, (x, a) => a + ' ###').replace(/\bmay\b(?= (?:the|contain|be)\b)/gi, '###').replace(/\bback ?(?:to|2) ?['’]?95\b/gi, (x) => x.replace('95', '##'))
     // "13 7 02 10th birthday": the tenth is no year. The 89 in "Wildcast 89" is the number of the show, and 1991 plays with Culture Shock.
     .replace(/(?<=(?<!\d)\d{1,2} \d{1,2} \d\d )\d{1,2}(?=(?:st|nd|rd|th)\b)/gi, (x) => '#'.repeat(x.length)).replace(/\bwildcast[ _]\d{2,3}/gi, (x) => x.replace(/\d/g, '#')).replace(/\bculture shock\b\W{1,4}(?:b2b |and )?1991\b/gi, (x) => x.replace('1991', '####'))
-    // "16TH MAY 19972" and "19973" are the second and the third tape of that night in 1997.
-    .replace(/(?<=\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (?:\d{1,2}(?:st|nd|rd|th)? )?19[89]\d)[1-9](?=\s*$)/i, ' ');
+    .replace(/(?<=\d)\.\.(?=\d)/g, '. ') // "28.06..1996"
+    .replace(/(?<!\d|\s[-–—]\s*)(?:19[89]\d|20[012]\d)[1-9](?=\s*$)/, (x, i, all) => fiveDigits(x, all.slice(0, i)));
   let m;
   const at = (m, rest) => ({ ...rest, span: [m.index, m.index + m[0].length] });
 
@@ -147,14 +187,21 @@ export function parseDate(text, first = '') {
     if (w) { const [d, mo] = /^\d/.test(w[1]) ? [+w[1], monthNo(w[2])] : [+w[2], monthNo(w[1])]; const i = plain.indexOf(String(years[0]));
       if (real(years[0], mo, d) && !/^\d{1,2}(?:st|nd|rd|th)? *(?:of )?(?:may|mar|march)$/i.test(w[0].trim()) | /(?:st|nd|rd|th)/i.test(w[0])) return { date: day(years[0], mo, d), year: years[0], span: [w.index, w.index + w[0].length], also: [i, i + 4] }; }
   }
-  if ((m = /(?<![\d./-])(0[1-9]|1[0-2])[./-]((?:19[89]|20[0-2])\d)(?!\d|…)/.exec(t) || /(?<![\d./-])([1-9])\/((?:19[89]|20[0-2])\d)(?!\d|…)/.exec(t)) && yearFrom(m[2]) && !(years.length > 1 || (years.length && years[0] !== +m[2]))) return at(m, { date: `${m[2]}-${pad(+m[1])}`, year: +m[2] });
-  if ((m = /(?<![\d./-])((?:19[89]|20[0-2])\d)[./-](0[1-9]|1[0-2])(?![\d./-])/.exec(t)) && yearFrom(m[1])) return at(m, { date: `${m[1]}-${m[2]}`, year: +m[1] });
+  if ((m = /(?<![\d./]|\d ?-)(0[1-9]|1[0-2])[./-]((?:19[89]|20[0-2])\d)(?!\d|…)/i.exec(t) || /(?<![\d./-])([1-9])\/((?:19[89]|20[0-2])\d)(?!\d|…)/.exec(t)) && yearFrom(m[2]) && !(years.length > 1 || (years.length && years[0] !== +m[2]))) return at(m, { date: `${m[2]}-${pad(+m[1])}`, year: +m[2] });
+  if ((m = /(?<![\d./-])((?:19[89]|20[0-2])\d)[./-](0[1-9]|1[0-2])(?![\d/]|[.-]\d)/.exec(t)) && yearFrom(m[1])) return at(m, { date: `${m[1]}-${m[2]}`, year: +m[1] });
   // "Chicago 1988-1.1" is tape 1, part 1 of what somebody has from 1988.
   if ((m = /(?<![\d.\-/])(19[89]\d|20[0-2]\d)(?=-\d{1,2}\.\d(?!\d))/.exec(t))) return at(m, { date: null, year: +m[1] });
   // Winter 96
   if ((m = /\b(?:winter|summer|spring|autumn)\s+('?\d{2}|\d{4})(?!\d)/i.exec(t))) { const y = yearFrom(m[1]); if (y) return at(m, { date: null, year: y }); }
   // 1995
   if ((m = /(?<![\d.\-/]|\bback to )(19(?:8[7-9]|9\d)|20[0-2]\d)(?![\d./]\d|-(?:0?\d|1[0-2])(?!\d)|\d|\+|…|(?<=0)[´'’`]?s\b)/i.exec(plain))) { const y = yearFrom(m[1]); if (y) return at(m, { date: null, year: y }); }
+  // "Fantazia -1992", "Echoes 5-1995", "Vol 3-1994-Side A", "Live @ Sunrise 1989.2": the only year there is, whatever it hangs on, as long as it isn't "1992/93", "1995-6" or "the 1990s".
+  { const hangs = [...plain.matchAll(/(?<![\d:$£€#]|\b(?:back to|since|class of|anthems? (?:from|of)|spirit of|best of) ?)(19(?:8[7-9]|9\d)|20[0-2]\d)(?!\d|\+|…|['’´`]?s\b)(?: ?[-–/&] ?(\d{1,2})(?![\d-]))?/gi)].filter((x) => x[2] === undefined || (+x[2] !== (+x[1] + 1) % 10 ** x[2].length && +x[2] < 80));
+    if (years.length <= 1 && new Set(hangs.map((x) => +x[1])).size === 1 && +hangs[0][1] <= THIS_YEAR) return at(hangs[0], { date: null, year: +hangs[0][1] }); }
+  // "Cherry Moon, Frankfurt 1984", for the few that go back further than the raves do.
+  if (!years.length && (m = /(?<![\d/]|\d[.-]|\b(?:since|est\.?|established|born(?: in)?|from|of|back to) )(198[0-6])(?![\d./]\d|-\d|\d|\+|…|['’´`]?s\b)/i.exec(plain)) && !/\b(?:film|movie|soundtrack|anniversary|years|remember|tribute|classics?)\b/i.test(plain)) return at(m, { date: null, year: +m[1] });
+  // "Qlimax '15", "Awakenings'09", but not "back to '92", "'88-'92", "the '90s" and John '00' Fleming
+  if ((m = /(?<!\b(?:back ?(?:to|2|in)|class of|spirit of|sound of|best of|tribute to|from|the|around|like|since) |(?<!summer |winter |spring |autumn |x-?mas |christmas )of |['’´`‘]\d\d ?[-–/&] ?)(?<=[\p{L}\d)!@\]] |\p{L}{2})['’´`‘](8[7-9]|9\d|[01]\d|2[0-6])(?!\d|[:.,]\d|\p{L}|['’´`"”]|s\b| ?[-–/&+] ?['’´`‘]?\d)/iu.exec(plain)) && !/\b(?:remember|tribute|classics? mix)\b/i.test(plain)) { const y = yearFrom(m[1]); if (y) return at(m, { date: null, year: y }); }
   // Energy 97, Peace Fest 92 (two-digit years only from the nineties, so edition numbers are left alone)
   if ((m = /(?<!\b(?:back to|the|project|studio|class of|volume|vol|part|side|cd|no|number|fm|channel|track|episode|area|route)\s+'?)(?<=[A-Za-z]{3}\s+'?)(8[89]|9\d)(?![\d.]|(?<=0)[´'’`]?s\b)\b/i.exec(plain))) return { date: null, year: 1900 + +m[1], span: null };
   return { date: null, year: null, span: null };
