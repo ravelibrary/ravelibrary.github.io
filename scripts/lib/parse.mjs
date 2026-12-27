@@ -102,6 +102,8 @@ const TAG_GENRES = [
 ];
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Where there have been other nights of any name since.
+const BIG_TOWN = /^(?:london|manchester|birmingham|glasgow|liverpool|leeds|sheffield|newcastle|nottingham|bristol|edinburgh|dublin|belfast|berlin|amsterdam|rotterdam|frankfurt|hamburg|cologne|munich|toronto|new york|chicago|detroit|barcelona|madrid|ibiza|budapest|prague|sydney|melbourne)$/i;
 // One pattern for thousands of names, letter by letter, so names that start alike are only read once.
 function oneOf(list) {
   const root = new Map();
@@ -191,6 +193,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     res: e.match.map((src) => Object.assign(new RegExp(src, 'ig'), { first: quick(src) })),
     nots: (e.not || []).map((src) => Object.assign(new RegExp(src, 'i'), { general: /^(?:radio|podcast|mix|music|house)$/.test(src) })),
     elses: (e.else || []).map((src) => new RegExp(src, 'i')), // somebody else's night by the same name
+    home: e.city ? new RegExp(`(?<!\\p{L})(?:${esc(e.city)}|${esc(e.city.normalize('NFD').replace(/\p{M}/gu, ''))})(?!\\p{L})`, 'iu') : null, homeUntil: BIG_TOWN.test(e.city || '') ? 2003 : 2012,
     sures: (e.sure || []).map((src) => new RegExp(src, 'i')), // what leaves no doubt: "North 30", "North Radical"
     alsos: (e.also || []).map((src) => new RegExp(src, 'i')), // what can follow the name and still be the same night: "Sensation Innerspace"
   }));
@@ -503,7 +506,10 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     let hits = item.near ? [] : matchEvents(title, uploader);
     const byLabel = whole.includes('(') && !item.near && !hits.length ? matchEvents(whole, uploader) : []; // "Goldie (Metalheadz, Rhino) @ Recycle": one of theirs, playing at another place
     const elsewhere = !hits.length && Boolean(hits.elsewhere || byLabel.length || byLabel.elsewhere), labels = hits.labels || [];
-    const date = parseDate(title);
+    let date = parseDate(title);
+    // "Hangar 13 august 2002", "Dreamscape 2, Feb 1992": the number is the night's own, unless it makes a Friday or a Saturday of it.
+    const own = /\b(?:(hang[ae]r)|dreamscape|hysteria)[ -]?(\d{1,2})(?=[\s,]+(?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b)/i.exec(title), ownAt = own ? own.index + own[0].length - own[2].length : -1;
+    if (own && date.date?.length === 10 && date.span?.[0] === ownAt && (own[1] ? own[2] === '13' : ![5, 6].includes(new Date(date.date + 'T12:00Z').getUTCDay()))) date = parseDate(title.slice(0, ownAt) + ' '.repeat(own[2].length) + title.slice(ownAt + own[2].length));
     let guessed = null;
     if (!hits.length) {
       // Archive accounts we keep in full: read the event name from the title's layout instead.
@@ -523,10 +529,13 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const anyArtist = hasPerson(masked);
     // "DJ Freak - Nosebleed (05.07.97)": nothing but the night between the dash and the date.
     const onItsOwn = (h) => Boolean(date.year && date.year <= 2012 && date.span && date.span[0] >= h.t && /[-–—]\s*$/.test(title.slice(0, h.s)) && !/[\p{L}\p{N}]/u.test(title.slice(h.t, date.span[0]) + title.slice(date.span[1])));
+    // "Omen, Frankfurt", "Coventry Eclipse", "The Haçienda, Manchester": the night's own town beside its name.
+    const atHome = (h) => Boolean(h.e.home) && !(date.year > h.e.homeUntil) && h.e.home.test(title.slice(Math.max(0, h.s - 24), h.s) + ' | ' + title.slice(h.t, h.t + 30));
     const mcAndDj = (t) => { let mc = false, dj = false; t.replace(somebody, (m) => { const d = dict.get(m.toLowerCase()); if (d.mc && !d.dj) mc = true; else if (d.dj && !d.mc) dj = true; return m; }); return mc && dj; };
     for (const h of hits) {
       if (!h.e.ambiguous || h.sure) { accepted.push(h); continue; }
       if (h.e.sures.some((r) => r.test(title))) { accepted.push({ ...h, plain: true }); continue; }
+      if (atHome(h)) { accepted.push({ ...h, plain: true }); continue; }
       // "Energy, The Eclipse", "Sunrise / Back To The Future": two nights side by side go together.
       { const l = accepted.at(-1); if (l && !l.weak && l.t <= h.s && /^[\s,&+/@"'-]*(?:(?:and|at|the|vs?)[\s"']+)*$/i.test(title.slice(l.t, h.s))) { accepted.push(h); continue; } }
       // After Dark closed in 2003: a later "After Dark" with nobody we know on it is most likely somebody's radio show.
@@ -604,7 +613,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     const after = title.slice(lastHit.t);
     let editionNo = null;
     const num = /^ (\d{1,3})(?=$|[ ,'"(-]|\.{2}|…)(?![ ]?[./,-][ ]?\d)/.exec(after);
-    if (num && +num[1] > 0 && +num[1] < 200 && !(date.span && lastHit.t + 1 >= date.span[0] && lastHit.t + 1 < date.span[1]) && !/^ \d{1,2} \d{1,2} \d{2}/.test(after)) {
+    if (num && +num[1] > 0 && +num[1] < 200 && !(date.span && lastHit.t + 1 >= date.span[0] && lastHit.t + 1 < date.span[1]) && !/^ (?:\d{1,2} \d{1,2} \d{2}|4 life\b)/i.test(after)) {
       editionNo = num[1]; work = work.replace(new RegExp(`\\| *${num[1]}\\b`), ' | ');
     }
     // "DJ X at Helter Skelter Anthology (1997)": a short name straight after the event, when the people come first.
