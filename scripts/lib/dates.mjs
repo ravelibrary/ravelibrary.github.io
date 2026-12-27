@@ -141,9 +141,15 @@ const roughly = (x, mo, y) => { const no = /^\d/.test(mo) ? +mo : 0; if (no > 12
 const half = (t) => t.replace(DAY_XX, (x, sep, mo, y) => roughly(x, mo, century(y))).replace(XX_DAY, (x, y, sep, mo) => roughly(x, mo, y)).replace(MO_XX, (x, mo, sep, y) => roughly(x, mo, y)).replace(ROMAN, (x, d, mo, y) => `${d}${NAMES[ROMANS.indexOf(mo)]}${y}`.padEnd(x.length)).replace(/(?<![\d./-])(\d{1,2}([ ./-])\d{1,2}\2)['’´`](\d\d)(?!\d|['’´`])/g, '$1$3 ')
   .replace(/(?<![\d./-])\d{1,2}([./-])0\1(?=(?:19|20)\d\d(?!\d))/g, (x) => ' '.repeat(x.length)).replace(/(?<=\blove ?parade (?:19|20)\d\d)-(?!0[678](?!\d))\d{1,2}(?![-./\d])/gi, (x) => ' '.repeat(x.length));
 
+// A number in the name of a machine or of a person is no year, and neither is one that counts something: "2x CDJ2000", "RBE2000 set @ Facefest 2014",
+// "Mix 16 by @mousse1987", "1991 @ EDC Vegas 2026", "L-Vis 1990", "Set @ O2 Academy", "the first 90 minutes", "98 bpm", "99%", "93,6".
+const NAMED = [/\b(?:cdj|djm|mpc|pdx|xdj)[- ]?(?:19|20)\d\d\b/gi, /\b(?:rbe|matrix|skyraver|cleopard|prada|newby|sd|djrbe|muscle_d)20\d\d\b|\baka dj ?2001\b/gi, /(?<=^|[\s(])@[a-z._]{3,}(?:19[89]|20[0-2])\d\b/g, /\bl[- ]?vis 1990\b/gi, /^\W*1991(?= (?:@|b2b|live)\s)(?=.*\b20[0-2]\d\b)/gi, /\b[0o]2(?= (?:academy|arena|institute|ritz|forum|abc)\b)/gi,
+  /(?<![\d'’´`‘./-])(?:8[789]|9\d)(?= ?(?:min(?:ute)?s?\b|mi…|bpm\b|%|°))/gi, /(?<=\s)(?:8[789]|9\d)(?=,\d(?!\d))/g, /(?<=\b(?:chapter|\w+cast|mix ?show|mag mix|amplify series|people mix) )(?:8[789]|9\d)\b/gi];
+const notYears = (s) => { const t = s.replace(/(?<=\d[./ -]{1,2})2[oO](?=[0-2]\d(?!\d))/g, '20'); return (/\d/.test(t) ? NAMED.reduce((s, r) => s.replace(r, (x) => x.replace(/\d/g, '#')), t) : t); }; // "22.11.2o08"
+
 export function parseDate(text, first = '') {
   // Derrick May is not a month, "Trance 21" is no day, and Back To 95 started in 2001.
-  const t = spelt(half(text)).replace(/\b(derrick|brian|theresa|fiona|sophie|ricky|jason|imelda) may\b/gi, (x, a) => a + ' ###').replace(/\bmay\b(?= (?:the|contain|be)\b)/gi, '###').replace(/\bback ?(?:to|2) ?['’]?95\b/gi, (x) => x.replace('95', '##'))
+  const t = spelt(half(notYears(text))).replace(/\b(derrick|brian|theresa|fiona|sophie|ricky|jason|imelda) may\b/gi, (x, a) => a + ' ###').replace(/\bmay\b(?= (?:the|contain|be)\b)/gi, '###').replace(/\bback ?(?:to|2) ?['’]?95\b/gi, (x) => x.replace('95', '##'))
     // "13 7 02 10th birthday": the tenth is no year. The 89 in "Wildcast 89" is the number of the show, and 1991 plays with Culture Shock.
     .replace(/(?<=(?<!\d)\d{1,2} \d{1,2} \d\d )\d{1,2}(?=(?:st|nd|rd|th)\b)/gi, (x) => '#'.repeat(x.length)).replace(/\bwildcast[ _]\d{2,3}/gi, (x) => x.replace(/\d/g, '#')).replace(/\bculture shock\b\W{1,4}(?:b2b |and )?1991\b/gi, (x) => x.replace('1991', '####'))
     .replace(/(?<=\d)\.\.(?=\d)/g, '. ') // "28.06..1996"
