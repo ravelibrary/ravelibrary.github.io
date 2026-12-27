@@ -66,7 +66,7 @@ async function get(url, { tries = 4, timeout = 30000, text = false, post = null 
       if (attempt === tries) throw err;
       await sleep(2000 * attempt); continue;
     }
-    if (res.status === 404) return null;
+    if (res.status === 404 || res.status === 410) return null; // not there, or gone for good
     if (res.status === 403 && host === 'www.googleapis.com' && /"commentsDisabled"|"videoNotFound"/.test(await res.clone().text().catch(() => ''))) return null; // that video only, not a refusal
     if (res.status === 429 || res.status === 403 || res.status >= 500) {
       const wait = Math.min(+(res.headers.get('retry-after') || 0) * 1000 || 15000 * attempt, 120000);
