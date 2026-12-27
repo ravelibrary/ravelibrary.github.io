@@ -4,7 +4,7 @@ import { B64, LAYOUT, PLATFORM, SHELF, unpack, linkFor, grow, idOf } from './tap
 export { linkFor, idOf };
 
 export const PLATFORM_NAME = { mixcloud: 'Mixcloud', youtube: 'YouTube', soundcloud: 'SoundCloud', archive: 'Internet Archive', hearthis: 'HearThis', odysee: 'Odysee', podcast: 'Podcasts', web: 'Other sites' };
-export const siteName = (set) => (set.platform === 'web' ? set.key.split('/')[0] : set.platform === 'podcast' ? 'a podcast' : PLATFORM_NAME[set.platform]);
+export const siteName = (set) => (set.platform === 'web' ? set.key.split('/')[0].replace('soundcloud.com', 'SoundCloud') : set.platform === 'podcast' ? 'a podcast' : PLATFORM_NAME[set.platform]);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // ready turns true once the first part of the list is open, and full once all of it is. Before that only the front page's
