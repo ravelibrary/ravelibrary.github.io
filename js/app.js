@@ -622,7 +622,7 @@ function helpPage(parts, params) {
       <p class="quiet">Spotted a mistake? Open the set and tap Report a problem.</p></section>
     <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them. Some recordings were tracked down through <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, where fans write down what was played, <a href="https://www.ukraves.co.uk" target="_blank" rel="noopener">UK Raves</a>, a diary of past nights, and the <a href="https://podcastindex.org" target="_blank" rel="noopener">Podcast Index</a>, an open list of every podcast.</p>
       <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
-      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are. <a href="#/visitors">See the totals</a></p></section>`;
+      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are.</p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
 }
 
@@ -648,7 +648,20 @@ function countVisit() {
   } catch { /* private browsing with storage switched off: not counted */ }
 }
 
-async function visitorsPage() {
+// The page with the numbers on opens from the owner's own link and nowhere else. Only a fingerprint of the key in that link is kept here.
+const OWNER = '40b82bb8ddb69540a02d1304d6c73101c272846269c6e8b5499c5d32d7fc0e1c';
+async function isOwner(key) {
+  if (!key || !crypto.subtle) return false;
+  const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  return [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, '0')).join('') === OWNER;
+}
+
+async function visitorsPage(parts, params) {
+  view.innerHTML = '';
+  const here = location.hash;
+  if (!(await isOwner(params?.k))) { if (location.hash === here) location.replace('#/'); return; }
+  if (location.hash !== here) return;
+  document.title = 'Visitors | Rave Library';
   view.innerHTML = `${pageHead('Visitors', 'How many people have opened the Rave Library since counting began on 26 December 2026.', '#/help')}<div id="counts"><p class="quiet">Fetching the numbers</p></div>`;
   const box = view.querySelector('#counts');
   try {
