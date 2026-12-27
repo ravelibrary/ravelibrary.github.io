@@ -14,6 +14,7 @@ export function mend(t) {
     else t = t.replace(/(?:[ÃÂÅ][\u0080-\u00BF€-™ŒœŠšŽžŸƒ‚„…†‡ˆ‰‹›])+/g, (x) => { const f = Buffer.from([...x].map((c) => CP1252.get(c) ?? c.codePointAt(0))).toString('utf8'); return f.includes('\uFFFD') ? x : f; });
   }
   if (t.includes('\uFFFD')) t = t.replace(/(\p{L}+)\uFFFD(\p{L}+)?/gu, (x, a, b = '') => (LOST[a] && LOST[a].length === x.length && LOST[a].endsWith(b) ? LOST[a] : x));
+  t = t.replace(/\b2oo(\d)\b/g, '200$1'); // "Love Parade 2oo1"
   return t.replace(/&(amp|quot|#39|apos|lt|gt|nbsp|ndash|mdash|rsquo|lsquo);/g, (x, k) => ENTITY[k]);
 }
 
