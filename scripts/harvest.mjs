@@ -692,7 +692,7 @@ async function archive() {
 // ---------- Original flyers scanned into the Internet Archive ----------
 // Only the address of each scan is saved. The app shows it from there, next to the night it was for.
 
-const FLYER_EVENTS = [[/amnesia/, 'amnesia-house'], [/raindance/, 'raindance'], [/fantazia/, 'fantazia'], [/pande|pademon|andromed/, 'pandemonium'], [/perception/, 'perception'], [/universe/, 'universe'], [/helter/, 'helter-skelter'], [/obsession/, 'obsession'], [/danceplan/, 'dance-planet'], [/dreamscape|supernova/, 'dreamscape'], [/quest/, 'quest'], [/interdance/, 'interdance'], [/lab[er]+[iy]nth|labrynth/, 'labrynth'], [/worlddance/, 'world-dance'], [/kinetic/, 'club-kinetic'], [/desire/, 'desire'], [/fibre/, 'fibre-optic'], [/vision/, 'vision'], [/dancetrance/, 'dance-trance'], [/entropy/, 'entropy'], [/awol/, 'awol'], [/sunrise/, 'sunrise'], [/energy/, 'energy'], [/biology/, 'biology'], [/adrenalin/, 'adrenalin'], [/quadrant/, 'quadrant-park'], [/spiral/, 'spiral-tribe'], [/moondance/, 'moondance'], [/elevation/, 'elevation'], [/storm/, 'storm'], [/shelley/, 'shelleys'], [/hacienda/, 'hacienda'], [/eclipse|edge|newage/, 'eclipse'], [/uprising/, 'uprising'], [/di[sz]+tru/, 'dizstruxshon'], [/vibealite/, 'vibealite'], [/tribal/, 'tribal-gathering']];
+const FLYER_EVENTS = [[/amnesia/, 'amnesia-house'], [/raindance/, 'raindance'], [/fantazia/, 'fantazia'], [/pande|pademon|andromed/, 'pandemonium'], [/perception/, 'perception'], [/universe/, 'universe'], [/helter/, 'helter-skelter'], [/obsession/, 'obsession'], [/danceplan/, 'dance-planet'], [/supernova/, 'esp-supernova'], [/dreamscape/, 'dreamscape'], [/quest/, 'quest'], [/interdance/, 'interdance'], [/lab[er]+[iy]nth|labrynth/, 'labrynth'], [/worlddance/, 'world-dance'], [/kinetic/, 'club-kinetic'], [/desire/, 'desire'], [/fibre/, 'fibre-optic'], [/vision/, 'vision'], [/dancetrance/, 'dance-trance'], [/entropy/, 'entropy'], [/awol/, 'awol'], [/sunrise/, 'sunrise'], [/energy/, 'energy'], [/biology/, 'biology'], [/adrenalin/, 'adrenalin'], [/quadrant/, 'quadrant-park'], [/spiral/, 'spiral-tribe'], [/moondance/, 'moondance'], [/elevation/, 'elevation'], [/storm/, 'storm'], [/shelley/, 'shelleys'], [/hacienda/, 'hacienda'], [/eclipse|newage/, 'eclipse'], [/edge/, 'the-edge'], [/uprising/, 'uprising'], [/di[sz]+tru/, 'dizstruxshon'], [/vibealite/, 'vibealite'], [/tribal/, 'tribal-gathering']];
 
 function readFlyer(name) {
   const dirs = name.toLowerCase().split('/');
@@ -703,10 +703,11 @@ function readFlyer(name) {
   if (!hit) return null;
   const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   let date = '', m;
-  if ((m = /^(\d\d)_(\d\d)_(\d\d)/.exec(dir))) date = '19' + m[1] + '-' + m[2] + '-' + m[3];
+  // The day written on the scan itself ("pande_and_04_29_01_93") counts for more than the folder it was put in.
+  if ((m = /(?<!\d)([0-3]\d) ([01]\d) (9\d)(?!\d)/.exec(base)) && +m[2] > 0 && +m[2] < 13 && +m[1] > 0 && +m[1] < 32) date = '19' + m[3] + '-' + m[2] + '-' + m[1];
+  else if ((m = /^(\d\d)_(\d\d)_(\d\d)/.exec(dir))) date = '19' + m[1] + '-' + m[2] + '-' + m[3];
   else if ((m = /nye ?(\d\d)/.exec(base))) date = '19' + m[1] + '-12-31';
   else if ((m = /(\d{1,2})? ?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* ?(?:19)?(8\d|9\d)/.exec(base))) date = '19' + m[3] + '-' + String(months.indexOf(m[2]) + 1).padStart(2, '0') + (+m[1] > 0 && +m[1] < 32 ? '-' + m[1].padStart(2, '0') : '');
-  else if ((m = /(\d\d) (\d\d) (9\d)/.exec(base)) && +m[2] < 13) date = '19' + m[3] + '-' + m[2] + '-' + m[1];
   else if ((m = /(?:^|\/)(19\d\d)\//.exec(name))) date = m[1];
   const back = / b(?: \d)?$| back$|\db$/.test(base);
   return { e: hit[1], d: date, back, pair: dir + '|' + base.replace(/ ?(?:b|f|back|front)$/, '') };
@@ -727,7 +728,10 @@ async function flyers() {
     }
     await sleep(500);
   }
-  const list = [...found.values()].map((r) => (r.f ? r : { e: r.e, d: r.d, f: r.b })).sort((a, b) => a.d.localeCompare(b.d) || a.e.localeCompare(b.e));
+  // Some scans are in two folders. The one that says more about the day is kept.
+  const once = new Map();
+  for (const r of [...found.values()].map((r) => (r.f ? r : { e: r.e, d: r.d, f: r.b }))) { const n = r.f.split('/').pop().toLowerCase(), o = once.get(n); if (!o || r.d.length > o.d.length) once.set(n, r); }
+  const list = [...once.values()].sort((a, b) => a.d.localeCompare(b.d) || a.e.localeCompare(b.e));
   if (list.length) writeJson('data/flyers.json', list);
   summary.added.flyers = list.length;
 }
