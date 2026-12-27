@@ -4,6 +4,8 @@
 // A line-up looks a lot like a track list ("DJ Sy - MC Storm"), and so does a list of somebody's other tapes, so a list has to
 // look right as a whole before any of it is believed.
 
+import { letters } from './letters.mjs';
+
 const CLOCK = '(?:\\d{1,2}[:.])?\\d{1,3}[:.]\\d{2}';
 const secs = (t) => t.split(/[:.]/).map(Number).reduce((a, b) => a * 60 + b, 0);
 const LETTER = /\p{L}|\d/u;
@@ -128,9 +130,13 @@ const TIMED = /^[[(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?(?:\s*[-–|]\s*|\s+|$)/,
 const unquote = (s) => ((s.match(/[“”]/g) || []).length % 2 ? s.replace(/[“”]/g, '') : (s.match(/"/g) || []).length === 1 && !/\b(?:7|10|12)"/.test(s) ? s.replace('"', '') : s);
 const climbing = (times) => times.length >= 3 && times.filter((a, i) => i && a >= times[i - 1]).length >= (times.length - 1) * 0.85 && times.at(-1) - times[0] > 300;
 
+// Somebody talking, and no tune: "can't remember the name", "I also have this one".
+const CHAT = /\b(?:remember(?:ed)? the name|can(?:'|’)?t remember|cannot remember|the name lol|i (?:also |do )?have this (?:one|on)\b|no idea (?:what|who)|(?:do(?:n't| not)|dont) know (?:what|the|this|who)|not sure (?:what|about|which)|love a coffee|fill in the gaps|title of this set|let me know\b|leave a comment|in the comments|posting comments|if (?:you|anyone|anybody) (?:like|liked|want|know|knows|can|could|enjoy))\b/i;
+const PEOPLE = /\bmcs? \w+.*\bmcs? \w+|\bb2b\b|\bw\/ ?mcs?\b|\bwith mcs?\b/i; // a line off a list of sets: "DJ Hype with MC Shabba, MC Navigator & MC Spyda"
+
 export function cleanTracks(list, { isDj = () => false, isNight = () => false } = {}) {
   if (!list?.length) return null;
-  let out = list.map((x) => [...x]).filter(([, by, name]) => !HEADING.test(by) && !CREDIT.test(by) && (by || !SMALL_PRINT.test(name)) && !(by === name && /\bvol(?:ume)?\b|\be\.?p\b/i.test(name)));
+  let out = list.map(([at, by, name]) => [at, letters(by), letters(name)]).filter(([, by, name]) => !HEADING.test(by) && !CREDIT.test(by) && (by || !SMALL_PRINT.test(name)) && !(by === name && /\bvol(?:ume)?\b|\be\.?p\b/i.test(name)));
   const share = (f) => out.filter(f).length / (out.length || 1), first = (x, f) => { if (x[1]) x[1] = f(x[1]); else x[2] = f(x[2]); };
   // Times typed in a way the first look didn't know, or a second one saying where the tune ends: "0:03:50 | Lomax - Artisan", "Ma Baker 00:00 - 02:28".
   for (const [re, at] of [[TIMED, (x) => x[1] || x[2]], [TIMED_LAST, (x) => x[2]]]) {
@@ -140,10 +146,18 @@ export function cleanTracks(list, { isDj = () => false, isNight = () => false } 
     break;
   }
   if (share((x) => NUMBERED.test(x[1] || x[2]) || /^\d{1,2}-\d{1,2}$/.test(x[1])) > 0.3) for (const x of out) { if (/^\d{1,2}-\d{1,2}[a-d]?$/.test(x[1])) x[1] = ''; else first(x, (t) => t.replace(NUMBERED, '')); }
+  if (share((x) => /^\[\d{1,4}\]\s+\S/.test(x[1] || x[2])) > 0.3) for (const x of out) first(x, (t) => t.replace(/^\[\d{1,4}\]\s+/, '')); // "[047] Daze - Your Share"
   if (share((x) => KEYED.test(x[1] || x[2])) > 0.5) for (const x of out) first(x, (t) => t.replace(KEYED, ''));
   if (share((x) => !x[1] && /\S\s+[-–—]\s+\S/.test(x[2])) > 0.5) for (const x of out) { const m = !x[1] && /^(.{1,80}?)\s+[-–—]\s+(\S.*)$/.exec(x[2]); if (m) { x[1] = m[1]; x[2] = m[2]; } }
   out = out.map(([at, by, name]) => [at, by.replace(/^[^\p{L}\p{N}'"([¿¡$@!.&]+/u, '').replace(/^[A-H]\d{1,2}$/, ''), name.replace(/^[^\p{L}\p{N}'"([¿¡$@!.&?]+/u, '')])
     .filter(([, by, name]) => name.length > 1 && LETTER.test(name) && !LINKED.test(by + ' ' + name) && !RIGHTS.test(by + ' ' + name) && !/^\d{1,2}(?::\d\d)+$/.test(name) && !(by && !LETTER.test(by)) && !(!by && (/^[?#]/.test(name) || WRAPPED.test(name) || isDj(name))));
+  // A time left in the name: "at 00:11 Pete Heller", "DJ Dag 01:04:08". It says when the tune comes in, if nothing else has.
+  out = out.map(([at, by, name]) => {
+    let m = !by && /^(?:at |@ ?)?((?:\d{1,2}:)?\d{1,2}:\d{2})(?: is| -|:)?\s+(?=\S)/i.exec(name);
+    if (m) { name = name.slice(m[0].length); if (at < 0) at = secs(m[1]); }
+    if ((m = /\s+[([]?(?<![\d:])((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?$/.exec(name)) && m.index > 3) { name = name.slice(0, m.index); if (at < 0) at = secs(m[1]); }
+    return [at, by.replace(/^\d{1,3}\s*\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D]*\s*/u, '').trim(), name.replace(/[\s\p{Extended_Pictographic}\uFE0F\u200D☆★]+$/u, '').trim() || name];
+  }).filter(([, by, name]) => !CHAT.test(by + ' ' + name) && (by || (/\p{L}{2}/u.test(name.replace(/^\W*\bid\b/i, '')) && !PEOPLE.test(name))) && !(DATED.test(by + ' ' + name) && /@|\blive\b/i.test(by + ' ' + name)) && !(/^[\d:.☆★\s]*$/u.test(by) && /^[\d:.☆★\s]*$/u.test(name)));
   // Tags ("Tidytrax, Hardhouse"), and stations with a number in front ("4 / Kool FM").
   if ((share((x) => !x[1] && !/\s/.test(x[2])) > 0.8 && share((x) => x[0] >= 0) < 0.5) || share((x) => !x[1] && /^\d{1,2} ?\/ ?\S/.test(x[2])) > 0.4) return null;
   // Somebody's other tapes ("Brockie @ Hysteria 10 - 20th January 1996"), or the same line over and over.
