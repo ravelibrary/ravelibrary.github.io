@@ -203,7 +203,8 @@ const visible = () => lib.sets.filter(shown);
 // ---------- Home ----------
 
 const blankRows = (n) => '<li class="row is-blank"></li>'.repeat(n);
-const homeCount = () => `${plural(lib.front.total[store.setting('unsure') ? 'all' : 'sure'], 'live set')} from ${plural(lib.events.filter(sizeOf).length, 'event')}, free to stream. Tap a spine to open a tape pack.`;
+const eventCount = () => lib.events.filter((e) => e.group !== 'radio' && e.id !== 'other' && sizeOf(e)).length; // the radio shows aren't nights out
+const homeCount = () => `${plural(lib.front.total[store.setting('unsure') ? 'all' : 'sure'], 'live set')} from ${plural(eventCount(), 'event')}, free to stream. Tap a spine to open a tape pack.`;
 const homePacks = () => lib.events.filter((e) => e.core).map(pack).join('');
 const homeYears = () => histogram(lib.full && store.setting('unsure') ? yearHistogram(visible()) : yearRow(new Map(Object.entries(lib.front.years).map(([y, n]) => [+y, n]))), (y) => browseLink({ y0: y, y1: y }));
 function home() {
@@ -234,7 +235,7 @@ function home() {
       </div>
     </section>
     <section id="recent"${played ? '' : ' hidden'}><h2>Carry on listening</h2><ul class="rows">${blankRows(played)}</ul></section>
-    <section><h2>Your scene</h2><div class="packs">${homePacks()}</div><p class="more"><a href="#/events">All ${lib.events.length} events</a></p></section>
+    <section><h2>Your scene</h2><div class="packs">${homePacks()}</div><p class="more"><a href="#/events">All ${num(eventCount())} events</a></p></section>
     <section id="years"><h2>Through the years</h2>${homeYears()}</section>
     <section id="added"><h2>Just added</h2><ul class="rows">${blankRows(6)}</ul><p class="more"><a href="${browseLink({ sort: 'added' })}">More new arrivals</a></p></section>
     <footer class="foot">${updated ? `Library updated ${updated}. ` : ''}Every set plays from where it was shared: Mixcloud, YouTube, SoundCloud, HearThis, Odysee, the Internet Archive, a podcast or a tape collector’s own site. <a href="#/help">About this app</a></footer>`;
@@ -366,7 +367,7 @@ function updateFilters(change) {
 // ---------- Events ----------
 
 function eventsPage() {
-  view.innerHTML = pageHead('Events', `${lib.events.length} nights, clubs and festivals. More get added as they turn up.`) +
+  view.innerHTML = pageHead('Events', `${num(eventCount())} nights, clubs and festivals, with some radio shows from the time at the end. More get added as they turn up.`) +
     lib.groups.map((g) => {
       const evs = lib.events.filter((e) => e.group === g.id).sort((a, b) => sizeOf(b) - sizeOf(a) || a.name.localeCompare(b.name));
       return evs.length ? `<section><h2>${esc(g.name)}</h2><div class="packs">${evs.map(pack).join('')}</div></section>` : '';
@@ -411,8 +412,17 @@ function nightCard(e, date, sets) {
   </a>`;
 }
 
+// Nights and names get tidied up now and then, and a link somebody saved or passed on should still land.
+const slug = (t) => fold(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const nightNow = (id = '') => { const was = id.replace(/^a-/, ''); return was && (lib.events.find((e) => e.id === was || slug(e.name) === was) || lib.events.find((e) => slug(`${e.name} ${e.city || ''}`) === was || slug(e.name).startsWith(was + '-'))); };
+function nameNow(role, name = '') {
+  const f = fold(name), best = (from) => [...from].filter(([n, l]) => l.some(shown) && (fold(n) === f || fold(n) === 'dj ' + f || 'dj ' + fold(n) === f || (!f.includes(' ') && fold(n).endsWith(' ' + f)))).sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+  const [here, there] = role === 'mc' ? [lib.mcs, lib.djs] : [lib.djs, lib.mcs], n = f && (best(here) || best(there)); return n ? `#/${here.has(n) ? role : role === 'mc' ? 'dj' : 'mc'}/${enc(n)}` : null;
+}
+
 function eventPage(parts, params) {
-  const e = lib.eventById.get(parts[1]);
+  const e = lib.eventById.get(parts[1]), now = !e && nightNow(parts[1]);
+  if (now) return location.replace('#/event/' + now.id);
   if (!e) return (view.innerHTML = pageHead('Event not found', '', '#/events') + empty('No such event', 'It may have been renamed.', '<a class="btn" href="#/events">All events</a>'));
   const tab = params.tab || 'nights';
   const sets = e.sets.filter(shown);
@@ -452,7 +462,8 @@ function eventPage(parts, params) {
 
 function nightPage(parts) {
   const e = lib.eventById.get(parts[1]); const date = parts[2];
-  const sets = (lib.nights.get(`${parts[1]}/${date}`) || []).filter(shown);
+  const sets = (lib.nights.get(`${parts[1]}/${date}`) || []).filter(shown), now = !e && nightNow(parts[1]);
+  if (now) return location.replace(`#/night/${now.id}/${date}`);
   if (!e || !sets.length) return (view.innerHTML = pageHead('Night not found', '', '#/events') + empty('Nothing here', 'That night has no sets in the library.', '<a class="btn" href="#/events">All events</a>'));
   const edition = countBy(sets, (s) => s.edition)[0]?.[0] || '';
   const venue = placeOfNight(sets);
@@ -467,7 +478,7 @@ function nightPage(parts) {
       <button class="btn primary" data-action="play-night" data-night="${e.id}/${date}">${icon('play')}Play the night</button>
       <button class="btn" data-action="share-page">${icon('share')}Share</button>
     </div>
-    ${(() => { const own = lib.flyers.filter((f) => f.e === e.id && (f.d === date || (f.d.length === 7 && date.startsWith(f.d)))); return own.length ? `<section><h2>The flyer</h2>${flyerWall(own)}</section>` : ''; })()}
+    ${(() => { const of = lib.flyers.filter((f) => f.e === e.id), own = of.filter((f) => f.d === date), month = own.length ? [] : of.filter((f) => f.d.length === 7 && date.startsWith(f.d)); return own.length ? `<section><h2>The flyer</h2>${flyerWall(own)}</section>` : month.length ? `<section><h2>${month.length > 1 ? 'Flyers' : 'A flyer'} from that month</h2>${flyerWall(month)}</section>` : ''; })()}
     <section><h2>Find the flyer</h2>${flyerLinks(`${e.name.replace(/^The /, '')} ${edition} ${fmtNight(date)}`)}</section>
     <section><h2>The tape pack</h2><div id="results"></div></section>`;
   renderList(view.querySelector('#results'), applyFilters({ unsure: true, sort: 'az' }, sets), { inNight: true });
@@ -494,6 +505,7 @@ function artistsPage(parts, params) {
 function personPage(parts) {
   const role = parts[0]; const name = parts[1];
   const all = ((role === 'mc' ? lib.mcs : lib.djs).get(name) || []).filter(shown);
+  const now = !all.length && nameNow(role, name); if (now && now !== location.hash) return location.replace(now);
   if (!all.length) return (view.innerHTML = pageHead(name || 'Not found', '', '#/artists') + empty('No sets found', 'Nothing in the library under that name.', '<a class="btn" href="#/artists">DJs and MCs</a>'));
   const evs = countBy(all, (s) => s.events);
   const other = (role === 'mc' ? lib.djs : lib.mcs).has(name);
