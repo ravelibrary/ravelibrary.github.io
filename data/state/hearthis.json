@@ -3699,9 +3699,69 @@
   "sonnekint": 4,
   "stevecop": 4,
   "swl-schwarzlicht-m5": 4,
-  "trasher": 4
+  "trasher": 4,
+  "28kfttb9": 4,
+  "3bc6rf4t": 4,
+  "67a0fad93863a": 4,
+  "6btcwlpk": 4,
+  "8jq9mvpv": 4,
+  "90s-tapes-and-cd-cover-mixes": 4,
+  "BFTrwK7g": 4,
+  "adelaidemassive": 4,
+  "andre.hoffmann.399": 4,
+  "armagiddeon-sound-friends": 4,
+  "baktrax": 4,
+  "banks-elvis-pro": 4,
+  "circlesandspheres": 4,
+  "creation-infinity": 4,
+  "de-buoy-mhumble": 4,
+  "deejay-crax": 4,
+  "deejay-laz": 4,
+  "deejayfreshkenya": 4,
+  "deejaynoir": 4,
+  "dej-latas-1way": 4,
+  "dejay-kidero": 4,
+  "dejo": 4,
+  "dj-13": 4,
+  "dj-banks": 4,
+  "dj-bug": 4,
+  "dj-dutch-elliot": 4,
+  "dj-kenny": 4,
+  "dj-lawrence-chicago": 4,
+  "dj-skid-supreme": 4,
+  "dj-spinner-254-le": 4,
+  "djdusty-kid-sa": 4,
+  "djembrace254": 4,
+  "djhypejoe": 4,
+  "djk6gfpm": 4,
+  "djpaulonascimentto": 4,
+  "djperis": 4,
+  "djpetemonsoon": 4,
+  "djrexen": 4,
+  "djscottthehardy.co": 4,
+  "djtaff": 4,
+  "djtempo": 4,
+  "djtonifrench": 4,
+  "doguscabakcor": 4,
+  "elbauldlrecuerdos": 4,
+  "ferrari": 4,
+  "frank-b.-2.0": 4,
+  "gary-mcphail": 4,
+  "has": 4
  },
  "runs": [
+  {
+   "started": "2026-12-27T21:17:36.478Z",
+   "requests": 219,
+   "added": {
+    "tracks": 22,
+    "hearthis": 524
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-27T21:35:37.433Z"
+  },
   {
    "started": "2026-12-27T20:17:21.868Z",
    "requests": 348,
@@ -3833,17 +3893,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-27T11:55:11.933Z"
-  },
-  {
-   "started": "2026-12-27T08:36:40.227Z",
-   "requests": 1,
-   "added": {
-    "hearthis": 0
-   },
-   "notes": [
-    "HearThis hit a snag: 410 for https://api-v2.hearthis.at/sunset-radio/?type=tracks&page=1&count=20"
-   ],
-   "finished": "2026-12-27T08:36:40.636Z"
   }
  ],
  "v": 2
