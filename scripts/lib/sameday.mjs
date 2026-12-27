@@ -13,9 +13,9 @@ const EVERYDAY = new Set(`live side part tape from with club clubs party parties
   intro outro promo city town world hall centre center what when where have been they their there them will your more then than over into just like very much some please
   thanks thank united states kingdom america germany deutschland france spain espana italy italia belgium belgique belgie holland netherlands nederland poland polska japan england
   scotland ireland wales russia austria switzerland schweiz canada australia brazil brasil argentina mexico portugal greece hungary romania bulgaria serbia croatia
-  slovenia slovakia czech republic sweden norway denmark finland turkey israel lebanon africa china india korea thailand singapore europe unofficial incomplete`.split(/\s+/));
+  slovenia slovakia czech republic sweden norway denmark finland turkey israel lebanon africa china india korea thailand singapore europe unofficial incomplete global transitions perfecto`.split(/\s+/));
 const plain = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/ø/g, 'o');
-const wordsOf = (t) => new Set((plain(t).replace(/\b10[ ./]40\b/g, '1040').match(/[a-z][a-z0-9]{3,}|\b[a-z]\d{2,}\b|\b\d{3,4}\b/g) || []).filter((w) => !/^(?:19|20)\d\d$/.test(w)));
+const wordsOf = (t) => new Set((plain(t).replace(/\b10[ ./]40\b/g, '1040').match(/[a-z][a-z0-9]{3,}|\b[a-z]\d{2,}\b|\b\d{3,4}\b/g) || []).filter((w) => !/^(?:(?:19|20)\d\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\d+)$/.test(w))); // nor is "03APR26" a word
 const squash = (t) => plain(t).replace(/[^a-z0-9]+/g, '');
 const EVERYWHERE = /-(?:12-(?:2[4-7]|31)|01-01)$/; // everybody plays three places on New Year's Eve
 
