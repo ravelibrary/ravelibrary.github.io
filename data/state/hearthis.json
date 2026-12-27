@@ -1061,9 +1061,35 @@
   "trancefamily.spain.podcast": 4,
   "trancefamily": 4,
   "trancefamilyglobal-official": 4,
-  "trancefamilyglobal": 4
+  "trancefamilyglobal": 4,
+  "trancesetsme": 4,
+  "traumterapie": 4,
+  "trevordans": 4,
+  "tripletimesf": 4,
+  "ttvrkclw": 4,
+  "twitchsf": 4,
+  "twothousandsdjarchives-oo": 4,
+  "txurrumendi": 4,
+  "u28pzcfv": 4,
+  "upmix": 4,
+  "uprising": 4,
+  "user6047": 4,
+  "vdeejay-carrick-ke": 4,
+  "vexvizion": 4
  },
  "runs": [
+  {
+   "started": "2026-12-27T03:47:46.937Z",
+   "requests": 192,
+   "added": {
+    "tracks": 10,
+    "hearthis": 675
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-27T04:06:47.725Z"
+  },
   {
    "started": "2026-12-27T02:47:36.417Z",
    "requests": 606,
@@ -1193,17 +1219,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-26T17:48:39.497Z"
-  },
-  {
-   "started": "2026-12-26T15:39:47.576Z",
-   "requests": 306,
-   "added": {
-    "hearthis": 7
-   },
-   "notes": [
-    "HearThis stopped early: request budget or time used up"
-   ],
-   "finished": "2026-12-26T16:48:30.330Z"
   }
  ],
  "v": 2
