@@ -94,6 +94,19 @@ const edCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()
 // These have a DJ's name in them but aren't people: "Old Skool Till I Die", "Heaven & Hell", "In Full Effect", "Sides A+B".
 const NOT_PEOPLE = /\btrack ?list(?:ing)?s? (?:below|inside|included|in (?:the )?(?:comments|description))\b|\blive (?:&|and|'?n'?|\+) direct\b|\b(?:www\.[\w.-]+|[\w-]{3,}\.(?:com|net|org|co\.uk|ninja|eu)\b)|\bdj[ -]kicks\b|\bdj'?s take control\b|\bdj mag(?:azine)?\b|\b(?:mixmag )?dj lab\b|\brel (?=19\d\d\b)|\bvalentine'?s ball\b|\bid ?(?:&|and|'?n'?) ?t\b|\b(?:(?:till?|'til|until) (?:i|we|they)|never) die\b|\bheaven (?:&|and|n) hell\b|\bin full effect\b|\bs[aã]o paulo\b|\bfade out\b|\bsides?\s*\(?\s*a\s*(?:\+|&|and|\/)\s*b\b\s*\)?|\b(?:resident )?djs? team\b|\bglobal dj broadcast\b|\blive[ -](?:sat|cable|dab|web|line)\b|\bnemesis (?:uk )?productions\b|\bone in the jungle\b|\bamsterdam dance event\b|\br\.? ?i\.? ?p\b\.?|(?<!\bdj )\besp(?: promotions?)?\b|\(?made with spreaker\)?|\boperation hardcore\b|\bnorth ?-?east(?:ern)? makina\b|\(?\bthanks? to [^()]{3,60}\)?|\(cheers [^()]{3,80}\)|\ba?\s?mid-?summers? night'?s?(?: dream)?\b/ig;
 
+// And these, with an everyday word in them that is somebody's name elsewhere: MC Space, DJ Dance, DJ Storm.
+const JUST_WORDS = new RegExp([
+  '(?<!\\bdj )\\bdance[- ](?:terminal|hall|anthems?|energy|evolution|fusion|festival|floor|music|department|party|classics|attack|unity|with the)\\b', '\\bdance (?:&|and) (?:love|trance)\\b', '\\b(?:dream|inter|fuck up and) ?-?dance\\b', '(?<!\\bb2b )\\bunity ?dance\\b(?! (?:planet|paradise))', '\\binter?-?er-?dance\\b',
+  '\\bspace\\W{1,6}(?:ibiza|of (?:sound|urgency)|madrid|side)\\b', '\\bcosmic space\\b', '\\bnavidad, space\\b',
+  '\\bto the future\\b', '\\bfuture (?:frantic|fusion|\\(fr(?:ü|ue|u)hjahr)', '\\bpresent ?(?:&|and|\'n\'|,)? ?future\\b',
+  '\\benergy (?:flux|flashback)\\b', '\\b(?:kinetic|fusion) energy\\b', '\\beclipse energy\\b', '\\benergy @ the eclipse\\b',
+  '\\bdream (?:quest|trance|night|sound team|on stage|uk|trip)\\b', '\\bof a dream\\b', '(?<=\\bobsession\\W)dream\\b',
+  '\\bpresents? the storm\\b', '\\b(?:project|rave|desert) storm\\b', '\\b(?:of the|up a) storm\\b', '\\bstorm (?:fm|v bionic)\\b',
+  '(?<=\\|\\s*|\\bdefqon\\.1 20\\d\\d\\s+)(?:red|blue|black|white|magenta|yellow|gold|silver|uv|purple|brown|indigo|green|orange|pink)(?= (?:mix )?by\\b| \\((?:fri|sat|sun))', '\\b(?:white|silver|green|yellow|indigo|gold) mix\\b', '\\bblack ?& ?white\\b',
+  '\\blife (?:&|and) death\\b', '\\b(?:blood|fuel) (?:&|and) fire\\b', '\\bfire (?:&|and) ice\\b', '\\bsun (?:&|and) moon\\b', '\\blove (?:&|and) magic\\b', '\\bmystery (?:guest|dj)\\b', '\\bking (?:of pop|beatz)\\b', '\\bvision (?:of house|on tour)\\b', '\\brhythm (?:of \\w+|syndicate|& sound)\\b',
+  '\\bbeat (?:festival|to beat)\\b', '\\bmix the vibe\\b', '\\bdirect force\\b', '\\bfreestyle session\\b', '\\bdemo (?:set|creamfields)\\b', '\\bsyrous demo\\b', '\\bunity in the sun\\b', '\\bnuclear hi-?power\\b', '\\belectro (?:fusion|hard bass|shockers)\\b', '^\\W*electro!+', '\\br[eé]tro cherry ?moon\\b', '\\bevolution (?:of defqon|planet)\\b', '\\bgenesis at the den\\b',
+].join('|'), 'ig');
+
 const TAG_GENRES = [
   [/makina/, 'Makina'], [/jungle/, 'Jungle'], [/drum ?(?:and|&|n) ?bass|\bdnb\b|\bd&b\b/, 'Drum & bass'],
   [/happy hardcore/, 'Happy hardcore'], [/bouncy techno/, 'Bouncy techno'], [/gabber|gabba/, 'Gabber'],
@@ -296,7 +309,8 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
         while ((m = r.exec(title))) {
           // "(Bionic Arena) @ Westfest": a name followed by Arena is a room, not the event.
           // "DJ Quest" is a person, not the event Quest.
-          if (!/^\s+(?:arena|room|stage|tent)\b/i.test(title.slice(m.index + m[0].length)) && !(e.ambiguous && /(?:^|[^a-z])(?:dj|mc)\s+$/i.test(title.slice(0, m.index))) && !(inBrackets(title, m.index, m.index + m[0].length) && labels.push([title.lastIndexOf('(', m.index) + 1 || title.lastIndexOf('[', m.index) + 1, m.index + m[0].length + title.slice(m.index + m[0].length).search(/[)\]]/)])) && !people.some(([a, b]) => m.index >= a && m.index + m[0].length <= b && m[0].length < b - a)) hits.push({ e, s: m.index + (/^(?:@|at\b)\s*/i.exec(m[0])?.[0].length || 0), t: m.index + m[0].length }); // the "@" is no part of the name
+          // "Eclipse 100.4 FM" and "Obsession FM" were pirate stations.
+          if (!/^\s+(?:arena|room|stage|tent)\b/i.test(title.slice(m.index + m[0].length)) && !(e.group !== 'radio' && /^["'’)\]]?[\s,-]{0,3}(?:\d{2,3}(?:[.,]\d{1,3})? ?)?(?:f\.?m\b|mhz\b)/i.test(title.slice(m.index + m[0].length))) && !(e.ambiguous && /(?:^|[^a-z])(?:dj|mc)\s+$/i.test(title.slice(0, m.index))) && !(inBrackets(title, m.index, m.index + m[0].length) && labels.push([title.lastIndexOf('(', m.index) + 1 || title.lastIndexOf('[', m.index) + 1, m.index + m[0].length + title.slice(m.index + m[0].length).search(/[)\]]/)])) && !people.some(([a, b]) => m.index >= a && m.index + m[0].length <= b && m[0].length < b - a)) hits.push({ e, s: m.index + (/^(?:@|at\b)\s*/i.exec(m[0])?.[0].length || 0), t: m.index + m[0].length }); // the "@" is no part of the name
           if (m[0].length === 0) r.lastIndex++;
         }
       }
@@ -795,6 +809,14 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     }
 
     for (const [names, role] of [[out.dj, 'dj'], [out.mc, 'mc']]) for (const n of names) if ((nobody.has(n.toLowerCase()) || nobody.has(`${n.toLowerCase()}/${role}`) || (DAY_OR_LAND.test(n) && !dict.has(n.toLowerCase()))) && !new RegExp(`(?<![\\p{L}\\p{N}])(?:djs?|mcs?)[ .]+${esc(out.said.get(n) || n)}`, 'iu').test(title)) names.delete(n);
+
+    // "Cirao Dance Hall", "Stammheim Presents The Storm": an everyday word that stands nowhere but in a phrase like these is nobody.
+    if (title.search(JUST_WORDS) >= 0) { const rest = title.replace(JUST_WORDS, ' | '), stays = (w) => new RegExp(`(?<![\\p{L}\\p{N}])${esc(w)}(?![\\p{L}\\p{N}])`, 'iu').test(rest);
+      for (const [names, role] of [[out.dj, 'dj'], [out.mc, 'mc']]) for (const n of [...names]) if (place(n) < 1e4 && !stays(out.said.get(n) || n)) {
+        names.delete(n); const w = (out.said.get(n) || n).split(' '); // "DJ Morpheus Freestyle Session" is still DJ Morpheus
+        while (w.length > 1) { w.pop(); const who = w.join(' '), at = title.toLowerCase().indexOf(who.toLowerCase()); if (stays(who) && !/records$/i.test(who) && !nobody.has(who.toLowerCase()) && (dict.has(who.toLowerCase()) || /\b(?:dj|mc)'?s? $/i.test(title.slice(0, at)))) { const x = dict.get(who.toLowerCase())?.[role] || titleCase(who); names.add(x); out.said.set(x, who); break; } }
+      }
+    }
 
     // Some names mean somebody else at certain nights: "Paulo" on an Uprising tape is Paul O.
     // MC Trance and MC Retro are regulars in the north east. Anywhere else it is the music, unless "MC" or "DJ" is straight in front.
