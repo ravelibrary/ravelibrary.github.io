@@ -20,12 +20,16 @@ const BOTH = /\bmc ?bouncin|^mcbouncin|\bammo[ -]?t\b/i, OWN_SET = /\b(?:ammo|ba
 const SHOW = /\bwarm[ -]?up show\b|\b(?:rough tempo|pyro ?radio|unity radio|horizon ?fm|noisevandals|undergroundbass|originuk|darksyde fm|ten4seven|serius fm|fnoob|gremlin radio|kool ?london|energy ?1058|lazer ?fm\w*)\b.*\bshow\b|\bshow\b.*\b(?:rough tempo|pyro ?radio|unity radio|horizon ?fm|noisevandals|undergroundbass|originuk|darksyde fm|kool ?london|shotta ?tv)\b|\btakeover show\b|\bon beat 106\b/i;
 const ON_AIR = /^(?:flyhighradio|mcrlive|entropyfm|dublabes|kane ?fm|onlyoldskoolradio|threads ?_?radio|methodradio|pyroradio|the_garage_house_rad.*|toxic ?sickness ?radio|ten4seven|swufm|n10as|citywall|r[áa]dioarmaz[ée]m|opensourceradio|horizonfm|urgentfm|resonanceextra|worldwidefm|hardboiled.*|rsaltire|triplex_dnb|tennerstentun|uberdub.*)$/i;
 
+// "Flight Memories of Aldershot (Rhythm Station 94 Style)", "Old Skool Piano House Classics - Life @ Bowlers Style"; not "Paul'O - 3-Style" or "MC Vibe & Style".
+const STYLED = /(?<!\b(?:3|re|b|bad ?boy|hard|free|life|old ?skool|old ?school)[ -]?|[&,+] ?|\bmcs? )\bstyle[)\]"'!.]*\s*$/i;
+
 // name: finds the night in the title. over: the last year the night was held, where we know it. Before 2007 hardly anybody could put a mix of his own up.
 const PLACED = /@(?! ?(?:home|\d))|\blive (?:at|in)\b/i;
 export function borrows(title, by, { year, up, over, streamed, name }) {
   const t = String(title || '').normalize('NFKC'), who = String(by || '').trim(), late = year ? year > 2006 : String(up || '') >= '2007', at = name.exec(t);
   if (!late && year) return ALWAYS_OLD(t, at);
   if (ON_AIR.test(who) || SHOW.test(t)) return true;
+  if (STYLED.test(t) && !/\blive\b/i.test(t)) return true;
   if (!at) return (HOME.test(who) && !OUT.test(t)) || (BOTH.test(who) && OWN_SET.test(t) && !OUT.test(t));
   const after = t.slice(at.index + at[0].length), before = t.slice(0, at.index), out = OUT.test(t.slice(0, at.index) + (at[0].includes('@') ? '@ x' : ' | ') + after);
   const theirs = letters(who).includes(letters(at[0])) && letters(at[0]).length > 5; // the night's own account, putting up the warm-up set of one of its nights
