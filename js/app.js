@@ -4,6 +4,7 @@ import { store } from './store.js';
 import { player, elsewhere, canSkip } from './player.js';
 import { pin } from './board.js';
 import { esc, icon, toast, openSheet, closeSheet, shareOrCopy } from './ui.js';
+import { device, DEVICES, inApp, inside, canAsk, ask, offer, has as hasApp, noteApp, steps } from './install.js';
 
 const view = document.getElementById('view');
 const num = (n) => n.toLocaleString('en-GB');
@@ -60,7 +61,7 @@ function route() {
   const { parts, params } = parseHash();
   if (!keepSheet) closeSheet();
   observer?.disconnect();
-  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, songs: songsPage, song: songPage };
+  const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, songs: songsPage, song: songPage, app: appPage };
   const page = Object.keys(pages).includes(parts[0]) ? parts[0] : 'home'; // an old link to a page that has gone opens the front page
   document.body.dataset.page = page;
   (enough(page, parts, params) ? pages[page] : opening)(parts, params);
@@ -72,7 +73,7 @@ function route() {
 }
 // The front page and the events can be shown before the list has arrived. The first part of it is enough for
 // "Your scene" and the biggest names. Everything else waits for the rest.
-const EARLY = ['home', 'events', 'visitors'];
+const EARLY = ['home', 'events', 'visitors', 'app'];
 function enough(page, parts, params) {
   if (lib.full || EARLY.includes(page)) return true;
   if (!lib.ready) return false;
@@ -87,7 +88,7 @@ const opening = () => {
 };
 let onceOpen = null;
 const whenReady = (fn) => { if (lib.ready) return fn(); onceOpen = fn; toast('One moment, the library is still opening'); };
-const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', songs: 'songs', song: 'songs', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help' }[page] || 'home');
+const navFor = (page) => ({ home: 'home', browse: 'browse', events: 'events', event: 'events', night: 'events', songs: 'songs', song: 'songs', artists: 'artists', dj: 'artists', mc: 'artists', flyers: 'flyers', saved: 'saved', help: 'help', app: 'app' }[page] || 'home');
 
 // ---------- Building blocks ----------
 
@@ -229,6 +230,7 @@ function home() {
         <a class="btn" href="#/songs">${icon('note')}Songs</a>
         <a class="btn" href="#/wanted">${icon('flag')}Wanted sets</a>
         <a class="btn" href="#/help">${icon('help')}Help</a>
+        ${offer() ? `<a class="btn get-app" href="#/app" data-action="get-app"><img src="icons/icon-192.png" width="38" height="38" alt=""><span>Get the app<small>Opens from your home screen</small></span>${icon('phone')}</a>` : ''}
       </div>
     </section>
     <section id="recent"${played ? '' : ' hidden'}><h2>Carry on listening</h2><ul class="rows">${blankRows(played)}</ul></section>
@@ -589,6 +591,7 @@ function savedPage(parts, params) {
     history: ['Nothing played yet', 'Sets you play are listed here so you can find them again.'],
     notes: ['No notes yet', 'Open a set to write a note about it, such as a tune ID or who you were with.'],
   };
+  if (inApp() && device === 'iphone') blanks.favs[1] += ' Any you saved in Safari are still in Safari: open Saved there, save a backup, then load it below.';
   view.innerHTML = `${pageHead('Saved', 'Kept on this device only. Back it up before changing phone.')}
     <div class="tabs" role="tablist">${Object.keys(names).map((k) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/saved${k === 'favs' ? '' : '?tab=' + k}">${names[k]}<b>${lists[k].length}</b></a>`).join('')}</div>
     ${tab === 'queue' && lists.queue.length ? `<div class="hero-actions"><button class="btn primary" data-action="next">${icon('play')}Play the queue</button><button class="btn" data-action="clear-queue">${icon('trash')}Clear queue</button></div>` : ''}
@@ -607,11 +610,7 @@ function savedPage(parts, params) {
 function helpPage(parts, params) {
   const s = lib.front.total.all; const unsure = s - lib.front.total.sure;
   view.innerHTML = `${pageHead('Help', '')}
-    <section><h2>Put it on your phone</h2>
-      <div class="cols">
-        <div><h3>iPhone or iPad</h3><ol class="steps"><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Choose Add to Home Screen, then Add.</li></ol></div>
-        <div><h3>Android</h3><ol class="steps"><li>Open this page in Chrome.</li><li>Tap the three dots.</li><li>Choose Install app, or Add to Home screen.</li></ol></div>
-      </div></section>
+    <section><h2>Get the app</h2><p>Put the Rave Library on your phone or computer and it opens like any other app. It’s free, and you don’t need an app store.</p><div class="hero-actions"><a class="btn" href="#/app"${offer() ? ' data-action="get-app"' : ''}>${icon('phone')}${inApp() ? 'Put it on another phone' : 'Get the app'}</a></div></section>
     <section><h2>Tell your mates</h2><p>Send them the link, or let them scan the code off your screen. To share one set, tap Share while it is playing.</p><div class="hero-actions"><button class="btn" data-action="share-app">${icon('share')}Share the Rave Library</button></div></section>
     <section id="suggest"><h2>Add a set</h2><p class="quiet">Found a recording that is not in here? Paste the link. If it opens and its title reads like a rave set, it goes in by itself, usually within a few hours. Looking for one instead? See the <a href="#/wanted">wanted list</a>.</p>
       ${setForm()}</section>
@@ -629,6 +628,31 @@ function helpPage(parts, params) {
       <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are.</p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
 }
+
+// ---------- Get the app ----------
+
+function appPage(parts, params) {
+  const kind = DEVICES[params.for] ? params.for : device, mine = kind === device && !inApp(), saved = Object.keys(store.notes()).length + store.favs().length;
+  const button = mine && canAsk() ? `<div class="hero-actions"><button class="btn primary big" data-action="get-app">${icon('phone')}Install the app</button></div>` : '';
+  const there = mine && !button && hasApp(), how = button ? '' : there ? `<details class="more-help"><summary>Can’t find it?</summary><p>If it has been taken off, put it back like this.</p>${steps(kind)}</details>` : steps(kind);
+  view.innerHTML = `${pageHead('Get the app', 'Put the Rave Library on your phone or computer and it opens like any other app. It’s free, and you don’t need an app store.', '#/')}
+    <div class="tabs" role="tablist">${Object.entries(DEVICES).map(([k, name]) => `<a role="tab" aria-selected="${k === kind}" class="${k === kind ? 'is-on' : ''}" href="#/app?for=${k}">${name}</a>`).join('')}</div>
+    ${inApp() && kind === device ? '<p class="lead">You’re in the app now. This is how to put it on another one.</p>' : there ? '<p class="lead">It’s on here already.</p>' : ''}
+    ${mine && inside ? `<p class="lead">You’re inside ${inside === 'another app' ? 'another app' : esc(inside)}, which can’t do this. Open the page in ${device === 'iphone' ? 'Safari' : 'Chrome'} first.</p>` : ''}
+    ${there ? '' : button + how}
+    ${mine && inside ? `<div class="hero-actions"><button class="btn" data-action="copy-get-app">Copy the link instead</button></div>` : `<p class="look"><img src="icons/icon-192.png" width="60" height="60" alt="The Rave Library icon, five coloured spines on a shelf"><span>${there ? 'Look' : 'Then look'} for this ${kind === 'computer' ? 'with your other apps' : 'on your home screen'}.</span></p>`}
+    ${there ? how : ''}
+    ${mine && device === 'iphone' && saved ? `<section><h2>Your saved sets</h2><p>The app starts with an empty Saved list. To bring yours with you, <a class="link" href="#/saved">open Saved</a> and save a backup first, then load it in the app.</p></section>` : ''}
+    <section><h2>Helping a mate?</h2><p>Send them this page. It works out what they are using and shows them where to tap.</p><div class="hero-actions"><button class="btn" data-action="share-get-app">${icon('share')}Send this page</button></div></section>`;
+}
+// The button on the front page and in the menu comes and goes as the browser makes up its mind.
+const menuButton = () => { const link = document.getElementById('nav-app'); if (link) link.hidden = !offer(); };
+function appButtons() {
+  menuButton();
+  if (document.body.dataset.page === 'app') { lastHash = ''; route(); } else if (!offer()) view.querySelector('.get-app')?.remove();
+}
+addEventListener('app-ready', appButtons);
+addEventListener('appinstalled', () => { noteApp(() => addOne('apps')); toast('Done. Look for it with your other apps.'); appButtons(); });
 
 // ---------- Passing it on ----------
 
@@ -662,9 +686,13 @@ function countVisit() {
   try {
     if (!localStorage.getItem('rl-visitor')) {
       localStorage.setItem('rl-visitor', dayKey());
-      addOne('visitors'); addOne('new-' + dayKey());
-      if (/facebook|fbclid/i.test(document.referrer + location.search)) addOne('from-facebook');
+      // On an iPhone the app keeps its own records, so the first time it opens is somebody already counted in the browser.
+      if (!(inApp() && device === 'iphone')) {
+        addOne('visitors'); addOne('new-' + dayKey());
+        if (/facebook|fbclid/i.test(document.referrer + location.search)) addOne('from-facebook');
+      }
     }
+    if (inApp()) noteApp(() => addOne('apps'));
     if (localStorage.getItem('rl-last') !== dayKey()) { localStorage.setItem('rl-last', dayKey()); addOne('visits'); addOne('day-' + dayKey()); }
   } catch { /* private browsing with storage switched off: not counted */ }
 }
@@ -686,12 +714,12 @@ async function visitorsPage(parts, params) {
   view.innerHTML = `${pageHead('Visitors', 'How many people have opened the Rave Library since counting began on 26 December 2026.', '#/help')}<div id="counts"><p class="quiet">Fetching the numbers</p></div>`;
   const box = view.querySelector('#counts');
   try {
-    const [visitors, facebook, plays, ...days] = await Promise.all([readCount('visitors'), readCount('from-facebook'), readCount('plays'), ...Array.from({ length: 7 }, (_, i) => readCount('day-' + dayKey(i)))]);
+    const [visitors, facebook, plays, apps, ...days] = await Promise.all([readCount('visitors'), readCount('from-facebook'), readCount('plays'), readCount('apps'), ...Array.from({ length: 7 }, (_, i) => readCount('day-' + dayKey(i)))]);
     if (!box.isConnected) return;
     const row = (k, v) => `<div><dt>${k}</dt><dd>${num(v)}</dd></div>`;
-    box.innerHTML = `<dl class="facts">${row('People', visitors)}${row('From Facebook', facebook)}${row('Sets played', plays)}</dl>
+    box.innerHTML = `<dl class="facts">${row('People', visitors)}${row('From Facebook', facebook)}${row('Sets played', plays)}${row('Got the app', apps)}</dl>
       <section><h2>Last 7 days</h2><dl class="facts">${days.map((n, i) => row(i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtNight(dayKey(i)), n)).join('')}</dl></section>
-      <p class="quiet">Someone who opens it on two devices counts as two people. The daily figures count each device once a day.</p>`;
+      <p class="quiet">Someone who opens it on two devices, or in two browsers, counts as two people. The daily figures count each device once a day. The app has been counted since 27 December.</p>`;
   } catch { if (box.isConnected) box.innerHTML = empty('The counter is not answering', 'Try again in a few minutes. Nothing has been lost.'); }
 }
 
@@ -876,6 +904,9 @@ const actions = {
   'close-sheet': closeSheet,
   share(el) { const set = lib.byId.get(el.dataset.id); if (set) shareOrCopy({ title: 'Rave Library', text: `${headline(set)}, ${eventLine(set)} ${fmtDate(set)}`.trim(), url: `${location.origin}${location.pathname}#/set/${set.id}` }); },
   'share-app': shareApp,
+  async 'get-app'() { if (!(await ask()) && parseHash().parts[0] !== 'app') location.hash = '#/app'; },
+  'share-get-app'() { shareOrCopy({ title: 'Rave Library', text: 'Get the Rave Library on your phone:', url: SITE + '#/app' }); },
+  async 'copy-get-app'() { try { await navigator.clipboard.writeText(SITE + '#/app'); toast(`Link copied. Paste it into ${device === 'iphone' ? 'Safari' : 'Chrome'}.`); } catch { window.prompt('Copy this:', SITE + '#/app'); } },
   'share-more'() { shareOrCopy({ title: 'Rave Library', text: INVITE(), url: SITE }); },
   async 'copy-app'() { try { await navigator.clipboard.writeText(SITE); toast('Link copied. Paste it anywhere.'); } catch { window.prompt('Copy this:', SITE); } },
   'share-page'(el) { shareOrCopy({ title: 'Rave Library', text: [view.querySelector('h1')?.textContent.trim(), el.dataset.note].filter(Boolean).join(': '), url: location.href }); },
@@ -1009,7 +1040,7 @@ async function start() {
   }
   bar.hidden = true;
   if (!up) return;
-  countVisit();
+  countVisit(); menuButton();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 start();
