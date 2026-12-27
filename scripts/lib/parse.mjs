@@ -120,7 +120,7 @@ function oneOf(list) {
 // Little pictures between names ("MC TAZO 🎤 MC STOMPIN") only keep them apart, so they are read as commas. Files that were
 // once saved to a computer have look-alikes for the signs it won't allow in a name.
 const tidied = (s) => s.replace(/(?:\p{Extended_Pictographic}[\u200D\uFE0F]*|[°•★☆♫♪►●])+/gu, ' , ').replace(/''|＂/g, '"').replace(/：/g, ':').replace(/[⧸／∕⁄]/g, '/').replace(/｜/g, '|').replace(/？/g, '?').replace(/＊/g, '*')
-  .replace(/https?:\/\/\S+/gi, ' ').replace(/^(?=\S*\p{Ll}\p{Lu}\S*\p{Ll}\p{Lu})\S{12,}(?=$| @ )/u, (m) => m.replace(/(?<=\p{Ll})(?=[\p{Lu}\d])|(?<=\d)(?=\p{Lu}\p{Ll})/gu, ' ')).replace(/(?<=(?<!\p{L})\p{L}{6,20})(?=\d{1,4}(?!\d))/gu, ' ').replace(/^(?:best of )?(?!djs?\b|.*\s[-–—]\s.* d\.?j\.? live\b)([^@|"()[\]:]{3,40}?) d\.?j\.? live\b(?= ?@| (?:on|at|in|from|\p{L}))/iu, 'DJ $1 Live').replace(/^[^-–—@|]{3,30}['’]s tapes? [-–—] /i, '').replace(/^(\p{L}[\p{L} ]{1,20}?) (\d[\d-]{3,9})\s*([^(@]*)(\([^)]*\))?\s*@ ?Rip by .*$/iu, '$3 @ $1 $2 $4').replace(/@\s*rip(?:ped)? by\b.*$/i, '').replace(/(?:@\s*)?\b(Tomorrowland)\s*-?\s*@ ?Boom\b,?(?:\s*Belgium)?/i, '@ $1 ').replace(/^1N(?=:? ?(?:VAL|HEAT|NYE|WD|C?\d{2}|'?S'))/, 'One Nation ').replace(/@ ESP Promotions\s*["“]\s*Dreamscape\s+(\d{1,2}|[IVXL]+)\b\s*/i, '@ Dreamscape $1 "').replace(/&amp;| amp /ig, ' & ').replace(/\bammo\s*-\s*t\b/ig, 'Ammo-T').replace(/\btechno\s*-\s*t\b/ig, 'Techno T').replace(/\bpaul ?(?:&|\*|- | -|-0| 0) ?o?\b(?=\s*(?:@|$|[-,&(]|mc|b2b|\d|uprising))/ig, 'Paul O').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').replace(/\bmike\s+['"(]*ruff\s?cutt?['")]*(?:\s+lloyd)?/ig, 'Mike Ruff Cut Lloyd').replace(/[\u2018\u2019\u0060\u00B4]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/_/g, ' ').replace(/\s+/g, ' ')
+  .replace(/https?:\/\/\S+/gi, ' ').replace(/^(?=\S*\p{Ll}\p{Lu}\S*\p{Ll}\p{Lu})\S{12,}(?=$| @ )/u, (m) => m.replace(/(?<=\p{Ll})(?=[\p{Lu}\d])|(?<=\d)(?=\p{Lu}\p{Ll})/gu, ' ')).replace(/(?<=(?<!\p{L})\p{L}{6,20}(?<![Dd][Ee][Aa][Dd][Mm][Aa][Uu]|[Ss]ilver|[Ss]ampler))(?=\d{1,4}(?!\d))/gu, ' ').replace(/^(?:best of )?(?!djs?\b|.*\s[-–—]\s.* d\.?j\.? live\b)([^@|"()[\]:]{3,40}?) d\.?j\.? live\b(?= ?@| (?:on|at|in|from|\p{L}))/iu, 'DJ $1 Live').replace(/^[^-–—@|]{3,30}['’]s tapes? [-–—] /i, '').replace(/^(\p{L}[\p{L} ]{1,20}?) (\d[\d-]{3,9})\s*([^(@]*)(\([^)]*\))?\s*@ ?Rip by .*$/iu, '$3 @ $1 $2 $4').replace(/@\s*rip(?:ped)? by\b.*$/i, '').replace(/(?:@\s*)?\b(Tomorrowland)\s*-?\s*@ ?Boom\b,?(?:\s*Belgium)?/i, '@ $1 ').replace(/^1N(?=:? ?(?:VAL|HEAT|NYE|WD|C?\d{2}|'?S'))/, 'One Nation ').replace(/@ ESP Promotions\s*["“]\s*Dreamscape\s+(\d{1,2}|[IVXL]+)\b\s*/i, '@ Dreamscape $1 "').replace(/\b(?:Joost v\. ?Bellen|Paul v\. ?Dyk|St(?:ephan|\.)? v\. ?Wolffersdorff)\b/gi, (x) => ({ j: 'Joost van Bellen', p: 'Paul van Dyk', s: 'Stephan von Wolffersdorff' })[x[0].toLowerCase()]).replace(/&amp;| amp /ig, ' & ').replace(/\bammo\s*-\s*t\b/ig, 'Ammo-T').replace(/\btechno\s*-\s*t\b/ig, 'Techno T').replace(/\bpaul ?(?:&|\*|- | -|-0| 0) ?o?\b(?=\s*(?:@|$|[-,&(]|mc|b2b|\d|uprising))/ig, 'Paul O').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').replace(/\bmike\s+['"(]*ruff\s?cutt?['")]*(?:\s+lloyd)?/ig, 'Mike Ruff Cut Lloyd').replace(/[\u2018\u2019\u0060\u00B4]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/_/g, ' ').replace(/\s+/g, ' ')
   // "Sauro Cosimetti d.j. Peter Pan (Riccione) 06 08 2004": an Italian way to say where somebody played. Otherwise "D.J. Hype" is DJ Hype.
   .replace(/^(?:\d\s*,?\s*h\s+)?(\p{L}[^()@"]{2,60}?)\s+d\.j\.\s+(?=\p{L}.*\d\d \d{2,4}\b)/u, '$1 @ ').replace(/(?<![\p{L}\p{N}.])(?:d\. ?j|m\. ?c)\.?(?=\s|'?s\s)/giu, (m) => m.replace(/[. ]/g, '')).replace(/(?<![\p{L}\p{N}])D[Jj](?=\p{Lu}\p{Ll}{2})/gu, 'DJ ').replace(/\bx[- ]mas\b/ig, 'xmas').replace(/\bnu: ?tone\b/ig, 'NuTone').replace(/\b(?:2|two|too) ?many ?dj['’]?s\b/ig, '2ManyDJs').replace(/\bspace ?92\b/ig, 'Space Ninetytwo').replace(/\bnrg ?2000\b/ig, 'NRG Twothousand').replace(/\benergy ?2000\b(?=.*\b(?:19|20)\d\d\b)/i, 'Energy').replace(/\bT\.?W\.?A\.? *\(?Trannies With Attitude\)?|\bTrannies With Attitude\b/ig, 'TWA')
   // DJ Promo, whose name means something else nearly everywhere: "Promo @ Thunderdome", "Base Alert & Promo @ Defqon 1". The names list knows him by his own as well.
@@ -131,6 +131,8 @@ const tidied = (s) => s.replace(/(?:\p{Extended_Pictographic}[\u200D\uFE0F]*|[°
   .replace(/^([^@]{3,70}?) - \d\d - ([^@]+?) @ ([^@]+\(\d\d\.\d\d(?:\.\d{2,4})?\))$/, '$2 @ $1 - $3')
   // "Sasha.Shelleys.Laserdome.15.2.91" has dots for spaces.
   .replace(/^\S+$/, (w) => ((w.match(/\+/g) || []).length >= 2 && !/\+[^+]*[&,]/.test(w) ? w.replace(/\+/g, ' ') : (w.match(/\.(?=[a-z])/gi) || []).length >= 2 ? w.replace(/(?<=[\p{L}\d])\.([&+@-])\.(?=[\p{L}\d])/gu, ' $1 ').replace(/(?<=[a-z])\.(?=\S)|(?<=\d)\.(?=[a-z])/gi, ' ') : w))
+  // So have "Dave.Angel.Live.Obsession.1993_2" and "gayle.san.at.awakenings.festival.03-07-2004.rel.by.ls4u.org 2003", where a word or two comes after it.
+  .replace(/(?<!\S)(?!www\.)\S{12,}(?!\S)/gi, (w) => { const part = w.split(/\.+/); return part.length > 2 && part.filter((x) => /\p{L}{3}/u.test(x)).length > 1 && !(part.length < 5 && /\.(?:com|net|org|co|uk|de|hu|to|es|fm|tv|info|it|nl|be|fr|pl|ro|ru|pt)(?:\/\S*)?$/i.test(w)) ? w.replace(/(?<=[\p{L}\d])\.([&+@-])\.(?=[\p{L}\d])/gu, ' $1 ').replace(/(?<=[\p{L})\]])\.(?=\S)|(?<=\d)\.(?=\p{L})/gu, ' ') : w; })
   .replace(/\b(Mr|Dr)\.(?=\s?[A-Z])/g, '$1') // "Mr. Traumatik"
   // "D J Adrian Street", "M C Natz" and "N Y E".
   .replace(/(?<![\p{L}\p{N}.'&-])([dm]) ([jc])(?='?s? [\p{L}\p{N}]{2})/giu, (m, a, b) => (/^(?:dj|mc)$/i.test(a + b) ? a + b : m)).replace(/\bn(?: y e|\.y\.e)\b\.?/ig, 'NYE')
@@ -224,6 +226,8 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
   for (const v of ['unknown', 'dj unknown', 'dj-unknown', 'promo']) dict.delete(v); // see isUnknown; and DJ Promo needs his DJ
   const alsoPlaces = new Set((artistsDoc.alsoPlaces || []).map((n) => n.toLowerCase())); // acts with a club or a hall of the same name
   const bare = (t) => t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '').replace(/^dj/, '');
+  // Acts whose names have a number in them or start with "The", and others that read like a description: them when nothing else stands with it between two separators ("DVS1 @ Tresor", "Yves Deruyter & The Fly").
+  const tidy = (n) => n.toLowerCase().replace(/["*!?.…~#<>«»:'’-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/ (?:live(?: ?set| pa| act)?|dj ?set|p a)$/, ''), whole = new Map((artistsDoc.whole || []).map((n) => [tidy(n), n]).concat([['w and w', 'W&W'], ['the k l f', 'The KLF'], ['mach1', 'Mach 1']]));
   const nobody = new Set((artistsDoc.nobody || []).map((n) => n.toLowerCase())); // left over from titles, and never a person unless "DJ" or "MC" is straight in front
   // "Kenny Sharp" is also written "Kenny-Sharp" and "Kennysharp".
   for (const [v, base] of [...dict]) if (/[ -]/.test(v)) for (const gap of [' ', '-', '']) {
@@ -359,6 +363,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     let known = 0;
     const seen = { dj: 0, mc: 0 }, either = []; // names we hold as a DJ and as an MC go with the company they keep
     const add = (r, name, m) => { out[r].add(name); if (!out.said.has(name)) out.said.set(name, m); };
+    if (role !== 'mc' && whole.has(tidy(text))) { const act = whole.get(tidy(text)); if (opts.collect) opts.collect.push(act); add('dj', act, text.trim()); return 1; } // "AKA AKA at Nature One", "X-Press 2", "W and W"
     const take = (d, first, m) => {
       known++;
       // DJ Attack and MC Attack are two people, so if one of those words is straight in front it has the last say.
@@ -391,6 +396,8 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       const dotted = /^[^\p{L}]*(?:\p{L}\.){1,4}\p{L}?(?![\p{L}\p{N}])/u.test(part); // "A.B", "J.J.F. Live"
       part = part.replace(/["*!?.…~#<>«»]+/g, ' ').replace(/(?:^|\s)(?:live\s+)?p ?a\s*$/i, '').replace(/^['\s–—-]+|['\s–—-]+$/g, '').replace(/\s+/g, ' ').trim();
       if (known && !dotted) part = part.replace(/^(?:[yY]|et|und|ET|UND)\s+|(?<=\p{L}{3})\s+(?:[yY]|e|et|und|ET|UND)$/u, ''); // "Ricardo y Javi Aznar", "Mario Più e Franchino"
+      const act = role !== 'mc' && (whole.get(tidy(part)) || whole.get(tidy(part.replace(/^(?:0?\d{1,2})(?:[.)]? |(?=\p{Lu}\p{Ll}{3}))/u, ''))));
+      if (act) { next = false; if (opts.collect) opts.collect.push(act); else out.dj.add(act); if (!out.said.has(act)) out.said.set(act, part); continue; }
       if (!/\p{L}/u.test(part) || /\d/.test(part) || /www|\bcom\b|promotions?$|records$|radio$|\bfm$/i.test(part)) continue;
       const words = part.split(' '), told = next; next = false;
       const cut = words.findIndex((w) => STOP.has(w.toLowerCase().replace(/[^a-z?/]/g, '')));
@@ -552,7 +559,7 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
       // Where the name sits is evidence too: "Fabio @ Quest 9th May 1992" or a title that opens with the event.
       const before = title.slice(0, h.s);
       const numbered = /^ \d{1,3}(?!\d)/.test(title.slice(h.t));
-      const cue = h.s <= 1 || /(?:^|\s)(?:at|-|–|—|\|)\s*$|@\s*$/i.test(before) || (anyArtist && /[a-z0-9]-$/i.test(before));
+      const cue = h.s <= 1 || (date.year && date.year <= 2005 && /^the /i.test(h.e.name) && /^\W*the\s+$/i.test(before)) || /(?:^|\s)(?:at|-|–|—|\|)\s*$|@\s*$/i.test(before) || (anyArtist && /[a-z0-9]-$/i.test(before));
       // "Vibes Uprising 25th April 1996", "Hixxy Pleasuredome Lost In Paradise 02-03-1996": somebody we know, then the night, then a
       // date. And for somebody whose uploads are nearly all rave sets, less will do.
       const undated = date.span && date.span[1] <= h.s ? before.slice(0, date.span[0]) + before.slice(date.span[1]) : before;
@@ -790,6 +797,8 @@ export function makeParser(eventsDoc, artistsDoc, trustedList = []) {
     for (const [names, role] of [[out.dj, 'dj'], [out.mc, 'mc']]) for (const n of names) if ((nobody.has(n.toLowerCase()) || nobody.has(`${n.toLowerCase()}/${role}`) || (DAY_OR_LAND.test(n) && !dict.has(n.toLowerCase()))) && !new RegExp(`(?<![\\p{L}\\p{N}])(?:djs?|mcs?)[ .]+${esc(out.said.get(n) || n)}`, 'iu').test(title)) names.delete(n);
 
     // Some names mean somebody else at certain nights: "Paulo" on an Uprising tape is Paul O.
+    // MC Trance and MC Retro are regulars in the north east. Anywhere else it is the music, unless "MC" or "DJ" is straight in front.
+    for (const n of ['Trance', 'Retro', 'Techno']) if ((out.dj.has(n) || out.mc.has(n)) && !accepted.some((h) => ['northeast', 'yorkshire'].includes(h.e.group)) && !new RegExp(`(?<![\\p{L}\\p{N}])(?:dj|mc)['’]?s?[ .:-]*(?:\\p{L}[\\p{L}-]*(?:[ ,&+/]+|$)){0,1}${n}(?![\\p{L}\\p{N}])`, 'iu').test(title)) { out.dj.delete(n); out.mc.delete(n); }
     for (const [n, x] of Object.entries(artistsDoc.atEvents || {})) if (out.dj.has(n) && !(date.year > 2014) && accepted.some((h) => x.events.includes(h.e.id))) { out.dj.delete(n); out.dj.add(x.name); }
 
     // Genres from tags we can rely on, otherwise the event's usual sound.
