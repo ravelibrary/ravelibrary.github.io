@@ -768,7 +768,7 @@ function wantedPage(parts, params) {
       <h2>${esc(wantName(x))}</h2>
       <p>${esc(wantNight(x))}${x.date || x.year ? `<time>${esc(fmtDate(x))}</time>` : ''}</p>
       ${x.note ? `<p class="quiet">${esc(x.note)}</p>` : ''}
-      <div class="hero-actions"><button class="btn" data-action="have" data-id="${esc(x.id)}">I know where it is</button>${x.clips.map(setAt).filter(Boolean).slice(0, 2).map((s, i) => `<button class="btn" data-action="play" data-id="${s.id}">${icon('play')}Clip ${i + 1}</button>`).join('')}</div></li>`).join('')}</ul>` : empty('Nothing on the list', 'Every set people have asked for has turned up. Ask for another below.')}
+      <div class="hero-actions"><button class="btn" data-action="have" data-id="${esc(x.id)}">I know where it is</button>${x.clips.map(setAt).filter(Boolean).slice(0, 3).map((s, i) => `<button class="btn" data-action="play" data-id="${s.id}">${icon('play')}Clip ${i + 1}</button>`).join('')}</div></li>`).join('')}</ul>` : empty('Nothing on the list', 'Every set people have asked for has turned up. Ask for another below.')}
     ${done.length ? `<section><h2>Turned up</h2><ul class="rows">${done.map((r) => setRow(r.hits[0])).join('')}</ul></section>` : ''}
     <section id="ask"><h2>Ask for a set</h2>
       <p class="quiet">Say who was playing and which night. It joins this list within a few hours, and the finder looks for it every day.</p>
