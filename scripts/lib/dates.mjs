@@ -102,8 +102,8 @@ function numbers(t, first) {
 }
 
 export function parseDate(text, first = '') {
-  // Derrick May is not a month, and "Trance 21" is no day.
-  const t = text.replace(/\b(derrick|brian|theresa|fiona|sophie|ricky|jason|imelda) may\b/gi, (x, a) => a + ' ###').replace(/\bmay\b(?= (?:the|contain|be)\b)/gi, '###');
+  // Derrick May is not a month, "Trance 21" is no day, and Back To 95 started in 2001.
+  const t = text.replace(/\b(derrick|brian|theresa|fiona|sophie|ricky|jason|imelda) may\b/gi, (x, a) => a + ' ###').replace(/\bmay\b(?= (?:the|contain|be)\b)/gi, '###').replace(/\bback ?(?:to|2) ?['’]?95\b/gi, (x) => x.replace('95', '##'));
   let m;
   const at = (m, rest) => ({ ...rest, span: [m.index, m.index + m[0].length] });
 
