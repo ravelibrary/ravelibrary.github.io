@@ -5,7 +5,7 @@
 const ANYWHERE = [
   /(?<!(?:\+|\b(?:set|mix|with|w|plus|inc|incl|including)\b).*)\binterviews?\b(?!.*\b(?:set|mix)\b)|\b(?:in discussion w|after talks?:|pre talk:|talks rave|lecture\b|untold story|rave history -|rave culture explained|line-?up review|vlog|behind the scenes|(?:the )?making of (?!a dj)|speed ?run|event walkthrough|festival walkthrough|warrior workout|red race|tweeka tv|infomercial|campaign launch|sent to prison|serial killer|held at gunpoint|poetry after dark)\b/i,
   /(?<!chain )(?<!chemical )\breactions?\b ?!|\breacts to\b/i,
-  /\becw\b/i,
+  /\becw\b|\brf online\b|\bhoroscope\b|\bpaintball\b|\bcharles mans.n\b|\bcielo drive\b|\bzodiac mindwarp\b|\bdaytona fever sensation\b|\byoga class\b/i,
   /\b(?:wkcr|rap attack|future flavas|rap exchange|stretch (?:&|and) bobbito)\b|\bmarley marl\b.*\b(?:wbls|in ?control|pete rock|recreates)\b|\bwbls\b.*\bmarley marl\b/i,
 ];
 
@@ -21,7 +21,7 @@ const ARCHIVES = [
 ];
 
 // People and shows that only talk, or make something else.
-const NOT_THESE = /^(?:nratv|the current|powerfuljre|city church|community church|windsor baptist|the victory channel|sarah_westall|the tulsi gabbard|bristol broadband|funhaus|revision 3|the daily zeitgeis|project moonbase|sasktel|lunar monkey|therealshookon3|akaku maui|wdis am|andy c\. ngo|soundtrack alley|highly combustible|mosaique fm|billboard battalion|matplaysgames|chicagoevent|chicago event|alles ?verschw|brother malachi|gilbert lachance|climbtalk|4cornersradio2|mondaynightflaw)/i;
+const NOT_THESE = /^(?:aa gaming|tom w \(tommy salami\)|dearly departed tours|el fumadero de quetz|lunatic astrology|nratv|the current|powerfuljre|city church|community church|windsor baptist|the victory channel|sarah_westall|the tulsi gabbard|bristol broadband|funhaus|revision 3|the daily zeitgeis|project moonbase|sasktel|lunar monkey|therealshookon3|akaku maui|wdis am|andy c\. ngo|soundtrack alley|highly combustible|mosaique fm|billboard battalion|matplaysgames|chicagoevent|chicago event|alles ?verschw|brother malachi|gilbert lachance|climbtalk|4cornersradio2|mondaynightflaw)/i;
 
 // Uncle Dugs numbers his days out, and posts whole sets and old videos beside them.
 const DIARY = /^(?:\d{2,3}(?:\.|\s[A-Z]{4,}\b)|[Ee][Pp] \d|PROBABLY THE|Rave Diaries)/;
