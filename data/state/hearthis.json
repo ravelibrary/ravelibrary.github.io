@@ -334,7 +334,66 @@
   "chasis makina sesion": "2026-12-26",
   "scorpia makina sesion": "2026-12-26",
   "doncaster warehouse rave": "2026-12-26",
-  "fantasy island skegness hardcore": "2026-12-26"
+  "fantasy island skegness hardcore": "2026-12-26",
+  "seduction hull topgroove 1999": "2026-12-27",
+  "galactica 1992 rave yorkshire": "2026-12-27",
+  "the venue spennymoor 1994": "2026-12-27",
+  "venue spennymoor lee foster stompin": "2026-12-27",
+  "oasis bishop auckland makina": "2026-12-27",
+  "oasis under 18s trixy mc jet": "2026-12-27",
+  "histeria makina newcastle mc": "2026-12-27",
+  "orbital prophecy makina techno t": "2026-12-27",
+  "esp supernova 1991 milwaukees rushden": "2026-12-27",
+  "leisurebowl stoke 1993 hardcore": "2026-12-27",
+  "leisurebowl longton rave": "2026-12-27",
+  "venue 44 mansfield 1994": "2026-12-27",
+  "storm rave brighton 1991": "2026-12-27",
+  "storm allnighter the event brighton 1992": "2026-12-27",
+  "sasha storm wakefield 1991": "2026-12-27",
+  "sunrise 88.75 fm 1989": "2026-12-27",
+  "markus schulz edge factor 1996": "2026-12-27",
+  "energy southend jungle 1995": "2026-12-27",
+  "energy palace hotel southend 1994": "2026-12-27",
+  "energy zürich hallenstadion 1995": "2026-12-27",
+  "energy rave zürich 1996": "2026-12-27",
+  "central park portsmouth 1991 rave": "2026-12-27",
+  "thunderdome manchester 1989": "2026-12-27",
+  "kaos promotions 1992 rave": "2026-12-27",
+  "hellraiser ulster hall belfast 1993": "2026-12-27",
+  "fusion festival lärz": "2026-12-27",
+  "fusion bachstelzen": "2026-12-27",
+  "fusion club münster": "2026-12-27",
+  "acid wars münster": "2026-12-27",
+  "hanger 13 ayr pavilion": "2026-12-27",
+  "fever blackpool funki b": "2026-12-27",
+  "return to fantasy island rave": "2026-12-27",
+  "amazon jungle tape pack 1995": "2026-12-27",
+  "amazon upfront 1994": "2026-12-27",
+  "club formation 1995 drum and bass": "2026-12-27",
+  "formation records tape pack": "2026-12-27",
+  "ravenation tape pack": "2026-12-27",
+  "ravenation 1998 hardcore": "2026-12-27",
+  "xcon 2 icon drum and bass": "2026-12-27",
+  "jungle slammer 1995": "2026-12-27",
+  "planet london 1997 drum and bass": "2026-12-27",
+  "euphoria club oblivion 1995": "2026-12-27",
+  "starlight aston villa 1992 rave": "2026-12-27",
+  "raven colchester 1992 rave": "2026-12-27",
+  "raven essex university 1992": "2026-12-27",
+  "oblivion great yarmouth tiffanys 1995": "2026-12-27",
+  "oblivion hardcore 2000 sharkey energy": "2026-12-27",
+  "nitrous the resurrection 1992 rave": "2026-12-27",
+  "the drome birkenhead 1995": "2026-12-27",
+  "dusk till dawn arcadia allnighter 1993": "2026-12-27",
+  "dangerous hastings pier 1996 jungle": "2026-12-27",
+  "boom great yarmouth 1992 rave": "2026-12-27",
+  "broken minds dance factory birmingham 2001": "2026-12-27",
+  "milwaukees bedford 1992 rave": "2026-12-27",
+  "steam rhyl 1996 hardcore": "2026-12-27",
+  "circus circus banbridge 1994": "2026-12-27",
+  "x-static bristol 1992 rave": "2026-12-27",
+  "cryptonite quantum leap 1993": "2026-12-27",
+  "spunky jailhouse hardcore": "2026-12-27"
  },
  "read": {
   "69": 4,
@@ -2853,9 +2912,44 @@
   "6400394ca9824deejayotiz": 4,
   "djlukewarm": 4,
   "chumisa": 4,
-  "ghxst-bunny": 4
+  "ghxst-bunny": 4,
+  "officialdjjayc": 4,
+  "waev4m": 4,
+  "sgvo": 4,
+  "mncedi-deejaymnc": 4,
+  "djzyko": 4,
+  "chillassounds-64b": 4,
+  "pday": 4,
+  "sirgado": 4,
+  "efunk-avenue": 4,
+  "tsitsa": 4,
+  "soundwavconcepts": 4,
+  "justkaytutu": 4,
+  "betomix-norberto-gutierrez": 4,
+  "prosperlwazi": 4,
+  "lungelo-tshabangu-u7": 4,
+  "robsta-sa": 4,
+  "christopher-t": 4,
+  "patrick-tshomokuti-c7": 4,
+  "lxwrence-mpete": 4,
+  "tcdjofficial": 4,
+  "phantom-tie": 4,
+  "carlos-binder": 4,
+  "dustydreams": 4
  },
  "runs": [
+  {
+   "started": "2026-12-27T15:56:05.245Z",
+   "requests": 178,
+   "added": {
+    "tracks": 91,
+    "hearthis": 293
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-27T16:15:13.067Z"
+  },
   {
    "started": "2026-12-27T14:55:57.121Z",
    "requests": 763,
@@ -2986,18 +3080,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-27T05:07:21.271Z"
-  },
-  {
-   "started": "2026-12-27T03:47:46.937Z",
-   "requests": 192,
-   "added": {
-    "tracks": 10,
-    "hearthis": 675
-   },
-   "notes": [
-    "HearThis stopped early: request budget or time used up"
-   ],
-   "finished": "2026-12-27T04:06:47.725Z"
   }
  ],
  "v": 2
