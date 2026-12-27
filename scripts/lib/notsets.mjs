@@ -32,4 +32,9 @@ const DIARY = /^(?:\d{2,3}(?:\.|\s[A-Z]{4,}\b)|[Ee][Pp] \d|PROBABLY THE|Rave Dia
 // Churches post their Sundays on Mixcloud too ("Temptation").
 const CHURCH = /sermons|(?:community|grace|cowboy|desertsprings|reddoor|mvc|family|faith|bible|baptist|hope|calvary|renewal|covenant)[\w .-]*ch(?:urch|apel)|gracechurch|fwbcollege|episcopal/i;
 
-export const notASet = (platform, title, by = '') => NOT_THESE.test(by.trim()) || CHURCH.test(by) || (/^run come follow uncle/i.test(by) && DIARY.test(title)) || ANYWHERE.some((re) => re.test(title)) || (/^(?:archive|odysee|youtube)$/.test(platform) && ARCHIVES.some((re) => re.test(title)));
+// Somebody at home playing a famous set's records again: "Recreations - Easygroove at Fantazia", "Fantazia Summertime 1992 (Tribute Mix) 2007".
+// A tribute set played out at a night of its own ("Ricta Tribute Set @ Core Blimey, 20th December 2014") is a set like any other.
+const AGAIN = /\bre-?creat(?:ed|ions?)\b(?! (?:cent(?:re|er)|areas?|grounds?|hall|park|complex|set fubar))(?<!\b(?:arts (?:&|and)|consumer|boom) recreation)/i, TRIBUTE = /\btribute (?:mix|set)\b/i;
+const remade = (t) => AGAIN.test(t) || (TRIBUTE.test(t) && !(/@|\blive\b|\bat\b/i.test(t) && /\b20(?:0[3-9]|[12]\d)\b|\d\d[./-]\d\d[./-][012]\d\b/.test(t) && !/(?:\b(?:19)?|')(?:8[7-9]|9\d)\b/.test(t)));
+
+export const notASet = (platform, title, by = '') => remade(title) || NOT_THESE.test(by.trim()) || CHURCH.test(by) || (/^run come follow uncle/i.test(by) && DIARY.test(title)) || ANYWHERE.some((re) => re.test(title)) || (/^(?:archive|odysee|youtube)$/.test(platform) && ARCHIVES.some((re) => re.test(title)));
