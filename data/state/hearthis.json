@@ -905,9 +905,73 @@
   "polarny": 4,
   "polipo.official": 4,
   "ppqtqrg7": 4,
-  "prince-noel": 4
+  "prince-noel": 4,
+  "progressive-house-classic": 4,
+  "protokol": 4,
+  "pshift6c": 4,
+  "pt4kcygv": 4,
+  "purplenoiz": 4,
+  "pushixx": 4,
+  "pz1013-7e": 4,
+  "pzach": 4,
+  "q7mdtfhk": 4,
+  "q9rv3mfc": 4,
+  "qpnv6gkh": 4,
+  "qqwkn4vg": 4,
+  "quartz-locker-23": 4,
+  "r3zmd8ph": 4,
+  "rage": 4,
+  "rainry": 4,
+  "ralf-ermann-jz": 4,
+  "rattler": 4,
+  "rave-qontroll": 4,
+  "rave-revolution": 4,
+  "raveon": 4,
+  "razorator": 4,
+  "rckyb7wl": 4,
+  "reggae-riddim-zone": 4,
+  "reminisence": 4,
+  "renegoesi": 4,
+  "richddt": 4,
+  "rick-floyd": 4,
+  "riips": 4,
+  "riotsarterdjuk": 4,
+  "rob-mathews-xi": 4,
+  "robert-bridges": 4,
+  "robert-verhoeven": 4,
+  "robtygett": 4,
+  "ron-anderson": 4,
+  "ross-djhttpshearthisat": 4,
+  "rq7vxzdt": 4,
+  "rvw2xzbv": 4,
+  "rx73xnfn": 4,
+  "sabotage1277": 4,
+  "sammysam-andhim": 4,
+  "sbradyman": 4,
+  "schemeboy": 4,
+  "schilfman-3f": 4,
+  "scorpsbtinternet.com": 4,
+  "scotty": 4,
+  "sebastian-szewczyk-kosti-8u": 4,
+  "sebastianbayne": 4,
+  "secikipl-6e": 4,
+  "selector-chalice-dubeast": 4,
+  "selector-izzoh-ft-denali-kevo-mixes.com": 4,
+  "sergio-pc-q8": 4
  },
  "runs": [
+  {
+   "started": "2026-12-27T00:47:15.508Z",
+   "requests": 611,
+   "added": {
+    "tracks": 656,
+    "hearthis": 1467
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-27T01:47:17.781Z"
+  },
   {
    "started": "2026-12-26T23:47:03.683Z",
    "requests": 624,
@@ -1032,15 +1096,6 @@
     "hearthis failed: Unexpected end of JSON input"
    ],
    "finished": "2026-12-26T12:10:23.283Z"
-  },
-  {
-   "started": "2026-12-26T11:11:01.509Z",
-   "requests": 48,
-   "added": {},
-   "notes": [
-    "hearthis failed: Unexpected end of JSON input"
-   ],
-   "finished": "2026-12-26T11:12:53.902Z"
   }
  ],
  "v": 2
