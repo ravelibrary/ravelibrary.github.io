@@ -10,7 +10,10 @@ import { notShow, wasOut } from './lib/podcasts.mjs';
 import { songs } from './lib/songs.mjs';
 import { cleanTracks } from './lib/tracks.mjs';
 import { notASet } from './lib/notsets.mjs';
-import { namesakes, saysElse } from './lib/namesakes.mjs';
+import { otherMusic } from './lib/tags.mjs';
+import { settle } from './lib/dates.mjs';
+import { letters, mend } from './lib/letters.mjs';
+import { namesakes, placeIn, saysElse } from './lib/namesakes.mjs';
 import { pack, playsHere } from './lib/pack.mjs';
 import { apart, copies, pieceOf, pieceName, samePiece } from './lib/piece.mjs';
 import fs from 'node:fs';
@@ -48,10 +51,17 @@ const TEAMS = "bulls|lakers|celtics|hornets|suns|clippers|heat|hawks|cavaliers|k
 const GAME = new RegExp(`\\b(?:${TEAMS})\\b.*(?:@|\\bat\\b|\\bvs\\b).*\\b(?:${TEAMS})\\b`, 'i');
 const NOT_RAVES = /\bfull game\b|\b(?:nba|nfl|mlb|nhl|njpw|ajpw|wwf|wwe|wcw|wsba)\b|-(?:SWS|WAR|FMW|UWF)-|\bcommencement\b|nick ?@ ?nite|cartoon ?network|iron chef|miss universe|hawaii five|\bvhs tape\b|\bfamily channel\b|\bcnn\b|\bklas-tv\b|news coverage|murphy brown|\bbalto\b|siggraph|digibarn|model competition|virtual worlds|crap from the past|john lennon|hurricane benefit|jazz in the city|\b9\/11\b|bands playing|rhyme time songs|\bSAC@LAL\b/i;
 const BANDS = /\b(?:depeche mode|velvet underground|oasis - |guano apes|fugazi|reverend horton heat|set fire to flames|the ?blivets|ingrates|kazumi watanabe|nerorgasmo|hungry jack|iration ?vibration|garbage - live|madonna live|bowie live|sonny corleone|klaus schulze|industree|the rapture)\b/i;
-function archiveOk(r, title, key) {
+// "Philip @ Carat 2001-07-22" and "Prunk @ Awakenings "Festival 2016"": straight after the @ comes a night we list, and then its date.
+const spots = new Map(parser.events.map((e) => [e.id, e]));
+const atNight = (r, title) => { const at = title.split(/\s@\s+(?:the )?["'(]*/i).pop(); return title.includes(' @ ') && r.date?.length === 10 && r.events.some((id) => spots.get(id)?.res.some((re) => { re.lastIndex = 0; const m = re.exec(at) || (re.lastIndex = 0, re.exec('@ ' + at)); return m && m.index <= 2; })); };
+// "1993-05-07 - Ratty feat. Connie @ BPM Management - Club Kinetic (1st Birthday Special)": how one careful collector names his files.
+const BY_THE_BOOK = /^(?:\[master\] )?(?:19[89]\d|20[012]\d)-\d\d-\d\d - [^@]{2,}(?: feat\. [^@]+)? @ (?!club fg)/i;
+function archiveOk(r, title, key, by = '') {
   if (!r || NOT_MUSIC.test(title) || OTHER_SCENES.test(title) || NOT_RAVES.test(title) || GAME.test(title) || /^mm-live-at-/.test(key)) return false;
   if ([...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()))) return true;
-  if (ARCHIVE_JUNK.test(title) || BANDS.test(title)) return false;
+  if (BANDS.test(title)) return false;
+  if ((BY_THE_BOOK.test(title) || (/\b(?:live|retro) ?sets\b/i.test(by) && r.date?.length === 10) || atNight(r, title)) && !/\blive at\b|\bon \d{4}-|\bbar on\b|\bhall\b.*\b(?:NY|MA|NH|VT)\b/i.test(title)) return true;
+  if (ARCHIVE_JUNK.test(title)) return false;
   if (/\blive at .{2,90}? on (?:19|20)\d\d-\d\d-\d\d\b/i.test(title)) return false;
   if (r.events.every((id) => id === 'other' || id.startsWith('a-')) && (BAND_NIGHT.test(title) || BAND_FILES.test(key.split('/')[0]) || (r.year && r.year < 1985))) return false;
   if (/(?:,|\s)\s?(?:NY|NYC|NJ|CA|PA|OH|TX|FL|MA|IL|MI|WA|CT|MD|VA|NC|GA|CO|MN|WI|AZ)\b/.test(title)) return false; // American bands, not British raves
@@ -66,7 +76,11 @@ function archiveOk(r, title, key) {
 // Mixes made at home, competition entries, albums and radio shows often carry an event's name.
 // They are left out unless a DJ or MC we know is named, and the plainest cases are left out either way.
 const NOT_A_NIGHT = /\b(?:comp(?:etition)?(?: entry)?|contest|entry|warm ?up mix|(?:gold|colou?r|special|anthem|promo|tribute|classics?|festival|summer|winter|easter|halloween|birthday|year|studio|home|vinyl|dj|mini|guest|exclusive) ?mix|mix 20\d\d|megamix|mix ?tape|podcast|homage|memories|in memory|respect to|inspired|history of|best of|experience mix|take ?over|weekend warmup|harder faster|show \d+|(?:stream|streaming) show|park sess?ions?|promo|playlist|music video|throwback|days\.{2,}|soundtrack|preview|teaser|radio|\w+radio|\w*fm)\b|\bmix\)?$|^mix\b/i;
-const NEVER = /\b(?:full album|un-?mixed|official (?:music )?(?:video|audio)|after ?movie|trailer|mixed by|audiobook|sound ?track|ost|karaoke|dj comp(?:etition)?|contest entry|mix (?:comp|contest)|essential selection|at home 202\d|virtual festival|club classics vol(?:ume)? ?\d|(?:only|art) after dark|dj takeover (?:deep dish|fatboy|paul|carl|tiesto))\b/i;
+const NEVER = /^(?!.*\blive\b).*\brel (?:19|20)\d\d\b|special for @|\b(?:quarantine (?:sessions?|sets?|mix(?:es)?)|full album|un-?mixed|official (?:music )?(?:video|audio)|after ?movie|trailer|mixed by|audiobook|sound ?track|karaoke|dj comp(?:etition)?|contest entry|mix (?:comp|contest)|essential selection(?!.*\blive (?:at|@|from))|at home 202\d|virtual festival|club classics vol(?:ume)? ?\d|(?:only|art) after dark|dj takeover (?:deep dish|fatboy|paul|carl|tiesto))\b/i;
+// The music from a film or a game. The Ost in "Aufschwung Ost" is a club in Kassel.
+const SCORE = (t) => /\bOST\b/.test(t) && !/aufschwung|klangschule|mauer|open ?air|club ost|\bpro ost\b|@/i.test(t);
+// Somebody at a place on a day, whatever else the title says: "Dj CP live @ Balmoral - History Of Trance - on 28.03.2014".
+const ON_A_NIGHT = (t, day) => day && /@\s*\p{L}|\blive (?:at|from|in)\b/iu.test(t) && !/\b(?:\w*radio\w*|\w*fm|stream\w*|shows?|episodes?|podcasts?|comp|competition|contest|(?:promo|warm ?up|guest|gold|vinyl) ?mix|mix ?tape|mixed by|at home|virtual|promo|memories|session \d+)\b/i.test(t);
 // Weekly radio shows and podcasts, dated like a night out.
 const RADIO = /^on air:|\bfrantic search\b|\bkinetic south\b|\bfonar\W+atmosphere|\bon party ?931|\bon ktu\b|good times at home|\bgiant 45 -|\brinse ?fm\b|\bteilekind\b|drive (?:@|at) (?:five|5)\b|chronique one nation|galaxy music for an|originally aired|mastermixers|pounding power hour|\blaptop dj\b|\bphase \d+ ?-+ ?(?:dj )?melvin|\bfire it up \d|^the next chapter|- the next chapter 20|christopher lawrence - rush hour|field trip\W+\d|berlin home office|dance department radio|adult music \(|top 50 -|dubstep feed|x-?fade dj-?night|\bbeachgrooves\b|bassdrive\.com|\bmfbas\b|\baz ?sessions\b|nocnytrans\b|\betc2?, wnur|programa\b.*tendance|tendance\b.*programa/i;
 // Others now and then carry a set from a real night, "1Xtra Bass Week @ Fez Club", and that one stays.
@@ -76,33 +90,68 @@ const onAir = new RegExp(`\\b(?:${ON_AIR})\\b`, 'i'), onThatShow = new RegExp(`(
 const SOMEWHERE = /\b(?:arena|dome|civic|auditorium|(?:town|city|festival|exhibition|concert|music|great|market) hall|halle|night ?club|academy|ballroom|warehouse|theat(?:re|er)|stadium|expo|cent(?:re|er)|lounge|aquarium|gallery|terrace|beach|park|pier|festival|locomotive|zouk|ushua[iï]a|amnesia|privilege|pacha|space,? ibiza|dc-?10|marquee|avalon|ruby skye|webster hall|cielo|yost|guvernment|ministry of sound|gatecrasher|creamfields|dance valley|mysteryland|tomorrowland|ultra music|(?:birthday|xmas|christmas) party|twisted pepper|twilo|tresor|fabric|\(club (?!fg|life)|club (?!fg|life|mix|set|show|session)[a-z]{3,})\b|, ?(?:u\.?s\.?a|e\.u\.a|uk|england|scotland|ireland|germany|holland|netherlands|belgium|spain|italy|poland|czech republic|australia|canada|mexico|argentina|brazil)\b/i;
 const onlyOnAir = (t) => { const rest = onAir.test(t) ? t.replace(onThatShow, ' ') : ''; return !!rest && !/@|\blive (?:at|from|in)\b|\brecorded\b/i.test(rest) && !SOMEWHERE.test(rest); };
 const COMPILED = /\bministry of sound\b.{0,6}\bthe annual\b|^(?!.*@).*\btrance nation\b|global underground\b.*\bcd ?\d|\bclubland\b.*\bcd ?\d|\bravebase phase\b|\bhappy rave \(cd|\bhardcore \((?:19|20)\d\d\).*\bcd ?\d|\buk makina vol|\bthe uk hardcore files\b|\bhardstyle vol \d+ by\b|\bthe darkside vol \d/i;
+// Albums from the shops: "Gatecrasher: Wet - CD2 - (1999)", "Various – I Love Techno 5 (Full Compilation) 1998". The library is for sets that
+// were played to a crowd. Clubs and raves that sold their own nights on CD (Maximes, Vibealite, Slammin' Vinyl) are another matter.
+const ALBUM = new RegExp([
+  '\\u200e\\s*[–—-]', // the way a record is written up in a shop's list
+  '(?<!\\bspecial )\\bcompilation\\b(?! of\\b| box|.{0,14}\\bpack\\b)', '\\((?:cd|cassette)s?,? ?(?:mixed|album)(?: \\d)?\\)', '\\bcd ?\\d? ?mixed\\b', '\\bfull eps?\\b', '\\(\\d ?cds?\\b', '^(?:\\d+\\W+)?va\\b', '^various\\b', '^\\d{4}\\s+va\\b',
+  '\\bmix collection\\b', '\\bmasters? series\\b', '\\bsven v(?:ä|a|ae)th in the mix\\b', '\\bglobal underground\\b', '\\bhouse collection\\b', '\\bministry\\b.{0,16}\\b(?:presents|sessions?(?! live)|fitness)\\b', '\\brunning trax\\b', '\\bmixed on digital\\b',
+  '\\bsounds? of (?:the )?detonator\\b', '\\b(?:moondance|world dance|pure silk|creamfields)\\b.{0,24}\\balbum\\b(?! launch)', '\\bunited dance (?:presents|pres|vol(?:ume)?\\.?\\s?\\d)', '\\bslammin\\W* vinyl\\b.{0,20}\\bpresents?\\b.{0,12}\\b(?:absolute|hardcore anthems)\\b', '\\bhardcore heaven\\b.{0,30}\\bcd ?(?:\\d|one|two|three)\\b',
+  '\\bdreamscape vol(?:ume)?\\.?\\s?\\d\\b.*\\bcd ?\\d', '\\bhardcore til+ i die\\b.*\\b(?:cd|disc) ?(?:\\d|one|two|three)\\b', '\\bfantazia\\b.*\\b(?:british|summer|club) anthems\\b', '\\bhardcore nation \\d', '\\bbonkers \\d{1,2}(?!\\d)(?!.*\\b(?:pack|tour|night|live)\\b)', '\\bthunderdome\\b.*\\bfull cd\\b', '\\bpure trance anthems\\b',
+  '\\b(?:gatecrasher|gods ?kitchen|cream(?:fields)?|renaissance|slinky|ministry of sound|thunderdome|nature one|love ?parade|street ?parade|sensation|pacha|hed ?kandi|euphoria|clubland|perfecto|bedrock|global gathering|tresor|time warp|scorpia|chasis|xque|cherry ?moon|bonzai|la rocca|i love techno|i love trance|qlimax|defqon\\.?1?|q-?base|decibel|dominator|masters of hardcore)\\b.*\\b(?:cd|disc|disk) ?(?:\\d|one|two|three)\\b',
+  '\\b(?:cd|disc|disk) ?(?:\\d|one|two|three)\\b.*\\b(?:gatecrasher|gods ?kitchen|creamfields|renaissance|ministry of sound|thunderdome|love ?parade|street ?parade|sensation)\\b', '^[^()]{2,50} - \\((?:19|20)\\d\\d\\) .*\\bcd ?\\d\\b',
+].join('|'), 'i');
+const BOUGHT = new Set(['old_skool_trance', 'trancevault99', 'musicasdiscotecaanos90', 'mda90s - parte 1', 'mda90s - parte 2', 'mda90s - parte 3', 'thunderdome_compilations', 'house&trance', 'terminalvelocitymusic', 'jpereyra', 'happy hardcore united']);
+// Mixes made at home for a night that is coming up or gone, promo mixes, weekly shows and podcasts, from the years when anybody could post one.
+const HOME_MADE = /\b(?:warm ?-?up mix|pre-?mix|(?:tribute|promo|studio|bedroom|guest|exclusive|cover|podcast|birthday|classics|anniversary|bank holiday|party|gym|workout|running|summer|winter|spring|autumn|new year'?s?|xmas|christmas|halloween|easter|monthly|weekly|vinyl|retro) mix(?:es|tape)?|mega ?-?mix(?:es)?|mini ?-?mix(?:es)?|radio ?show|radioposhow|podcasts?|label (?:spotlight|mix)|episode ?#?\d+|ep\.? ?#?\d{1,3}|s\d\de\d\d|tribute (?:to|series|set)|(?:my|a|special|live session) tribute|vibes #\d+|at home sessions?|home sessions?|dj mix \d|mix of the week|(?:on air|le7els|identity|clublife|club life) ?#?\d{3})\b|^just .{3,45}#\d+/i;
+// But "Q-dance episode 77" and "Innovation Podcast 30" are sets off the night itself.
+const OUT_THERE = /@|\blive (?:at|from|in|@|on stage|sets?|pa|recording|stream|podcast)\b|\brecorded\b|\bliveset|\btape ?(?:pack|\d)|\bside ?[ab12]\b|\bq-?dance (?:presents:? )?episode|\binnovation podcast|\bmusic is revolution\b|\bat home\b|\bset (?:from|at)\b|\bfrom the vault\b|\bretro mixes vol|\bboat party\b/i;
 // Reggae sound clashes, taped live and dated like a rave, from people who collect nothing else.
 const OTHER_TAPES = new Set(['mikeyglamouraudio', 'ras_smack', 'owendonalds', 'baronturbo']);
+// The uploader's own tags say it is somebody talking, a band on stage, or a soul or rock night that only shares a name with one of ours
+// ("Fusion", "The Edge", "Back to the Future"). These nights did have other kinds of music on.
+const PLAYS_ALL = new Set('boomtown mysteryland creamfields nature-one bang-face ministry-of-sound fabric sankeys twice-as-nice clockwork-orange hr3-clubnight innercity jungle-mania'.split(' '));
+function notOurs(r, it) {
+  const music = otherMusic(it.t), ours = r.events.filter((id) => id !== 'other' && !id.startsWith('a-')), known = [...r.djs, ...r.mcs].filter((n) => knownNames.has(n.toLowerCase()));
+  if (!music) return false;
+  if (music === 'talk') return !/\b(?:set|mix)\b/i.test(it.n);
+  if (ours.length) return r.confidence < 2 && !ours.some((id) => PLAYS_ALL.has(id)) && !/\bfusion festival\b/i.test(it.n) && !(music === 'other' && known.some((n) => / /.test(n) && !/^dj /i.test(n)));
+  return music === 'band' && !known.length && !/\b(?:dj|deejay)\b/i.test(it.n);
+}
 const refused = []; // uploads whose title didn't say enough, looked at again once we know who uploads what
 const OPEN = new Set(['mixcloud', 'youtube', 'hearthis']);
 function addFrom(platform, key, it, extra = {}, keen = false, last = false) {
   stats.raw++;
   if (it.dead) { stats.dead++; return; }
   if (OTHER_TAPES.has((it.u || '').toLowerCase())) { stats.noMatch++; return; }
+  it = { ...it, n: letters(mend(it.n)), u: mend(it.u || '') };
   const r = parser.parse({ title: it.n, uploader: it.u, tags: it.t || [], keen, collector: keen || Boolean(it.k), keepAll: (platform === 'archive' && Boolean(it.ka)) || (platform === 'mixcloud' && keepAll.has((it.u || '').toLowerCase())) });
   if (!extra.confidence && platform !== 'archive' && (RADIO.test(it.n) || COMPILED.test(it.n) || (onlyOnAir(it.n) && !r?.events.some((id) => id !== 'other' && !id.startsWith('a-'))))) { stats.radio = (stats.radio || 0) + 1; return; }
   if (!last && OPEN.has(platform) && !Object.keys(extra).length && (!r || r.fallback)) { refused.push([platform, key, it, Boolean(r)]); if (!r) stats.noMatch++; return; }
   if (!r && !extra.events) { if (!last) stats.noMatch++; return; }
   if (notASet(platform, it.n, it.u)) { stats.notSets = (stats.notSets || 0) + 1; return; }
+  if (platform === 'mixcloud' && r && !extra.confidence && notOurs(r, it)) { stats.otherMusic = (stats.otherMusic || 0) + 1; return; }
+  if (!extra.confidence && r) {
+    const day = r.date?.length === 10, live = OUT_THERE.test(it.n);
+    if (!live && !day && (ALBUM.test(it.n) || BOUGHT.has(it.u.toLowerCase()) || (it.u === 'martin-green3' && /\(cd ?\d\)/i.test(it.n) && !/\bb2b\b/i.test(it.n)))) { stats.albums = (stats.albums || 0) + 1; return; }
+    if (!live && !(r.year && r.year < 2004) && HOME_MADE.test(it.n)) { stats.homeMade = (stats.homeMade || 0) + 1; return; }
+  }
   if (!extra.confidence && r && !r.trusted) {
     const named = [...r.djs, ...r.mcs].some((n) => knownNames.has(n.toLowerCase()));
     const era = r.year && r.year <= 2012;
-    if (NEVER.test(it.n) || (!named && !era && NOT_A_NIGHT.test(it.n))) { stats.notLive = (stats.notLive || 0) + 1; return; }
+    if (NEVER.test(it.n) || SCORE(it.n) || (!named && !era && NOT_A_NIGHT.test(it.n) && !ON_A_NIGHT(it.n, r.date?.length === 10))) { stats.notLive = (stats.notLive || 0) + 1; return; }
   }
-  if (platform === 'archive' && !archivePacks.has(key.split('/')[0]) && !extra.events && (!archiveOk(r, it.n, key) || r.confidence === 0)) { stats.noMatch++; return; }
-  const base = r || { events: [], edition: null, date: null, year: null, part: null, arena: null, venue: null, city: null, djs: [], mcs: [], genres: [], confidence: 1, trusted: false };
+  if (platform === 'archive' && !archivePacks.has(key.split('/')[0]) && !extra.events && (!archiveOk(r, it.n, key, it.u) || r.confidence === 0)) { stats.noMatch++; return; }
+  // An account that belongs to one night doesn't put its name in the title: "Dj Red Mc Stompin" on The New Monkey's own page.
+  const base = r || { ...parser.parse({ title: it.n, uploader: it.u, tags: [], keepAll: true, near: [] }), events: [], genres: [], confidence: 1, trusted: false };
   const s = {
     id: shortId(platform, key), platform, key, title: it.n.trim(), uploader: it.u || '', duration: it.l || 0,
-    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || it.fn || it.z || '', tags: it.t || [], byHand: Boolean(it.pin) || (platform === 'archive' && archivePacks.has(key.split('/')[0])), ...base, ...extra,
+    picture: it.p || '', plays: it.pc || 0, added: it.f || '', embed: it.id || it.fn || it.z || '', tags: it.t || [], up: it.c || '', byHand: Boolean(it.pin) || (platform === 'archive' && archivePacks.has(key.split('/')[0])), ...base, ...extra,
   };
   if (s.date && !s.year) s.year = +s.date.slice(0, 4);
   const o = overrides[s.id];
   if (o) { if (o.hide) { stats.hidden++; return; } Object.assign(s, o); }
+  if (extra.date || extra.year || o?.date || o?.year) s.dateSaid = true; // from the page it came off, or put right by hand
   sets.push(s);
 }
 
@@ -128,7 +177,7 @@ const archiveNotes = readJson('data/state/archive.json', {});
 const misread = new Set(Object.entries(sources.archive?.again || {}).filter(([id, v]) => archiveNotes.again?.[id] !== v).map(([id]) => id));
 for (const [key, it] of Object.entries(readRaw('archive'))) if (!it.multi && (it.fn || key.includes('/')) && !misread.has(key.split('/')[0])) {
   // Some collectors number their files and sign them: "602-Jumping Jack Frost w/ MC-Helter Skelter (...)-KMA".
-  addFrom('archive', key, { ...it, n: it.n.replace(/^\d{2,4}-(?=[A-Z])/, '').replace(/-(?:\d+kbps-)?KMA(?=\s|$)/i, '') }, it.v ? { venue: it.v } : {});
+  addFrom('archive', key, { ...it, n: it.n.replace(/^\d{2,4}-(?=[A-Z])/, '').replace(/-(?:\d+kbps-)?KMA(?=\s|$)/i, '').replace(/[ _]\d{2,3}[ _]\d{6,10}(?:[ _](?:joint )?(?:stereo|single channel|dual channel|mono)\b.*)?$/i, '') }, it.v ? { venue: it.v } : {});
 }
 // Podcasts are mostly talk and radio shows, so a title has to read like a set recorded out somewhere.
 for (const it of Object.values(readRaw('podcasts'))) if (!it.dead) {
@@ -209,7 +258,9 @@ for (const entry of manualList) {
   if (extra.date) { extra.year = +String(extra.date).slice(0, 4); if (String(extra.date).length === 4) extra.date = null; } // only the year is known
   const existing = sets.findIndex((s) => s.platform === info.platform && s.key === info.key);
   if (existing !== -1) sets.splice(existing, 1);
-  addFrom(info.platform, info.key, it, extra);
+  // Whoever put it up has said it isn't to be played on other sites ("away"), so it opens on its own page. Old links to it still work.
+  if (entry.away && info.platform === 'soundcloud') addFrom('web', 'soundcloud.com/' + info.key, it, { ...extra, was: [info.platform[0], info.key] });
+  else addFrom(info.platform, info.key, it, extra);
 }
 
 // Events read from titles: the ones with enough sets become events of their own, the rest are filed as "Other nights".
@@ -217,29 +268,35 @@ const PALETTE = [['#FF4D97', '#FFD84A'], ['#3FE0D0', '#7A5CFF'], ['#FF7A3D', '#F
 // Tidy the guessed names first. A name that is really a DJ, a station or the uploader goes to
 // "Other nights", and a name that is a longer form of another one ("Warning 4th Birthday") joins
 // the plain event ("Warning") with the rest kept as the night's name.
-const EDITION = /^[("'\s]*(?:\d|[ivx]+\b|(?:birthday|b-?day|anniversary|special|festival|party|opening|closing|reunion|nye|new year|xmas|christmas|halloween|easter|summer|winter|spring|autumn|presents?|pres|vs?|part|vol(?:ume)?|weekender|on tour|tour|allnighter|all nighter)\b)/i;
+const EDITION = /^[("'\s]*(?:\d|[ivx]+\b|(?:birthday|b-?day|anniversary|special|festival|party|opening|closing|reunion|nye|new year|xmas|christmas|halloween|easter|summer|winter|spring|autumn|presents?|pres|vs?|part|vol(?:ume)?|weekender|on tour|tour|arena|allnighter|all nighter)\b)/i;
 const autoKey = (n) => n.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const NOT_EVENTS = new Set(['hardcore', 'arena', 'bangkok', 'dizzyuk', 'uncle dugs', 'melvin', 'hcore', 'reload', 'north radical', 'jungle', 'old skool', 'oldskool', 'live', 'rave', 'techno', 'house', 'drum & bass']);
 const isNotEvent = (n) => NOT_EVENTS.has(n.toLowerCase()) || knownNames.has(n.toLowerCase()) || /\b(?:fm|radio|b2b)\b/i.test(n) || /^(?:uk rave (?:mix)?tapes|rave library online|rave ?downloads|rave preservation|rave archive|175bpm|golden era|media timeline|t saturday night|warehouse|bagleys?|the leisurebowl|sanctuary|planet|retro|code|void)\b/i.test(n) || /^(?:dj|mc)\b/i.test(n) || /\s&\s(?:steal|def)\b/i.test(n);
 // Other ways of writing a night, words that are no night, and radio shows (data/nights.json).
 const written = readJson('data/nights.json', { not: [], shows: [], same: {} });
 const lower = (list) => new Set(list.map((n) => n.toLowerCase()));
-const noNight = lower(written.not), shows = lower(written.shows);
+const noNight = lower(written.not), shows = lower(written.shows), onRadio = lower(written.radio || []);
 const sameNight = new Map(Object.entries(written.same).flatMap(([to, list]) => [to, ...list].map((n) => [n.toLowerCase(), to])));
 const tidyNight = (n) => {
-  n = n.replace(/[~\s]+$/, '').replace(/\.mp3$/i, '').replace(/^['"‘“]+|['"’”]+$/g, '').replace(/\s+(?:on|at|in|with|and|by)$/i, '').trim();
+  n = n.replace(/[~\s([/]+$/, '').replace(/\.mp3$/i, '').replace(/^['"‘“]+|['"’”]+$/g, '').replace(/\s+(?:on|at|in|with|and|by)$/i, '').trim();
   if (/[)\]]$/.test(n) && !/[([]/.test(n)) n = n.slice(0, -1).trim(); // "... Belgium)"
   return (/^([^,]{3,}),(?=\S)/.exec(n) || [n, n])[1].trim(); // "Twilo,NYC"
 };
 const billed = new Map(); // somebody on other people's bills is a person, not a night
-for (const s of sets) if (!s.autoName) for (const d of s.djs) billed.set(d.toLowerCase(), (billed.get(d.toLowerCase()) || 0) + 1);
+for (const s of sets) if (!s.autoName && s.confidence) for (const d of s.djs) billed.set(d.toLowerCase(), (billed.get(d.toLowerCase()) || 0) + 1);
+const asNight = new Map(); // unless far more titles have it as the night: "Chocolate" and "Lush" are clubs
+for (const s of sets) if (s.autoName) { const k = tidyNight(s.autoName).toLowerCase(); asNight.set(k, (asNight.get(k) || 0) + 1); }
+const somebody = (low) => billed.get(low) >= 4 && billed.get(low) >= (asNight.get(low) || 0) / 4;
+const listed = new Map(parser.events.map((e) => [e.id, e])), says = (list, s) => (list || []).some((re) => re.test(s.title));
+const notThat = (id, s) => { const e = listed.get(id); return Boolean(e) && (says(e.nots, s) || says(e.elses, s)); }; // the title says it is not that night
+for (const s of sets) if (s.elsewhere) { s.edition ||= placeIn(s.title) || s.autoName || null; s.events = ['other']; s.autoName = null; }
 for (const s of sets) if (s.autoName) {
   s.autoName = tidyNight(s.autoName);
   const low = s.autoName.toLowerCase(), to = sameNight.get(low);
   if (shows.has(low) && !SOMEWHERE.test(s.title)) s.gone = true;
-  else if (to?.startsWith('=')) { s.events[0] = to.slice(1); s.autoName = null; }
-  else if (!s.autoName || noNight.has(low) || (billed.get(low) >= 4 && !sameNight.has(low))) { s.autoName = ' '; s.autoDrop = true; }
-  else { if (to) s.autoName = to; if (isNotEvent(s.autoName)) s.autoDrop = true; }
+  else if (to?.startsWith('=')) { if (notThat(to.slice(1), s)) s.autoDrop = true; else { s.events[0] = to.slice(1); s.autoName = null; } }
+  else if (!s.autoName || noNight.has(low) || (somebody(low) && !sameNight.has(low))) { s.autoName = ' '; s.autoDrop = true; }
+  else { if (to) s.autoName = to; if (!onRadio.has(s.autoName.toLowerCase()) && isNotEvent(s.autoName)) s.autoDrop = true; }
 }
 // Towns turn up in several languages, with the country tacked on, or as the name of a club.
 {
@@ -261,11 +318,11 @@ for (const s of sets) if (s.autoName) {
 {
   const tally = new Map();
   for (const s of sets) if (s.autoName && !s.autoDrop) { const k = s.autoName.toLowerCase(); tally.set(k, (tally.get(k) || 0) + 1); }
-  const curated = parser.events.filter((e) => !e.auto && !e.exact && e.id !== 'other').map((e) => ({ id: e.id, name: e.name.toLowerCase() }));
+  const curated = parser.events.filter((e) => !e.auto && !e.exact && e.id !== 'other').map((e) => ({ id: e.id, name: e.name.toLowerCase(), alsos: e.alsos || [] }));
   const bases = [...tally.entries()].filter(([k, n]) => n >= 8 && k.length >= 4).map(([k]) => k).sort((x, y) => x.length - y.length);
   for (const s of sets) if (s.autoName && !s.autoDrop) {
     const low = s.autoName.toLowerCase();
-    const cur = curated.find((c) => c.name.length >= 5 && low.startsWith(c.name + ' '));
+    const cur = curated.find((c) => c.name.length >= 5 && low.startsWith(c.name + ' ') && (c.name.includes(' ') || EDITION.test(low.slice(c.name.length + 1)) || c.alsos.some((re) => re.test(low.slice(c.name.length + 1)))) && !notThat(c.id, s)); // "Sunrise 1989", never "Sunrise Festival"
     // A one-word name only takes in "Tunnel 5th Birthday", never "Tunnel Vision", and nothing that is a regular night itself.
     const base = cur || tally.get(low) >= 8 ? null : bases.find((b) => b !== low && low.startsWith(b + ' ') && (b.includes(' ') || EDITION.test(low.slice(b.length + 1))));
     if (!cur && !base) { s.events[0] = 'a-' + autoKey(s.autoName); continue; }
@@ -289,15 +346,35 @@ for (const [id, names] of autoCount) {
   if (total < 8) continue;
   const name = tidy([...names.entries()].sort((a, b) => b[1] - a[1])[0][0]);
   const h = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  autoEvents.push({ id, name, colors: PALETTE[h % PALETTE.length], n: total });
+  autoEvents.push({ id, name, colors: PALETTE[h % PALETTE.length], n: total, ...(onRadio.has(name.toLowerCase()) ? { group: 'radio' } : {}) });
 }
 const kept = new Set(autoEvents.map((e) => e.id));
 for (const s of sets) if (s.autoName && (s.autoDrop || !kept.has(s.events[0]))) {
   s.events = ['other'];
   if (s.autoName.trim()) s.edition = s.edition ? `${tidy(s.autoName)}: ${s.edition}` : tidy(s.autoName);
 }
+// A regular night whose name is two words or more counts wherever it stands in a title, not only after an "@": "Oscar Mulero - Live - Space of Sound 1998".
+{
+  const plain = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), loose = lower(written.loose || []), named = new Map();
+  for (const e of autoEvents) { const p = plain(e.name); if (p.length >= 10 && p.split(' ').filter((w) => w.length > 1).length >= 2 && !/^the \S+$/.test(p) && !loose.has(e.name.toLowerCase())) named.set(p, e); }
+  const any = new RegExp(`(?:^| )(${[...named.keys()].sort((a, b) => b.length - a.length).join('|')})(?= |$)`); let n = 0;
+  if (named.size) for (const s of sets) if (s.events[0] === 'other' && !s.elsewhere && (s.djs.length || s.mcs.length)) {
+    const m = any.exec(plain(s.title)); if (!m) continue;
+    const e = named.get(m[1]); s.events = [e.id]; e.n++; n++;
+    if (s.edition) s.edition = s.edition.split(/:\s+/).filter((x) => { const p = plain(x); return !(p.startsWith(m[1]) || (p.length > 4 && plain(e.name).startsWith(p))); }).join(': ') || null; // "Definition of Techno: Tor 3"
+    s.djs = s.djs.filter((d) => plain(d) !== m[1]);
+  }
+  log(`  ${n} more sets name one of the regular nights`);
+}
 autoEvents.sort((a, b) => b.n - a.n);
 autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CFF'] });
+
+// Dates that can be read two ways, and dates that can't be right.
+{
+  const { turned, mended, sold, undated } = settle(sets);
+  for (const s of sets) { if (s.notYet) s.confidence = 0; for (const k of ['notYet', 'dateHow', 'dateOther', 'dateAt', 'dateSure', 'dateSaid']) delete s[k]; }
+  log(`  turned round ${turned} dates and mended ${mended}. ${sold} went up before the night they name, and ${undated} more have a date that can't be right`);
+}
 
 // Clubs, radio shows and games that only share a name with one of our raves.
 {
@@ -424,7 +501,9 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
     if (group.length < 15) continue;
     const named = group.filter((s) => [...s.djs, ...s.mcs].some((n) => knownNames.has(n.toLowerCase()))).length / group.length;
     const era = group.filter((s) => s.year >= 1988 && s.year <= 2012).length / group.length;
-    if (named < 0.1 && era < 0.1) { for (const s of group) shows.add(s); log(`  left out ${group.length} uploads by ${group[0].uploader} (reads as a show, not ${group[0].events[0]})`); }
+    // "PCP @ Balmoral 13-07-2012": a resident nobody has on a list yet, and still a night out.
+    const out = group.filter((s) => s.date?.length === 10 && /@|\blive (?:at|from|in)\b|\bp\d\b/i.test(s.title)).length / group.length;
+    if (named < 0.1 && era < 0.1 && out < 0.5) { for (const s of group) shows.add(s); log(`  left out ${group.length} uploads by ${group[0].uploader} (reads as a show, not ${group[0].events[0]})`); }
   }
   if (shows.size) { for (let i = sets.length - 1; i >= 0; i--) if (shows.has(sets[i])) sets.splice(i, 1); stats.shows = shows.size; }
 }
@@ -490,7 +569,7 @@ autoEvents.push({ id: 'other', name: 'Other nights', colors: ['#7A5CFF', '#3F8CF
   for (const role of ['djs', 'mcs']) {
     const held = new Map([...artists[role === 'djs' ? 'mcs' : 'djs'], ...artists[role]].filter((n) => !apart.has(n.toLowerCase())).map((n) => [letters(n), n])); // this role's own list has the last say
     const spelt = new Map();
-    for (const s of sets) for (const n of s[role]) if (!apart.has(n.toLowerCase())) { const k = letters(n); if (!spelt.has(k)) spelt.set(k, new Map()); const m = spelt.get(k); m.set(n, (m.get(n) || 0) + 1); }
+    for (const s of sets) for (const n of s[role]) if (!apart.has(n.toLowerCase())) { const k = letters(n); if (!spelt.has(k)) spelt.set(k, new Map()); const m = spelt.get(k); m.set(n, (m.get(n) || 0) + (s.confidence ? 1 : 0.01)); }
     const name = new Map();
     // When two spellings are as common, "Goncalo M" beats "Goncalom", "Paradizer" beats "Para Dizer" and "He She They" beats "HE SHE They".
     const odd = (n) => (n.match(/\b\p{Lu}{2,}\b/gu) || []).length * 2 + (/[ -]\p{L}$/u.test(n) ? -1 : (n.match(/[ '-]/g) || []).length);
@@ -534,7 +613,9 @@ function keepBest(lead, same) {
   best.alt = [...(best.alt || []), ...others.map((r) => [r.platform[0], r.key]), ...others.flatMap((r) => r.alt || [])];
   for (const r of others) {
     drop.add(r);
-    for (const k of ['mcs', 'genres']) if (!best[k].length && r[k].length) best[k] = r[k];
+    for (const k of ['djs', 'mcs', 'genres']) if (!best[k].length && r[k].length) best[k] = r[k];
+    if (r.date && (r.date.length > (best.date || '').length) && r.date.startsWith(best.date || best.year || '')) { best.date = r.date; best.year = r.year; } else if (r.year && !best.year) best.year = r.year;
+    if (best.events[0] === 'other' && r.events[0] !== 'other') { best.events = r.events; best.edition = r.edition; }
     for (const k of ['page', 'venue', 'city', 'arena', 'edition', 'picture']) if (!best[k] && r[k]) best[k] = r[k];
     for (const k of ['plays', 'confidence']) best[k] = Math.max(best[k], r[k]);
     if (r.added && r.added < best.added) best.added = r.added;
@@ -555,7 +636,53 @@ for (const group of groups.values()) {
   }
   if (tapes > 1) for (const s of group) if (!drop.has(s)) { const name = pieceName(s.piece || pieceOf(s.title, s.platform)); if (name.length > (s.part || '').length) s.part = name; }
 }
+// The same recording again under other words, or from somebody who didn't know the date. Two uploads with the same title are one when they
+// are as long as each other, and so are two of the same person at the same night, to the second, as long as nothing they say disagrees.
+{
+  const flat = (t) => t.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/\.mp3$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const nameOf = new Map([...parser.events, ...autoEvents].map((e) => [e.id, e.name]));
+  const NOTHING = /^(?:djs?|mcs?|live|sets?|liveset|mix|mixed|mixes|tapes?|pack|side|sides|part|parte|disc|disk|vol|volume|with|and|the|feat|featuring|b2b|rare|old|skool|school|oldskool|hardcore|happy|jungle|techno|house|trance|rave|raves|drum|bass|dnb|full|hours?|hrs|mins?|mp3|wav|remastered|recorded|recording|classics?|unknown|incomplete|from|club|night|party|arena|room|music|dance|audio|quality|sound|download|free|tracklist|summer|winter|spring|autumn|jan\w*|feb\w*|mar(?:ch)?|apr\w*|june?|july?|aug\w*|sept?\w*|oct\w*|nov\w*|dec\w*|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*|germany|deutschland|holland|netherlands|belgium|france|italy|italia|spain|switzerland|london|manchester|birmingham|liverpool|leeds|berlin|amsterdam|gent|rotterdam|brussels|frankfurt)$/;
+  const about = (s) => s.about ||= (() => {
+    const own = new Set(flat([...s.djs, ...s.mcs, ...s.events.map((id) => (id === 'other' ? '' : nameOf.get(id) || '')), s.venue || '', s.city || ''].join(' ')).split(' ')), t = flat(s.title), dateless = s.title.replace(/\b(?:19|20)\d\d\b|\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b|\b\d{1,2}(?:st|nd|rd|th)\b|['’]\d\d\b/gi, ' ');
+    return { words: new Set(t.split(' ').filter((w) => w.length > 3 && !/^\d/.test(w) && !own.has(w) && !NOTHING.test(w)).map((w) => w.slice(0, 5))),
+      no: /^(\d{1,3})(?=:|$)/.exec(s.edition || '')?.[1] || /\bvol(?:ume)?[. ]*(\d{1,3})\b/i.exec(s.title)?.[1] || '', nos: new Set((dateless.match(/(?<![\d.:])\d{1,3}(?![\d:])/g) || []).map(Number)) };
+  })();
+  const shared = (p, q) => !p.size || !q.size || [...p].some((x) => q.has(x));
+  const agree = (a, b, strict, crowd = 0) => {
+    if (a.date && b.date && !a.date.startsWith(b.date) && !b.date.startsWith(a.date)) return false;
+    if (a.year && b.year && a.year !== b.year) return false;
+    if (!samePiece(a.piece ||= pieceOf(a.title, a.platform), b.piece ||= pieceOf(b.title, b.platform))) return false;
+    const p = about(a), q = about(b);
+    if (!(a.date?.length === 10 && a.date === b.date)) {
+      // Two sets by a DJ with hundreds of them will be as long as each other sooner or later, so with no night to go by, one that says nothing
+      // about itself isn't taken for a copy of another. Nor is one with other MCs on it.
+      if (a.events[0] === 'other' && crowd > 45 && (!p.words.size || !q.words.size)) return false;
+      if (a.mcs.length && b.mcs.length && !a.mcs.some((x) => b.mcs.some((y) => x.toLowerCase().includes(y.toLowerCase()) || y.toLowerCase().includes(x.toLowerCase())))) return false;
+    }
+    return !(p.no && q.no && +p.no !== +q.no) && (!strict || (shared(p.words, q.words) && shared(p.nos, q.nos)));
+  };
+  const gather = (keyOf, gap, fits) => {
+    const piles = new Map(), had = drop.size;
+    for (const s of sets) if (!drop.has(s) && s.duration >= 300 && !clips.has(s.key)) { const k = keyOf(s); if (k) (piles.get(k) || piles.set(k, []).get(k)).push(s); }
+    for (const pile of piles.values()) {
+      if (pile.length < 2) continue;
+      pile.sort((a, b) => (video(a) - video(b)) || (b.trusted - a.trusted) || (b.confidence - a.confidence) || ((b.date || '').length - (a.date || '').length) || (b.plays - a.plays));
+      for (const lead of pile) {
+        if (drop.has(lead)) continue;
+        const same = [];
+        for (const r of pile) if (r !== lead && !drop.has(r) && Math.abs(r.duration - lead.duration) <= gap && fits(lead, r, pile) && same.every((x) => fits(x, r, pile))) same.push(r);
+        if (same.length) keepBest(lead, same);
+      }
+    }
+    return drop.size - had;
+  };
+  const alike = gather((s) => { const t = flat(s.title).replace(/ /g, ''); return t.length >= 8 ? t : ''; }, 2, () => true);
+  const night = (s) => (s.djs.length && s.duration >= 600 ? [s.events[0], ...[...s.djs].sort()].join('|').toLowerCase() : '');
+  const exact = gather(night, 0, (a, b, pile) => agree(a, b, pile.length > 30 || a.events[0] === 'other', pile.length)), near = gather(night, 1, (a, b, pile) => agree(a, b, true, pile.length * 2));
+  log(`  ${alike} more copies had the same title and length, ${exact} the same night and people to the second, and ${near} were a second out`);
+}
 const finalSets = sets.filter((s) => !drop.has(s));
+for (const s of finalSets) if (s.alt?.length > 12) { s.copies = s.alt; s.alt = s.alt.slice(0, 12); } // plenty to fall back on, and old links to the rest still lead here
 
 if (pagesFor.length) {
   const byNight = new Map();
@@ -603,10 +730,16 @@ if (pagesFor.length) {
   }
 }
 
+// "Florida 135, Fraga: 135" says nothing twice over.
+{
+  const named = new Map([...eventsDoc.events, ...autoEvents].map((e) => [e.id, e.name])), bits = (t) => (t || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) || [];
+  for (const s of finalSets) if (s.edition && s.events[0] !== 'other') { const said = bits(s.edition), had = new Set([...s.events.flatMap((id) => bits(named.get(id))), ...bits(s.city), ...bits(s.venue)]); if (said.length && said.every((w) => had.has(w))) s.edition = null; }
+}
+
 // Sets from the same night sit together, which packs best and means their covers can be fetched in one go.
 finalSets.sort((a, b) => (a.events[0] || '').localeCompare(b.events[0] || '') || String(a.date || a.year || '').localeCompare(String(b.date || b.year || '')) || a.title.localeCompare(b.title));
 const generated = new Date().toISOString();
-const events = [...eventsDoc.events, ...autoEvents.map(({ id, name, colors }) => ({ id, name, colors, group: 'archive', auto: true }))];
+const events = [...eventsDoc.events, ...autoEvents.map(({ id, name, colors, group }) => ({ id, name, colors, group: group || 'archive', auto: true }))];
 const phone = pack(finalSets, { generated, events, groups: autoEvents.length ? [...eventsDoc.groups, { id: 'archive', name: 'More from the archives' }] : eventsDoc.groups });
 const out = (f) => new URL('../data/' + f, import.meta.url);
 fs.rmSync(out('x'), { recursive: true, force: true });
