@@ -1821,6 +1821,17 @@
  },
  "runs": [
   {
+   "started": "2026-12-27T08:36:40.227Z",
+   "requests": 1,
+   "added": {
+    "hearthis": 0
+   },
+   "notes": [
+    "HearThis hit a snag: 410 for https://api-v2.hearthis.at/sunset-radio/?type=tracks&page=1&count=20"
+   ],
+   "finished": "2026-12-27T08:36:40.636Z"
+  },
+  {
    "started": "2026-12-27T08:08:01.655Z",
    "requests": 375,
    "added": {
@@ -1951,18 +1962,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-26T23:46:57.498Z"
-  },
-  {
-   "started": "2026-12-26T20:59:40.272Z",
-   "requests": 642,
-   "added": {
-    "tracks": 65,
-    "hearthis": 449
-   },
-   "notes": [
-    "HearThis stopped early: request budget or time used up"
-   ],
-   "finished": "2026-12-26T21:59:46.096Z"
   }
  ],
  "v": 2
