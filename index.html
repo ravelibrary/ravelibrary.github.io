@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Rave Library">
   <meta property="og:title" content="Rave Library">
-  <meta property="og:description" content="Over 240,000 live sets from Dizstruxshon, Uprising, Helter Skelter, Dreamscape, New Monkey and hundreds more. Search by DJ, MC, event or song. Free to stream, nothing to sign up for.">
+  <meta property="og:description" content="Over 260,000 live sets from Dizstruxshon, Uprising, Helter Skelter, Dreamscape, New Monkey and hundreds more. Search by DJ, MC, event or song. Free to stream, nothing to sign up for.">
   <meta property="og:url" content="https://ravelibrary.github.io/">
   <meta property="og:image" content="https://ravelibrary.github.io/icons/share.png">
   <meta property="og:image:width" content="1200">
@@ -20,8 +20,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <script>
-    // iPhones stop a home-screen web app's music when the phone locks, so on iPhone and iPad the icon opens in Safari instead.
-    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) document.querySelector('link[rel="manifest"]').href = 'manifest-browser.webmanifest';
+    // Android and most computers say when this can be installed as an app, often before the rest has loaded. js/install.js picks it up from here.
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.appPrompt = e; dispatchEvent(new Event('app-ready')); });
   </script>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -38,6 +38,7 @@
   <link rel="modulepreload" href="js/player.js">
   <link rel="modulepreload" href="js/store.js">
   <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/install.js">
   <link rel="modulepreload" href="js/board.js">
 </head>
 <body>
@@ -52,6 +53,7 @@
     <a data-nav="flyers" href="#/flyers"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.500" width="14" height="17" rx="1.500"/><path d="M8.500 8h7M8.500 11.500h7M8.500 15h4"/></svg><span>Flyers</span></a>
     <a data-nav="saved" href="#/saved"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20z"/></svg><span>Saved</span></a>
     <a data-nav="help" class="wide-only" href="#/help"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.500a2.600 2.600 0 1 1 3.700 2.300c-.800.500-1.200 1-1.200 2M12 16.800v.300"/></svg><span>Help</span></a>
+    <a data-nav="app" class="wide-only" id="nav-app" href="#/app" data-action="get-app" hidden><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.500" y="3" width="11" height="18" rx="2.200"/><path d="M12 7v6.500M9.300 11 12 13.700 14.700 11M10.500 17.800h3"/></svg><span>Get the app</span></a>
   </nav>
   <progress id="bar" max="1" value="0" aria-label="Opening the full library" hidden></progress>
   <main id="view" tabindex="-1"><p class="loading">Opening the library</p></main>
