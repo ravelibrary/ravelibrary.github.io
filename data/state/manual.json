@@ -1,6 +1,16 @@
 {
  "runs": [
   {
+   "started": "2026-12-27T12:11:05.671Z",
+   "requests": 1,
+   "added": {
+    "board": 0,
+    "manual": 0
+   },
+   "notes": [],
+   "finished": "2026-12-27T12:11:05.987Z"
+  },
+  {
    "started": "2026-12-27T11:51:23.127Z",
    "requests": 1,
    "added": {
@@ -110,17 +120,6 @@
    },
    "notes": [],
    "finished": "2026-12-26T15:38:27.288Z"
-  },
-  {
-   "started": "2026-12-26T15:16:47.463Z",
-   "requests": 68,
-   "added": {
-    "board": 0,
-    "manual": 5,
-    "pointers": 1146
-   },
-   "notes": [],
-   "finished": "2026-12-26T15:20:12.671Z"
   }
  ],
  "seen": [
