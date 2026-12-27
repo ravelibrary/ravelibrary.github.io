@@ -103,7 +103,11 @@ function numbers(t, first) {
 
 export function parseDate(text, first = '') {
   // Derrick May is not a month, "Trance 21" is no day, and Back To 95 started in 2001.
-  const t = text.replace(/\b(derrick|brian|theresa|fiona|sophie|ricky|jason|imelda) may\b/gi, (x, a) => a + ' ###').replace(/\bmay\b(?= (?:the|contain|be)\b)/gi, '###').replace(/\bback ?(?:to|2) ?['’]?95\b/gi, (x) => x.replace('95', '##'));
+  const t = text.replace(/\b(derrick|brian|theresa|fiona|sophie|ricky|jason|imelda) may\b/gi, (x, a) => a + ' ###').replace(/\bmay\b(?= (?:the|contain|be)\b)/gi, '###').replace(/\bback ?(?:to|2) ?['’]?95\b/gi, (x) => x.replace('95', '##'))
+    // "13 7 02 10th birthday": the tenth is no year. The 89 in "Wildcast 89" is the number of the show, and 1991 plays with Culture Shock.
+    .replace(/(?<=(?<!\d)\d{1,2} \d{1,2} \d\d )\d{1,2}(?=(?:st|nd|rd|th)\b)/gi, (x) => '#'.repeat(x.length)).replace(/\bwildcast[ _]\d{2,3}/gi, (x) => x.replace(/\d/g, '#')).replace(/\bculture shock\b\W{1,4}(?:b2b |and )?1991\b/gi, (x) => x.replace('1991', '####'))
+    // "16TH MAY 19972" and "19973" are the second and the third tape of that night in 1997.
+    .replace(/(?<=\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (?:\d{1,2}(?:st|nd|rd|th)? )?19[89]\d)[1-9](?=\s*$)/i, ' ');
   let m;
   const at = (m, rest) => ({ ...rest, span: [m.index, m.index + m[0].length] });
 
