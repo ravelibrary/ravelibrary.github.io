@@ -2008,7 +2008,21 @@
   "phantom 45": "2026-12-28",
   "dj t-rob": "2026-12-28",
   "peter ringel": "2026-12-28",
-  "lemon 8": "2026-12-28"
+  "lemon 8": "2026-12-28",
+  "jana clemen": "2026-12-28",
+  "dj cloudskipper": "2026-12-28",
+  "bass x": "2026-12-28",
+  "the speed freak": "2026-12-28",
+  "rob acteson": "2026-12-28",
+  "roland casper": "2026-12-28",
+  "gabriel & dresden": "2026-12-28",
+  "the disco boys": "2026-12-28",
+  "the chemical brothers": "2026-12-28",
+  "cause 4 concern": "2026-12-28",
+  "laserkraft 3d": "2026-12-28",
+  "kimball collins": "2026-12-28",
+  "dj x-rhythm": "2026-12-28",
+  "marco v": "2026-12-28"
  },
  "read": {
   "69": 4,
@@ -5321,9 +5335,73 @@
   "studio-tours": 4,
   "traxsource.archives": 4,
   "turbo": 4,
-  "zita-molnar": 4
+  "zita-molnar": 4,
+  "-8x": 4,
+  "6fz932kw": 4,
+  "abelramos": 4,
+  "adk-pro": 4,
+  "adrian-hdiez": 4,
+  "ajmanns": 4,
+  "alanoldham": 4,
+  "allegromusic": 4,
+  "andyrise": 4,
+  "aproxima": 4,
+  "beatconnect": 4,
+  "benalibi": 4,
+  "briansanhaji": 4,
+  "crystaldee": 4,
+  "dabstepru": 4,
+  "dj-low-lead": 4,
+  "dj-rem-254": 4,
+  "djspaceman": 4,
+  "dubwisermc": 4,
+  "eatmyshorts-records": 4,
+  "f2gppqtk": 4,
+  "felix-muller": 4,
+  "frantic-musique": 4,
+  "frmLHhwj": 4,
+  "greenlover": 4,
+  "hornmatthias": 4,
+  "ianbang": 4,
+  "ladydarkjosephine": 4,
+  "lariodj": 4,
+  "m37r89v2": 4,
+  "marcyouth": 4,
+  "marksave": 4,
+  "martymcflythedj": 4,
+  "millennium-girl-mvbv-promotions": 4,
+  "no-makoto-no-life": 4,
+  "pacou1": 4,
+  "peter-rauhofer-dj-sets-and-mixes-rc": 4,
+  "qmcjwhvf": 4,
+  "rdy69wwl": 4,
+  "rousa": 4,
+  "scottjr": 4,
+  "sejon": 4,
+  "sonja": 4,
+  "space441-3w": 4,
+  "stat.c.": 4,
+  "stumcgoo": 4,
+  "technodepartment": 4,
+  "tom-nihil": 4,
+  "trinitykb": 4,
+  "upeter": 4,
+  "zap": 4,
+  "zh9knptc": 4
  },
  "runs": [
+  {
+   "started": "2026-12-28T07:57:12.042Z",
+   "requests": 213,
+   "added": {
+    "tracks": 60,
+    "hearthis": 152
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-28T08:15:17.204Z"
+  },
   {
    "started": "2026-12-28T06:56:57.898Z",
    "requests": 328,
@@ -5455,18 +5533,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-27T22:47:36.803Z"
-  },
-  {
-   "started": "2026-12-27T21:17:36.478Z",
-   "requests": 219,
-   "added": {
-    "tracks": 22,
-    "hearthis": 524
-   },
-   "notes": [
-    "HearThis stopped early: request budget or time used up"
-   ],
-   "finished": "2026-12-27T21:35:37.433Z"
   }
  ],
  "v": 2
