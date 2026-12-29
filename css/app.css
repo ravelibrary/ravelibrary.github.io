@@ -296,6 +296,11 @@ select { background: var(--ink-2); border: 1px solid var(--line); border-radius:
 .night-text strong { font: 600 20px/1.12 var(--tight); }
 .night-text span { font-size: 14.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .night-count { font: 700 26px/0.9 var(--tight); text-align: center; }
+.shop-cards .night { align-items: flex-start; }
+.quiet + .shop-cards { margin-top: 12px; }
+.shop-cards .night-text span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.shop-cards .night-text time { white-space: normal; }
+.shop-cards .night > .ic { flex: none; width: 17px; height: 17px; margin-top: 3px; color: var(--mute); }
 .night-count small { display: block; font: 500 13px/1.2 var(--tight); color: var(--mute); }
 
 /* ---------- People ---------- */
