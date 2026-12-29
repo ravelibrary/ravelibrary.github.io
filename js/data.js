@@ -66,12 +66,34 @@ export function headline(set) {
 const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 // The front page's numbers. They also say where the track lists are and which list of sets they go with (js/songs.js).
 const getFront = () => get('data/home.json').then((f) => { if (f.layout === LAYOUT) lib.songs = f.songs || null; return f; });
+// Nights the site keeps back. Only a phone or computer that has been unlocked with the owner's link shows them; everybody else gets
+// a library without them.
+const KEPT_BACK = new Set(['dizstruxshon']), KEPT_TITLE = /d[iy]z+[- ]?s?tru/i, KEY = '40b82bb8ddb69540a02d1304d6c73101c272846269c6e8b5499c5d32d7fc0e1c';
+export const unlocked = (() => { try { return localStorage.getItem('rl-mine') === KEY; } catch { return false; } })();
+export async function unlock(key) {
+  try {
+    const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key.trim()));
+    if ([...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, '0')).join('') !== KEY) return false;
+    localStorage.setItem('rl-mine', KEY); return true;
+  } catch { return false; }
+}
+export const lockAgain = () => localStorage.removeItem('rl-mine');
+const kept = (s) => !unlocked && !!s && (s.events.some((id) => KEPT_BACK.has(id)) || KEPT_TITLE.test(s.title));
+function openTo(front) {
+  if (unlocked || !front || front.trimmed) return front;
+  const total = { ...front.total };
+  for (const e of front.events) if (KEPT_BACK.has(e.id)) for (const k in total) total[k] -= (k.startsWith('all') ? e.all : e.sure) || 0;
+  return { ...front, trimmed: true, total, events: front.events.filter((e) => !KEPT_BACK.has(e.id)), groups: front.groups.map((g) => ({ ...g, name: g.name.replace('Dizstruxshon, ', '') })) };
+}
+// A set by its place in the list, which is how the track lists know it.
+export const setAtPlace = (n) => { const s = lib.from?.sets[n]; return kept(s) ? undefined : s; };
+
 const box = async () => { try { return await caches.open('rl-data'); } catch { return null; } }; // some private windows don't allow it
 const LIST = 'data/lib.json', REST = 'data/rest.json';
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 function setFront(front) {
-  lib.front = front;
+  lib.front = front = openTo(front);
   lib.groups = front.groups;
   lib.generated = front.generated;
   lib.events = front.events.map((e) => ({ ...e, sets: [] }));
@@ -81,12 +103,13 @@ function setFront(front) {
 function setTapes(from) {
   setFront(lib.front?.v === from.v ? lib.front : from.front);
   made = {};
-  lib.from = from; lib.sets = from.sets; lib.byId = from.byId;
+  lib.from = from; lib.sets = unlocked ? from.sets : from.sets.filter((s) => !kept(s));
+  lib.byId = { get: (id) => { const s = from.byId.get(id); return kept(s) ? undefined : s; }, has: (id) => !!lib.byId.get(id) };
   const evs = from.eventIds.map((id) => lib.eventById.get(id));
   for (let n = 0; n < from.n; n++) {
-    const v = from.e[n];
-    if (typeof v !== 'number') for (const i of v) evs[i - 1].sets.push(from.sets[n]);
-    else if (v) evs[v - 1].sets.push(from.sets[n]);
+    const v = from.e[n], s = from.sets[n];
+    if (kept(s)) continue;
+    for (const i of typeof v === 'number' ? (v ? [v] : []) : v) evs[i - 1]?.sets.push(s);
   }
   lib.ready = true; lib.full = from.full;
   if (from.full) warmUp(from);
@@ -148,7 +171,7 @@ Object.defineProperty(lib, 'flyers', { get: () => flyers.filter((f) => f.f && li
 async function extras() {
   const [a, b, c] = await Promise.all(['flyers', 'wanted', 'crates'].map((f) => get(`data/${f}.json`).catch(() => null)));
   if (a) flyers = a;
-  if (c) lib.crates = c;
+  if (c) lib.crates = c.filter((x) => unlocked || !KEPT_TITLE.test(x.t));
   if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
 }
 
@@ -159,10 +182,10 @@ export async function openLibrary({ show, progress }) {
   extras().then(() => show('extras'));
   const site = getFront().then((f) => (f.layout === LAYOUT ? f : null)).catch(() => null);
   site.then((f) => { if (f && !lib.ready) { setFront(f); show('front'); } });
-  const kept = await fromPhone();
-  if (kept) try {
-    setTapes(unpack(kept.first)); show('list');
-    if (!lib.full) { await pause(0); setTapes(unpack(kept.first, await kept.rest())); show('rest'); }
+  const saved = await fromPhone();
+  if (saved) try {
+    setTapes(unpack(saved.first)); show('list');
+    if (!lib.full) { await pause(0); setTapes(unpack(saved.first, await saved.rest())); show('rest'); }
   } catch { /* the kept copy is damaged: fetch it all again */ }
   const front = await site, had = lib.full;
   if (!front && !lib.ready) throw new Error('no signal');
@@ -170,7 +193,7 @@ export async function openLibrary({ show, progress }) {
   try {
     if (!front) throw new Error('no signal');
     const from = await fromSite(front, had ? {} : { progress, soon: (first) => { setTapes(first); show('list'); } });
-    if (front.v === from.v) lib.front = front;
+    if (front.v === from.v) lib.front = openTo(front);
     setTapes(from);
   } catch (err) {
     if (had) return; // the kept list does until next time
@@ -185,7 +208,7 @@ export async function checkForUpdates() {
   const front = await getFront();
   if (front.v === lib.from?.v) { lib.generated = front.generated; return false; }
   const from = await fromSite(front);
-  if (front.v === from.v) lib.front = front;
+  if (front.v === from.v) lib.front = openTo(front);
   setTapes(from); await extras();
   return true;
 }
@@ -223,7 +246,7 @@ export async function movedTo(id) {
   const list = (from.moved ??= []);
   const d = await (list[no] ??= fetch(`data/x/moved-${no}.json?v=${from.v}`).then((r) => r.json()).catch(() => { list[no] = undefined; }));
   if (d?.v !== from.v) return null;
-  for (let i = 0; i < d.m.length; i += 16) if (d.m.startsWith(id, i)) return from.byId.get(d.m.slice(i + 8, i + 16)) || null;
+  for (let i = 0; i < d.m.length; i += 16) if (d.m.startsWith(id, i)) return lib.byId.get(d.m.slice(i + 8, i + 16)) || null;
   return null;
 }
 
