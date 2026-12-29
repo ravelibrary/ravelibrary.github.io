@@ -2483,7 +2483,20 @@
   "cloud 9": "2026-12-28",
   "dj dag": "2026-12-28",
   "dj cirillo": "2026-12-28",
-  "dj jean-paul": "2026-12-28"
+  "dj jean-paul": "2026-12-28",
+  "moka dj": "2026-12-28",
+  "dj jp": "2026-12-28",
+  "dj nrg2000": "2026-12-28",
+  "mark n": "2026-12-28",
+  "tony oldskool": "2026-12-28",
+  "dj terrorclown": "2026-12-28",
+  "fast eddie": "2026-12-28",
+  "dj fabrice": "2026-12-28",
+  "stefano d'andrea": "2026-12-28",
+  "gigi d'agostino": "2026-12-28",
+  "fabrice henry": "2026-12-28",
+  "dj deek": "2026-12-28",
+  "happy mondays": "2026-12-28"
  },
  "read": {
   "69": 4,
@@ -5922,9 +5935,32 @@
   "shawne": 4,
   "silvasta-william": 4,
   "thebeatchicago": 4,
-  "thunder": 4
+  "thunder": 4,
+  "adam-cahoon": 4,
+  "bff98llt": 4,
+  "dj-alfa-uc": 4,
+  "djcraazy": 4,
+  "djsamdo": 4,
+  "jj.swifty": 4,
+  "kmvr6z4t": 4,
+  "mavzilla-williams": 4,
+  "nxkfmkd4": 4,
+  "uni-kone": 4,
+  "viperxxl": 4
  },
  "runs": [
+  {
+   "started": "2026-12-28T23:32:32.538Z",
+   "requests": 292,
+   "added": {
+    "tracks": 30,
+    "hearthis": 60
+   },
+   "notes": [
+    "HearThis stopped early: request budget or time used up"
+   ],
+   "finished": "2026-12-29T00:32:39.945Z"
+  },
   {
    "started": "2026-12-28T22:19:06.118Z",
    "requests": 507,
@@ -6056,18 +6092,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-28T02:48:18.168Z"
-  },
-  {
-   "started": "2026-12-28T00:48:00.951Z",
-   "requests": 351,
-   "added": {
-    "tracks": 75,
-    "hearthis": 450
-   },
-   "notes": [
-    "HearThis stopped early: request budget or time used up"
-   ],
-   "finished": "2026-12-28T01:48:01.249Z"
   }
  ],
  "v": 2
