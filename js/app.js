@@ -759,28 +759,29 @@ function fillShop() {
     if (el.textContent !== text) el.textContent = text;
   }
 }
-// One night of an event that is kept back: who played, and where to buy it. On CD if the shop lists it, made to order if not.
+// One night that the shop sells: who played, and the item to buy. A night the shop does not list is left off the page altogether.
+const shopItemFor = (date, shop) => { const mine = (x) => x.n?.includes(date) && x.e?.includes(shop.event); return shop.items.find((x) => x.g !== 'single' && mine(x)) || shop.items.find(mine); };
 function shopNight(n, shop) {
-  const mine = (x) => x.n?.includes(n.date) && x.e?.includes(shop.event), item = shop.items.find((x) => x.g !== 'single' && mine(x)) || shop.items.find(mine);
+  const item = shopItemFor(n.date, shop);
   const names = [n.djs.slice(0, 6).join(', '), n.mcs.length ? (n.mcs.length > 1 ? 'MCs ' : 'MC ') + n.mcs.slice(0, 4).join(', ') : ''].filter(Boolean);
   const named = n.edition && !/^[\dIVX]+(?::|$)/.test(n.edition);
-  return `<a class="night" href="${esc(item ? shop.base + item.s : shop.archive)}" target="_blank" rel="noopener" style="--c1:#FF4D97;--c2:#FFD84A">
-    <span class="art" aria-hidden="true"><b>${item ? (/USB/.test(item.f) ? 'USB' : 'CD') : 'Ask'}</b></span>
-    <span class="night-text"><time>${fmtNight(n.date)}${n.place ? ', ' + esc(n.place) : ''}</time><strong>${esc(named ? n.edition : names[0] || 'Dizstruxshon')}</strong><span>${esc([named ? names.join('. ') : names[1], item ? 'In their shop: ' + item.t : 'Not in their shop. Ask them for it from the archive.'].filter(Boolean).join('. ').replace(/\.\./g, '.'))}</span></span>${icon('out')}
+  return `<a class="night" href="${esc(shop.base + item.s)}" target="_blank" rel="noopener" style="--c1:#FF4D97;--c2:#FFD84A">
+    <span class="art" aria-hidden="true"><b>${/USB/.test(item.f) ? 'USB' : 'CD'}</b></span>
+    <span class="night-text"><time>${fmtNight(n.date)}${n.place ? ', ' + esc(n.place) : ''}</time><strong>${esc(named ? n.edition : names[0] || 'Dizstruxshon')}</strong><span>${esc([named ? names.join('. ') : names[1], 'In their shop: ' + item.t].filter(Boolean).join('. ').replace(/\.\./g, '.'))}</span></span>${icon('out')}
   </a>`;
 }
 function shopPage(parts, params) {
   const shop = lib.shop, head = (sub = '') => `<header class="event-head" style="--c1:#FF4D97;--c2:#FFD84A"><a class="back" href="#/" aria-label="Home">${icon('back')}</a><h1>Dizstruxshon<small>Sold by Doncaster Warehouse</small></h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
   if (shop === null) return (view.innerHTML = head() + '<p class="loading" role="status">Fetching the shop list</p>');
   if (!shop) return (view.innerHTML = head() + empty('The shop list did not load', 'You can still go straight to Doncaster Warehouse, where Dizstruxshon’s recordings are sold.', `<a class="btn primary" href="https://www.doncasterwarehouse.co.uk/store" target="_blank" rel="noopener">Visit Doncaster Warehouse${icon('out')}</a>`));
-  const tab = params.tab === 'nights' ? 'nights' : 'shop', nights = lib.ready ? keptNights() : null;
+  const tab = params.tab === 'nights' ? 'nights' : 'shop', nights = lib.ready ? keptNights().filter((n) => shopItemFor(n.date, shop)) : null;
   view.innerHTML = `${head(`${plural(shop.items.length, 'recording')} in their shop<i></i>Nothing is streamed here`)}
     <p class="lead">Dizstruxshon isn’t streamed here. Its recordings are sold by the people who put the nights on, at Doncaster Warehouse: CD packs from 1993 to now, plus MP3s and USBs. Tap anything to see it on their website.</p>
     <div class="hero-actions">${shop.links.map((l, i) => `<a class="btn${i ? '' : ' primary'}" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)}${icon('out')}</a>`).join('')}</div>
-    <div class="tabs" role="tablist">${[['shop', 'In their shop', shop.items.length], ['nights', 'Every night', nights ? nights.length : null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/shop${k === 'shop' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}</div>
+    <div class="tabs" role="tablist">${[['shop', 'In their shop', shop.items.length], ['nights', 'By night', nights ? nights.length : null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/shop${k === 'shop' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}</div>
     ${tab === 'shop' ? shop.groups.map((g) => { const l = shop.items.filter((x) => x.g === g.id); return l.length ? `<section><h2>${esc(g.name)}</h2><div class="nights shop-cards">${l.map(shopCard).join('')}</div></section>` : ''; }).join('')
     : !nights ? '<p class="loading" role="status">Opening the library</p>'
-    : `<p class="quiet">Every Dizstruxshon night the library knows of, with who played. The ones marked CD are in the shop now. The rest aren’t listed there, but Doncaster Warehouse keeps most nights in its archive and makes CDs to order.</p><div class="nights shop-cards">${nights.map((n) => shopNight(n, shop)).join('')}</div>`}
+    : `<p class="quiet">The Dizstruxshon nights you can buy from Doncaster Warehouse, oldest first, with who played. Tap a night to see it in their shop.</p><div class="nights shop-cards">${nights.map((n) => shopNight(n, shop)).join('')}</div>`}
     <p class="quiet">${esc(shop.about)}</p>`;
   fillShop();
 }
