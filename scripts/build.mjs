@@ -25,6 +25,7 @@ import { namesakes, placeIn, saysElse } from './lib/namesakes.mjs';
 import { sameDay } from './lib/sameday.mjs';
 import { sceneDays } from './lib/scenedays.mjs';
 import { pack, playsHere } from './lib/pack.mjs';
+import { keepBack } from './lib/keptback.mjs';
 import { apart, copies, pieceOf, pieceName, samePiece } from './lib/piece.mjs';
 import fs from 'node:fs';
 
@@ -965,9 +966,11 @@ for (const s of finalSets) if (s.up && s.date?.length === 10 ? (Date.parse(s.dat
 
 // Sets from the same night sit together, which packs best and means their covers can be fetched in one go.
 finalSets.sort((a, b) => (a.events[0] || '').localeCompare(b.events[0] || '') || String(a.date || a.year || '').localeCompare(String(b.date || b.year || '')) || a.title.localeCompare(b.title));
+// Nights whose recordings are sold by the people who ran them are not played here. They are left out of everything the app is given.
+const back = keepBack(finalSets, readJson('data/keptback.json', null), readJson('data/shop.json', null)), shownSets = back.shown;
 const generated = new Date().toISOString();
 const events = [...eventsDoc.events, ...autoEvents.map(({ id, name, colors, group }) => ({ id, name, colors, group: group || 'archive', auto: true }))];
-const phone = pack(finalSets, { generated, events, groups: autoEvents.length ? [...eventsDoc.groups, { id: 'archive', name: 'More from the archives' }] : eventsDoc.groups });
+const phone = pack(shownSets, { generated, events, groups: autoEvents.length ? [...eventsDoc.groups, { id: 'archive', name: 'More from the archives' }] : eventsDoc.groups, sold: back.sold });
 const out = (f) => new URL('../data/' + f, import.meta.url);
 fs.rmSync(out('x'), { recursive: true, force: true });
 fs.mkdirSync(out('x'), { recursive: true });
@@ -981,10 +984,12 @@ fs.writeFileSync(out('lib.json'), phone.lib);
 fs.writeFileSync(out('rest.json'), phone.rest || 'null');
 phone.shelves.forEach((text, i) => fs.writeFileSync(out(`x/${i}.json`), text));
 phone.moved.forEach((text, i) => fs.writeFileSync(out(`x/moved-${i}.json`), text));
+// Who played on the nights the shop sells, for the page that sends people there.
+if (back.nights) writeJson('data/shopnights.json', { of: phone.v, ...back.nights }, false); else fs.rmSync(out('shopnights.json'), { force: true });
 
 const byEvent = {}; const byConf = [0, 0, 0];
-for (const s of finalSets) { byConf[s.confidence]++; for (const e of s.events) byEvent[e] = (byEvent[e] || 0) + 1; }
-writeJson('data/version.json', { v: phone.v, sets: finalSets.length });
-writeJson('data/summary.json', { autoEvents: autoEvents.length - 1, generated, sets: finalSets.length, confirmed: byConf[2], likely: byConf[1], unsure: byConf[0], byEvent, ...stats });
-log(`Built ${finalSets.length} sets (${byConf[2]} confirmed, ${byConf[1]} likely, ${byConf[0]} unsure). Merged ${stats.merged} duplicates, skipped ${stats.dead} dead links.`);
+for (const s of shownSets) { byConf[s.confidence]++; for (const e of s.events) byEvent[e] = (byEvent[e] || 0) + 1; }
+writeJson('data/version.json', { v: phone.v, sets: shownSets.length });
+writeJson('data/summary.json', { autoEvents: autoEvents.length - 1, generated, sets: shownSets.length, keptBack: back.kept.length, confirmed: byConf[2], likely: byConf[1], unsure: byConf[0], byEvent, ...stats });
+log(`Built ${shownSets.length} sets (${byConf[2]} confirmed, ${byConf[1]} likely, ${byConf[0]} unsure). Merged ${stats.merged} duplicates, skipped ${stats.dead} dead links${back.kept.length ? `, kept back ${back.kept.length} that are sold, not played` : ''}.`);
 log(Object.entries(byEvent).sort((a, b) => b[1] - a[1]).map(([e, n]) => `  ${e}: ${n}`).join('\n'));
