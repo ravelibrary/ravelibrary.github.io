@@ -9,7 +9,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 // ready turns true once the first part of the list is open, and full once all of it is. Before that only the front page's
 // numbers are known. stuck means the second part couldn't be fetched.
-export const lib = { ready: false, full: false, stuck: false, front: null, from: null, songs: null, wanted: [], crates: [], sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
+export const lib = { ready: false, full: false, stuck: false, front: null, from: null, songs: null, wanted: [], crates: [], shop: null, sets: [], byId: { get() {}, has: () => false }, events: [], eventById: new Map(), groups: [], generated: null };
 
 // Sets by DJ, by MC and by night, each worked out the first time it is needed.
 let made = {};
@@ -66,8 +66,9 @@ export function headline(set) {
 const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 // The front page's numbers. They also say where the track lists are and which list of sets they go with (js/songs.js).
 const getFront = () => get('data/home.json').then((f) => { if (f.layout === LAYOUT) lib.songs = f.songs || null; return f; });
-// Nights the site keeps back. Only a phone or computer that has been unlocked with the owner's link shows them; everybody else gets
-// a library without them.
+// Nights the site keeps back: their recordings are sold by the people who ran them, so they are not played here. Everybody gets a
+// library without them and a page saying where to buy them (data/shop.json). Only a phone or computer unlocked with the owner's
+// link still shows them.
 const KEPT_BACK = new Set(['dizstruxshon']), KEPT_TITLE = /d[iy]z+[- ]?s?tru/i, KEY = '40b82bb8ddb69540a02d1304d6c73101c272846269c6e8b5499c5d32d7fc0e1c';
 export const unlocked = (() => { try { return localStorage.getItem('rl-mine') === KEY; } catch { return false; } })();
 export async function unlock(key) {
@@ -83,7 +84,30 @@ function openTo(front) {
   if (unlocked || !front || front.trimmed) return front;
   const total = { ...front.total };
   for (const e of front.events) if (KEPT_BACK.has(e.id)) for (const k in total) total[k] -= (k.startsWith('all') ? e.all : e.sure) || 0;
-  return { ...front, trimmed: true, total, events: front.events.filter((e) => !KEPT_BACK.has(e.id)), groups: front.groups.map((g) => ({ ...g, name: g.name.replace('Dizstruxshon, ', '') })) };
+  return { ...front, trimmed: true, total, events: front.events.map((e) => (KEPT_BACK.has(e.id) ? { ...e, shop: true, all: 0, sure: 0, years: [0, 0] } : e)), groups: front.groups.map((g) => ({ ...g, name: g.name.replace('Dizstruxshon, ', '') })) };
+}
+// True for the id of a set that is kept back, so an old link to one can be sent to the shop page.
+export const keptBack = (id) => kept(lib.from?.byId.get(id));
+// Who played on the nights a shop item was recorded at, going by the library's own list. Names only: nothing here can be played.
+export function onTheNight(item) {
+  const from = lib.from, shop = lib.shop;
+  if (!from || !shop || !item.n?.length || !item.e?.length) return null;
+  if (shop.nights?.from !== from) {
+    const want = new Set(shop.items.flatMap((x) => x.n || [])), map = new Map();
+    for (const s of from.sets) if (s.conf > 0 && want.has(s.date)) { const l = map.get(s.date); if (l) l.push(s); else map.set(s.date, [s]); }
+    shop.nights = { from, map };
+  }
+  const sets = item.n.flatMap((d) => shop.nights.map.get(d) || []).filter((s) => item.e.some((id) => s.events.includes(id)));
+  return { sets: sets.length, djs: countBy(sets, (s) => s.djs).map((x) => x[0]), mcs: countBy(sets, (s) => s.mcs).map((x) => x[0]) };
+}
+// The nights of the events that are kept back, for the page that says where to buy them: dates, places and names, nothing to play.
+export function keptNights() {
+  const from = lib.from; if (!from) return [];
+  if (from.keptNights) return from.keptNights;
+  const nights = new Map(), top = (sets, pick) => countBy(sets, pick).map((x) => x[0]);
+  for (const s of from.sets) if (s.conf > 0 && s.date.length === 10 && s.events.some((id) => KEPT_BACK.has(id))) { const l = nights.get(s.date); if (l) l.push(s); else nights.set(s.date, [s]); }
+  const place = (s) => (s.venue && s.city && !s.venue.includes(s.city) ? `${s.venue}, ${s.city}` : s.venue || s.city);
+  return (from.keptNights = [...nights.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, sets]) => ({ date, sets: sets.length, edition: top(sets, (s) => s.edition)[0] || '', place: top(sets.filter((s) => s.venue), place)[0] || top(sets, (s) => s.city)[0] || '', djs: top(sets, (s) => s.djs).filter((d) => d !== 'DJ Unknown'), mcs: top(sets, (s) => s.mcs) })));
 }
 // A set by its place in the list, which is how the track lists know it.
 export const setAtPlace = (n) => { const s = lib.from?.sets[n]; return kept(s) ? undefined : s; };
@@ -111,6 +135,8 @@ function setTapes(from) {
     if (kept(s)) continue;
     for (const i of typeof v === 'number' ? (v ? [v] : []) : v) evs[i - 1]?.sets.push(s);
   }
+  // Some nights were shared with one that is kept back, so those events have fewer sets to show than the front page's numbers say.
+  if (from.full && !unlocked) for (const e of lib.events) if (!e.shop && e.all !== e.sets.length) { e.all = e.sets.length; e.sure = e.sets.reduce((n, s) => n + (s.conf > 0 ? 1 : 0), 0); }
   lib.ready = true; lib.full = from.full;
   if (from.full) warmUp(from);
 }
@@ -167,9 +193,10 @@ async function fromSite(front, { progress, soon, tries = 3 } = {}) {
 
 // Original flyers, the wanted list and links to the big collections on SoundCloud. The library opens without waiting for them.
 let flyers = [];
-Object.defineProperty(lib, 'flyers', { get: () => flyers.filter((f) => f.f && lib.eventById.has(f.e)) });
+Object.defineProperty(lib, 'flyers', { get: () => flyers.filter((f) => f.f && lib.eventById.has(f.e) && !lib.eventById.get(f.e).shop) });
 async function extras() {
-  const [a, b, c] = await Promise.all(['flyers', 'wanted', 'crates'].map((f) => get(`data/${f}.json`).catch(() => null)));
+  const [a, b, c, d] = await Promise.all(['flyers', 'wanted', 'crates', 'shop'].map((f) => get(`data/${f}.json`).catch(() => null)));
+  lib.shop = d?.items ? d : false; // false: looked for and not there
   if (a) flyers = a;
   if (c) lib.crates = c.filter((x) => unlocked || !KEPT_TITLE.test(x.t));
   if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
