@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Rave Library",
   "short_name": "Rave Library",
-  "description": "Live rave sets, free to stream: Dizstruxshon, Uprising, Helter Skelter, Dreamscape, New Monkey and hundreds more. Search by DJ, MC, event or song.",
+  "description": "Live rave sets, free to stream: Uprising, Helter Skelter, Dreamscape, New Monkey and hundreds more. Search by DJ, MC, event or song.",
   "lang": "en-GB",
   "start_url": "./",
   "scope": "./",
