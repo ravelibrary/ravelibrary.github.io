@@ -5960,6 +5960,18 @@
  },
  "runs": [
   {
+   "started": "2026-12-29T03:47:13.100Z",
+   "requests": 306,
+   "added": {
+    "tracks": 24,
+    "hearthis": 0
+   },
+   "notes": [
+    "api-v2.hearthis.at sent something that could not be read"
+   ],
+   "finished": "2026-12-29T04:18:24.804Z"
+  },
+  {
    "started": "2026-12-29T00:32:49.207Z",
    "requests": 324,
    "added": {
@@ -6088,18 +6100,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-28T03:56:16.444Z"
-  },
-  {
-   "started": "2026-12-28T02:48:27.637Z",
-   "requests": 87,
-   "added": {
-    "tracks": 11,
-    "hearthis": 99
-   },
-   "notes": [
-    "HearThis stopped early: request budget or time used up"
-   ],
-   "finished": "2026-12-28T02:55:32.547Z"
   }
  ],
  "v": 2
