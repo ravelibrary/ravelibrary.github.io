@@ -1,4 +1,4 @@
-import { lib, unlocked, unlock, lockAgain, setAtPlace, keptBack, keptNights, onTheNight, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
+import { lib, setAtPlace, keptBack, keptNights, onTheNight, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
 import { haveSongs, findSongs, songSets, tracksOf, topSongs } from './songs.js';
 import { store } from './store.js';
 import { player, elsewhere, canSkip } from './player.js';
@@ -59,8 +59,6 @@ let keepSheet = false;
 function route() {
   if (lastHash) scrolls.set(lastHash, window.scrollY);
   const { parts, params } = parseHash();
-  const key = parts[0] === 'mine' ? params.k : /^[0-9a-f]{18}$/.test((params.q || '').trim()) ? params.q : '';
-  if (key) unlock(key).then((ok) => { if (ok) { history.replaceState(null, '', '#/'); location.reload(); } });
   if (!keepSheet) closeSheet();
   observer?.disconnect();
   const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, shop: shopPage, wanted: wantedPage, songs: songsPage, song: songPage, app: appPage };
@@ -80,7 +78,7 @@ function enough(page, parts, params) {
   if (lib.full || EARLY.includes(page)) return true;
   if (!lib.ready) return false;
   const first = (id) => !!lib.eventById.get(id)?.first;
-  if (page === 'event' || page === 'night') return first(parts[1]);
+  if (page === 'event' || page === 'night') return first(parts[1]) || !!lib.eventById.get(parts[1])?.shop; // a night that is sold only needs sending to the shop page
   if (page === 'browse') return !!params.e && list(params.e).every(first);
   return page === 'help' || (page === 'set' && lib.byId.has(parts[1]));
 }
@@ -308,7 +306,7 @@ function browse(parts, params) {
     </div>
     ${any ? `<div class="active">${activeChips(f, 'browse')}<a class="clear" href="${browseLink({ q: f.q, sort: f.sort })}">Clear filters</a></div>` : ''}
     <section id="songs" hidden></section>
-    ${!unlocked && (lib.events.some((e) => e.shop && f.e.includes(e.id)) || /d[iy]z+[- ]?s?tru|dekadance|retro[- ]?spekt|frixs?hon|\bb\.?y\.?o\b|doncaster warehouse/i.test(f.q)) ? '<p class="lead">Dizstruxshon and the other Doncaster Warehouse nights aren’t streamed here. <a class="link" href="#/shop">See their recordings on sale at Doncaster Warehouse</a>.</p>' : ''}
+    ${(lib.events.some((e) => e.shop && f.e.includes(e.id)) || /d[iy]z+[- ]?s?tru|dekadance|retro[- ]?spekt|frixs?hon|\bb\.?y\.?o\b|doncaster warehouse/i.test(f.q)) ? '<p class="lead">Dizstruxshon and the other Doncaster Warehouse nights aren’t streamed here. <a class="link" href="#/shop">See their recordings on sale at Doncaster Warehouse</a>.</p>' : ''}
     <div class="result-bar">
       <strong aria-live="polite">${plural(results.length, 'set')}</strong>
       <label>Sort <select data-action="sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${(f.sort || 'date') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -654,8 +652,7 @@ function helpPage(parts, params) {
       <p class="quiet">Spotted a mistake? Open the set and tap Report a problem.</p></section>
     <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them. Some recordings were tracked down through <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, where fans write down what was played, <a href="https://www.ukraves.co.uk" target="_blank" rel="noopener">UK Raves</a>, a diary of past nights, and the <a href="https://podcastindex.org" target="_blank" rel="noopener">Podcast Index</a>, an open list of every podcast.</p>
       <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
-      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are. <a href="#/visitors">See the numbers</a>.</p>
-      ${unlocked ? '<p class="quiet">This is your own view: Dizstruxshon shows here and nobody else can see it. <button class="link" data-action="lock-again">See it as everybody else does</button></p>' : ''}</section>`;
+      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are. <a href="#/visitors">See the numbers</a>.</p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
 }
 
@@ -751,47 +748,36 @@ const SHOP_COLORS = { bitd: ['#FF4D97', '#FFD84A'], diz: ['#FF4D97', '#FFD84A'],
 function shopCard(x) {
   const [c1, c2] = SHOP_COLORS[x.g] || SHOP_COLORS.diz;
   const when = [(x.n || []).map(fmtNight).join(' and ') || (x.y ? String(x.y) : ''), x.v, x.x].filter(Boolean).join(', ');
-  const kind = x.o ? 'Sold out for now' : x.f || '';
+  // Who played, for whole nights the library knew well.
+  const kind = x.o ? 'Sold out for now' : x.f || '', who = onTheNight(x), more = [when ? kind : '', who ? 'On the night: ' + who.join(', ') : ''].filter(Boolean).join('. ');
   return `<a class="night" href="${esc(lib.shop.base + x.s)}" target="_blank" rel="noopener" style="--c1:${c1};--c2:${c2}">
     <span class="art" aria-hidden="true"><b>${/USB/.test(x.f) ? 'USB' : 'CD'}</b></span>
-    <span class="night-text"><time>${esc(when || kind)}</time><strong>${esc(x.t)}</strong><span data-item="${esc(x.s)}">${esc(when ? kind : '')}</span></span>${icon('out')}
+    <span class="night-text"><time>${esc(when || kind)}</time><strong>${esc(x.t)}</strong><span data-item="${esc(x.s)}">${esc(more)}</span></span>${icon('out')}
   </a>`;
 }
-// Who played, added once the library's list is in. Only for whole nights the library knows well: one stray tape proves little.
-function fillShop() {
-  if (!lib.ready || !lib.shop) return;
-  for (const el of view.querySelectorAll('[data-item]')) {
-    const x = lib.shop.items.find((i) => i.s === el.dataset.item), who = x && x.g !== 'single' && onTheNight(x);
-    if (!who || who.sets < 3) continue;
-    const text = `${x.o ? 'Sold out for now. ' : x.f ? x.f + '. ' : ''}On the night: ${who.djs.filter((d) => d !== 'DJ Unknown').slice(0, 8).join(', ')}`;
-    if (el.textContent !== text) el.textContent = text;
-  }
-}
-// One night that the shop sells: who played, and the item to buy. A night the shop does not list is left off the page altogether.
-const shopItemFor = (date, shop) => { const mine = (x) => x.n?.includes(date) && x.e?.includes(shop.event); return shop.items.find((x) => x.g !== 'single' && mine(x)) || shop.items.find(mine); };
+// One night that the shop sells: who played, and the item to buy. A night the shop does not list is not on the page at all.
+const shopItemFor = (n, shop) => { const mine = (x) => x.n?.includes(n.date) && x.e?.some((id) => n.events.includes(id)); return shop.items.find((x) => x.g !== 'single' && mine(x)) || shop.items.find(mine); };
 function shopNight(n, shop) {
-  const item = shopItemFor(n.date, shop);
+  const item = shopItemFor(n, shop);
   const names = [n.djs.slice(0, 6).join(', '), n.mcs.length ? (n.mcs.length > 1 ? 'MCs ' : 'MC ') + n.mcs.slice(0, 4).join(', ') : ''].filter(Boolean);
   const named = n.edition && !/^[\dIVX]+(?::|$)/.test(n.edition);
   return `<a class="night" href="${esc(shop.base + item.s)}" target="_blank" rel="noopener" style="--c1:#FF4D97;--c2:#FFD84A">
     <span class="art" aria-hidden="true"><b>${/USB/.test(item.f) ? 'USB' : 'CD'}</b></span>
-    <span class="night-text"><time>${fmtNight(n.date)}${n.place ? ', ' + esc(n.place) : ''}</time><strong>${esc(named ? n.edition : names[0] || 'Dizstruxshon')}</strong><span>${esc([named ? names.join('. ') : names[1], 'In their shop: ' + item.t].filter(Boolean).join('. ').replace(/\.\./g, '.'))}</span></span>${icon('out')}
+    <span class="night-text"><time>${fmtNight(n.date)}${n.place ? ', ' + esc(n.place) : ''}</time><strong>${esc(named ? n.edition : names[0] || lib.eventById.get(n.events[0])?.name || 'Dizstruxshon')}</strong><span>${esc([named ? names.join('. ') : names[1], 'In their shop: ' + item.t].filter(Boolean).join('. ').replace(/\.\./g, '.'))}</span></span>${icon('out')}
   </a>`;
 }
 function shopPage(parts, params) {
   const shop = lib.shop, head = (sub = '') => `<header class="event-head" style="--c1:#FF4D97;--c2:#FFD84A"><a class="back" href="#/" aria-label="Home">${icon('back')}</a><h1>Dizstruxshon<small>Sold by Doncaster Warehouse</small></h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
   if (shop === null) return (view.innerHTML = head() + '<p class="loading" role="status">Fetching the shop list</p>');
   if (!shop) return (view.innerHTML = head() + empty('The shop list did not load', 'You can still go straight to Doncaster Warehouse, where Dizstruxshon’s recordings are sold.', `<a class="btn primary" href="https://www.doncasterwarehouse.co.uk/store" target="_blank" rel="noopener">Visit Doncaster Warehouse${icon('out')}</a>`));
-  const tab = params.tab === 'nights' ? 'nights' : 'shop', nights = lib.ready ? keptNights().filter((n) => shopItemFor(n.date, shop)) : null;
+  const nights = keptNights().filter((n) => shopItemFor(n, shop)), tab = params.tab === 'nights' && nights.length ? 'nights' : 'shop';
   view.innerHTML = `${head(`${plural(shop.items.length, 'recording')} in their shop<i></i>Nothing is streamed here`)}
     <p class="lead">Dizstruxshon, Dekadance, Retrospekt and the other Doncaster Warehouse nights aren’t streamed here. Their recordings are sold by the people who put the nights on, at Doncaster Warehouse: CD packs from 1993 to now, plus MP3s and USBs. Tap anything to see it on their website.</p>
     <div class="hero-actions">${shop.links.map((l, i) => `<a class="btn${i ? '' : ' primary'}" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)}${icon('out')}</a>`).join('')}</div>
-    <div class="tabs" role="tablist">${[['shop', 'In their shop', shop.items.length], ['nights', 'By night', nights ? nights.length : null]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/shop${k === 'shop' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}</div>
+    <div class="tabs" role="tablist"${nights.length ? '' : ' hidden'}>${[['shop', 'In their shop', shop.items.length], ['nights', 'By night', nights.length]].map(([k, label, n]) => `<a role="tab" aria-selected="${tab === k}" class="${tab === k ? 'is-on' : ''}" href="#/shop${k === 'shop' ? '' : '?tab=' + k}">${label}${n != null ? `<b>${num(n)}</b>` : ''}</a>`).join('')}</div>
     ${tab === 'shop' ? shop.groups.map((g) => { const l = shop.items.filter((x) => x.g === g.id); return l.length ? `<section id="g-${esc(g.id)}"><h2>${esc(g.name)}</h2><div class="nights shop-cards">${l.map(shopCard).join('')}</div></section>` : ''; }).join('')
-    : !nights ? '<p class="loading" role="status">Opening the library</p>'
-    : `<p class="quiet">The Dizstruxshon nights you can buy from Doncaster Warehouse, oldest first, with who played. Tap a night to see it in their shop.</p><div class="nights shop-cards">${nights.map((n) => shopNight(n, shop)).join('')}</div>`}
+    : `<p class="quiet">The nights you can buy from Doncaster Warehouse, oldest first, with who played. Tap a night to see it in their shop.</p><div class="nights shop-cards">${nights.map((n) => shopNight(n, shop)).join('')}</div>`}
     <p class="quiet">${esc(shop.about)}</p>`;
-  fillShop();
   // A spine such as Retrospekt's opens the page at its own shelf, once, and not again after the reader has moved.
   if (params.g && tab === 'shop' && !scrolls.get(location.hash)) requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('g-' + params.g)?.scrollIntoView()));
 }
@@ -964,7 +950,6 @@ function refreshRows(id) {
 const actions = {
   play(el) { const set = lib.byId.get(el.dataset.id), at = +el.dataset.at || 0; if (!set) return; const prev = player.current()?.id; player.play(set, canSkip(set) ? at : 0); closeSheet(); if (prev) refreshRows(prev); refreshRows(set.id); },
   details(el) { const set = lib.byId.get(el.dataset.id); if (set) details(set); },
-  'lock-again'() { lockAgain(); location.reload(); },
   fav(el) {
     const on = store.toggleFav(el.dataset.id);
     document.querySelectorAll(`[data-action="fav"][data-id="${el.dataset.id}"]`).forEach((b) => { b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); const t = b.querySelector('span'); if (t) t.textContent = on ? 'Saved' : 'Save'; });
@@ -1100,8 +1085,7 @@ async function start() {
   let up = false;
   const show = (what) => {
     const page = document.body.dataset.page;
-    if (what === 'extras') { if (page === 'shop' ? up : lib.ready && (['flyers', 'wanted', 'night'].includes(page) || /tab=flyers/.test(location.hash))) route(); return; }
-    if (up && page === 'shop' && !view.querySelector('.loading')) fillShop();
+    if (what === 'extras') { if (page === 'shop' ? up : lib.ready && (['flyers', 'wanted', 'night'].includes(page) || /tab=flyers/.test(location.hash) || (page === 'set' && view.querySelector('.empty')))) route(); return; }
     // The front page is only topped up once it is showing, so nothing jumps and nobody loses what they were typing.
     if (up && page === 'home') { if (lib.ready) fillHome(); if (lib.full) countHome(); }
     else if (!up || view.querySelector('.loading')) { up = true; lastHash = ''; route(); }
