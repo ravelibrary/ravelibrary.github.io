@@ -44,5 +44,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # The upload can take a few seconds to register. Publishing straight after it has failed with "No artifacts named github-pages".
+      - name: Give the upload a moment to register
+        run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v4
