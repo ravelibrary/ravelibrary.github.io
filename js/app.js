@@ -1,4 +1,4 @@
-import { lib, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
+import { lib, unlocked, unlock, lockAgain, setAtPlace, openLibrary, checkForUpdates, applyFilters, countBy, newest, yearHistogram, yearRow, fmtDate, fmtNight, fmtLength, headline, eventLine, pictureFor, hasPicture, extrasOf, loadExtras, movedTo, linkFor, idOf, fold, PLATFORM_NAME, siteName, LENGTHS, SORTS } from './data.js';
 import { haveSongs, findSongs, songSets, tracksOf, topSongs } from './songs.js';
 import { store } from './store.js';
 import { player, elsewhere, canSkip } from './player.js';
@@ -59,6 +59,8 @@ let keepSheet = false;
 function route() {
   if (lastHash) scrolls.set(lastHash, window.scrollY);
   const { parts, params } = parseHash();
+  const key = parts[0] === 'mine' ? params.k : /^[0-9a-f]{18}$/.test((params.q || '').trim()) ? params.q : '';
+  if (key) unlock(key).then((ok) => { if (ok) { history.replaceState(null, '', '#/'); location.reload(); } });
   if (!keepSheet) closeSheet();
   observer?.disconnect();
   const pages = { home, browse, events: eventsPage, event: eventPage, night: nightPage, artists: artistsPage, dj: personPage, mc: personPage, flyers: flyersPage, saved: savedPage, help: helpPage, set: setPage, visitors: visitorsPage, wanted: wantedPage, songs: songsPage, song: songPage, app: appPage };
@@ -206,7 +208,7 @@ const blankRows = (n) => '<li class="row is-blank"></li>'.repeat(n);
 const eventCount = () => lib.events.filter((e) => e.group !== 'radio' && e.id !== 'other' && sizeOf(e)).length; // the radio shows aren't nights out
 const homeCount = () => `${plural(lib.front.total[store.setting('unsure') ? 'all' : 'sure'], 'live set')} from ${plural(eventCount(), 'event')}, free to stream. Tap a spine to open a tape pack.`;
 const homePacks = () => lib.events.filter((e) => e.core).map(pack).join('');
-const homeYears = () => histogram(lib.full && store.setting('unsure') ? yearHistogram(visible()) : yearRow(new Map(Object.entries(lib.front.years).map(([y, n]) => [+y, n]))), (y) => browseLink({ y0: y, y1: y }));
+const homeYears = () => histogram(lib.full ? yearHistogram(visible()) : yearRow(new Map(Object.entries(lib.front.years).map(([y, n]) => [+y, n]))), (y) => browseLink({ y0: y, y1: y }));
 function home() {
   const withSets = lib.events.filter(sizeOf);
   const played = Math.min(4, store.history().length);
@@ -521,7 +523,7 @@ function personPage(parts) {
 // ---------- Songs ----------
 // Tunes can be looked up in any set that somebody has written a track list for.
 
-const played = (x) => { x.count ??= x.at.reduce((n, at, i) => (i % 2 || !lib.sets[at] || !shown(lib.sets[at]) ? n : n + 1), 0); return x.count; };
+const played = (x) => { x.count ??= x.at.reduce((n, at, i) => (i % 2 || !setAtPlace(at) || !shown(setAtPlace(at)) ? n : n + 1), 0); return x.count; };
 const songLink = (by, name) => `#/song?by=${enc(by)}&name=${enc(name)}`;
 const songList = (some) => `<ul class="songs">${some.map((x) => `<li><a href="${songLink(x.by, x.name)}"><span><strong>${esc(x.name)}</strong>${x.by ? `<span>${esc(x.by)}</span>` : ''}</span><b>${plural(x.count ?? x.sets, 'set')}</b></a></li>`).join('')}</ul>`;
 const noSongs = () => empty('The track lists are not here yet', 'They arrive with the newest copy of the library, so check your connection and try again in a minute.');
@@ -637,7 +639,8 @@ function helpPage(parts, params) {
       <p class="quiet">Spotted a mistake? Open the set and tap Report a problem.</p></section>
     <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them. Some recordings were tracked down through <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, where fans write down what was played, <a href="https://www.ukraves.co.uk" target="_blank" rel="noopener">UK Raves</a>, a diary of past nights, and the <a href="https://podcastindex.org" target="_blank" rel="noopener">Podcast Index</a>, an open list of every podcast.</p>
       <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
-      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are.</p></section>`;
+      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are. <a href="#/visitors">See the numbers</a>.</p>
+      ${unlocked ? '<p class="quiet">This is your own view: Dizstruxshon shows here and nobody else can see it. <button class="link" data-action="lock-again">See it as everybody else does</button></p>' : ''}</section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
 }
 
@@ -669,7 +672,7 @@ addEventListener('appinstalled', () => { noteApp(() => addOne('apps')); toast('D
 // ---------- Passing it on ----------
 
 const SITE = 'https://ravelibrary.github.io/';
-const INVITE = () => `${num(Math.floor((lib.front?.total.sure || 250000) / 1000) * 1000)}+ live rave sets, all free to stream. Dizstruxshon, Uprising, Helter Skelter, Dreamscape, New Monkey and loads more.`;
+const INVITE = () => `${num(Math.floor((lib.front?.total.sure || 250000) / 1000) * 1000)}+ live rave sets, all free to stream. Uprising, Helter Skelter, Dreamscape, New Monkey and loads more.`;
 function shareApp() {
   const words = encodeURIComponent(`${INVITE()}\n${SITE}`), out = 'target="_blank" rel="noopener"';
   openSheet(`<header class="sheet-head"><h2>Share the Rave Library</h2><button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('close')}</button></header>
@@ -709,19 +712,7 @@ function countVisit() {
   } catch { /* private browsing with storage switched off: not counted */ }
 }
 
-// The page with the numbers on opens from the owner's own link and nowhere else. Only a fingerprint of the key in that link is kept here.
-const OWNER = '40b82bb8ddb69540a02d1304d6c73101c272846269c6e8b5499c5d32d7fc0e1c';
-async function isOwner(key) {
-  if (!key || !crypto.subtle) return false;
-  const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
-  return [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, '0')).join('') === OWNER;
-}
-
-async function visitorsPage(parts, params) {
-  view.innerHTML = '';
-  const here = location.hash;
-  if (!(await isOwner(params?.k))) { if (location.hash === here) location.replace('#/'); return; }
-  if (location.hash !== here) return;
+async function visitorsPage() {
   document.title = 'Visitors | Rave Library';
   view.innerHTML = `${pageHead('Visitors', 'How many people have opened the Rave Library since counting began on 26 December 2026.', '#/help')}<div id="counts"><p class="quiet">Fetching the numbers</p></div>`;
   const box = view.querySelector('#counts');
@@ -749,7 +740,7 @@ const turnedUp = (x) => (x.date && x.djs.length ? lib.sets.filter((s) => s.date 
 function setForm(want) {
   return `<form class="form" data-action="suggest"${want ? ` data-want="${esc(want.id)}"` : ''}>
     <label>Link to the set<input name="url" type="url" required placeholder="Mixcloud, YouTube, SoundCloud or archive.org link" inputmode="url"></label>
-    ${want ? '' : `<label>Event<input name="event" list="event-names" placeholder="Dizstruxshon"></label>
+    ${want ? '' : `<label>Event<input name="event" list="event-names" placeholder="Uprising"></label>
     <div class="cols"><label>DJ<input name="dj"></label><label>MC<input name="mc"></label></div>
     <label>Date, if you know it<input name="date" placeholder="14 Dec 1996"></label>${eventNames()}`}
     <label>Anything else<textarea name="note" rows="2"></textarea></label>
@@ -905,6 +896,7 @@ function refreshRows(id) {
 const actions = {
   play(el) { const set = lib.byId.get(el.dataset.id), at = +el.dataset.at || 0; if (!set) return; const prev = player.current()?.id; player.play(set, canSkip(set) ? at : 0); closeSheet(); if (prev) refreshRows(prev); refreshRows(set.id); },
   details(el) { const set = lib.byId.get(el.dataset.id); if (set) details(set); },
+  'lock-again'() { lockAgain(); location.reload(); },
   fav(el) {
     const on = store.toggleFav(el.dataset.id);
     document.querySelectorAll(`[data-action="fav"][data-id="${el.dataset.id}"]`).forEach((b) => { b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); const t = b.querySelector('span'); if (t) t.textContent = on ? 'Saved' : 'Save'; });
