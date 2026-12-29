@@ -4885,7 +4885,7 @@
   "UCLZwwEADA0Hxeo433ojAU3A": 4
  },
  "tunes": "2026-12-26",
- "fresh": 12700,
+ "fresh": 13000,
  "pointed": {
   "I1h8KmAU_yo": "2026-12-26",
   "OKuPpmVtQtE": "2026-12-26",
@@ -6373,8 +6373,27 @@
   "VL62DEkKmak": "2026-12-26",
   "zSIzEWDKzWk": "2026-12-26"
  },
- "asked": 19,
+ "asked": 21,
  "runs": [
+  {
+   "started": "2026-12-29T03:47:07.049Z",
+   "requests": 14,
+   "added": {
+    "talk": 0,
+    "tracks": 39,
+    "ytlinks": 0,
+    "ytplaylists": 0,
+    "ytchannels": 0,
+    "youtube": 0
+   },
+   "notes": [
+    "YouTube check stopped early: www.googleapis.com keeps answering 403",
+    "YouTube playlists stopped early: www.googleapis.com keeps answering 403",
+    "YouTube channels stopped early: www.googleapis.com keeps answering 403",
+    "YouTube stopped early: www.googleapis.com keeps answering 403"
+   ],
+   "finished": "2026-12-29T03:50:32.574Z"
+  },
   {
    "started": "2026-12-28T20:10:59.485Z",
    "requests": 1576,
