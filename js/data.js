@@ -66,10 +66,11 @@ export function headline(set) {
 const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 // The front page's numbers. They also say where the track lists are and which list of sets they go with (js/songs.js).
 const getFront = () => get('data/home.json').then((f) => { if (f.layout === LAYOUT) lib.songs = f.songs || null; return f; });
-// Nights the site keeps back: their recordings are sold by the people who ran them, so they are not played here. Everybody gets a
-// library without them and a page saying where to buy them (data/shop.json). Only a phone or computer unlocked with the owner's
-// link still shows them.
-const KEPT_BACK = new Set(['dizstruxshon']), KEPT_TITLE = /d[iy]z+[- ]?s?tru/i, KEY = '40b82bb8ddb69540a02d1304d6c73101c272846269c6e8b5499c5d32d7fc0e1c';
+// Nights the site keeps back: their recordings are sold by the people who ran them, so they are not played here. That is
+// Dizstruxshon, its sister nights and anything recorded at the Doncaster Warehouse. Everybody gets a library without them and a
+// page saying where to buy them (data/shop.json). Only a phone or computer unlocked with the owner's link still shows them.
+// The first one named leads: its spine comes first on the front page.
+const KEPT_BACK = new Set(['dizstruxshon', 'dekadance', 'retrospekt', 'doncaster-warehouse']), KEPT_TITLE = /d[iy]z+[- ]?s?tru|\bdekadance\b|\bfrixs?hon\b|\bfull ?eff?ex\b/i, KEY = '40b82bb8ddb69540a02d1304d6c73101c272846269c6e8b5499c5d32d7fc0e1c';
 export const unlocked = (() => { try { return localStorage.getItem('rl-mine') === KEY; } catch { return false; } })();
 export async function unlock(key) {
   try {
@@ -79,12 +80,14 @@ export async function unlock(key) {
   } catch { return false; }
 }
 export const lockAgain = () => localStorage.removeItem('rl-mine');
-const kept = (s) => !unlocked && !!s && (s.events.some((id) => KEPT_BACK.has(id)) || KEPT_TITLE.test(s.title));
+const kept = (s) => !unlocked && !!s && (s.events.some((id) => KEPT_BACK.has(id)) || KEPT_TITLE.test(s.title) || (s.city === 'Doncaster' && /warehouse/i.test(s.venue)));
 function openTo(front) {
   if (unlocked || !front || front.trimmed) return front;
-  const total = { ...front.total };
-  for (const e of front.events) if (KEPT_BACK.has(e.id)) for (const k in total) total[k] -= (k.startsWith('all') ? e.all : e.sure) || 0;
-  return { ...front, trimmed: true, total, events: front.events.map((e) => (KEPT_BACK.has(e.id) ? { ...e, shop: true, all: 0, sure: 0, years: [0, 0] } : e)), groups: front.groups.map((g) => ({ ...g, name: g.name.replace('Dizstruxshon, ', '') })) };
+  // Some sets belong to two of these events, so until the whole list is in only the biggest is taken off the count. setTapes()
+  // puts the exact number in.
+  const total = { ...front.total }, lead = [...KEPT_BACK][0], big = front.events.filter((e) => KEPT_BACK.has(e.id)).sort((a, b) => b.all - a.all)[0];
+  if (big) for (const k in total) total[k] -= (k.startsWith('all') ? big.all : big.sure) || 0;
+  return { ...front, trimmed: true, total, events: front.events.map((e) => (KEPT_BACK.has(e.id) ? { ...e, shop: true, lead: e.id === lead, all: 0, sure: 0, years: [0, 0] } : e)), groups: front.groups.map((g) => ({ ...g, name: g.name.replace('Dizstruxshon, ', '') })) };
 }
 // True for the id of a set that is kept back, so an old link to one can be sent to the shop page.
 export const keptBack = (id) => kept(lib.from?.byId.get(id));
@@ -136,7 +139,10 @@ function setTapes(from) {
     for (const i of typeof v === 'number' ? (v ? [v] : []) : v) evs[i - 1]?.sets.push(s);
   }
   // Some nights were shared with one that is kept back, so those events have fewer sets to show than the front page's numbers say.
-  if (from.full && !unlocked) for (const e of lib.events) if (!e.shop && e.all !== e.sets.length) { e.all = e.sets.length; e.sure = e.sets.reduce((n, s) => n + (s.conf > 0 ? 1 : 0), 0); }
+  if (from.full && !unlocked) {
+    for (const e of lib.events) if (!e.shop && e.all !== e.sets.length) { e.all = e.sets.length; e.sure = e.sets.reduce((n, s) => n + (s.conf > 0 ? 1 : 0), 0); }
+    lib.front.total = { ...lib.front.total, all: lib.sets.length, sure: lib.sets.reduce((n, s) => n + (s.conf > 0 ? 1 : 0), 0) };
+  }
   lib.ready = true; lib.full = from.full;
   if (from.full) warmUp(from);
 }
@@ -198,7 +204,7 @@ async function extras() {
   const [a, b, c, d] = await Promise.all(['flyers', 'wanted', 'crates', 'shop'].map((f) => get(`data/${f}.json`).catch(() => null)));
   lib.shop = d?.items ? d : false; // false: looked for and not there
   if (a) flyers = a;
-  if (c) lib.crates = c.filter((x) => unlocked || !KEPT_TITLE.test(x.t));
+  if (c) lib.crates = c.filter((x) => unlocked || !(KEPT_TITLE.test(x.t) || (x.e || []).some((id) => KEPT_BACK.has(id))));
   if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
 }
 
