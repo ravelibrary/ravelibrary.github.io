@@ -87,7 +87,7 @@ export const keptBack = (id) => kept(lib.from?.byId.get(id)) || !!(lib.shop && l
 // Who played on the nights a shop item was recorded at, and the nights the shop sells, as the build found them on the tapes
 // (data/shopnights.json). Names and dates only: nothing here can be played.
 export const onTheNight = (item) => (lib.shop && lib.shop.who[item.s]) || null;
-export const keptNights = () => (lib.shop && lib.shop.nights) || [];
+export const keptNights = () => (lib.shop && lib.shop.nights) || []; // the app no longer asks for this, but a phone can still hold the copy that did
 // A set by its place in the list, which is how the track lists know it.
 export const setAtPlace = (n) => { const s = lib.from?.sets[n]; return kept(s) ? undefined : s; };
 
@@ -178,8 +178,8 @@ async function fromSite(front, { progress, soon, tries = 3 } = {}) {
 let flyers = [];
 Object.defineProperty(lib, 'flyers', { get: () => flyers.filter((f) => f.f && lib.eventById.has(f.e) && !lib.eventById.get(f.e).shop) });
 async function extras() {
-  const [a, b, c, d, n] = await Promise.all(['flyers', 'wanted', 'crates', 'shop', 'shopnights'].map((f) => get(`data/${f}.json`).catch(() => null)));
-  lib.shop = d?.items ? { ...d, nights: n?.nights || [], who: n?.who || {}, gone: new Set(n?.gone?.match(/.{8}/g) || []) } : false; // false: looked for and not there
+  const [a, b, c, d, n, p] = await Promise.all(['flyers', 'wanted', 'crates', 'shop', 'shopnights', 'shopart'].map((f) => get(`data/${f}.json`).catch(() => null)));
+  lib.shop = d?.items ? { ...d, nights: n?.nights || [], who: n?.who || {}, gone: new Set(n?.gone?.match(/.{8}/g) || []), art: p?.art || {}, artAt: p?.base || '' } : false; // false: looked for and not there
   if (a) flyers = a;
   if (c) lib.crates = c.filter((x) => !(KEPT_TITLE.test(x.t) || (x.e || []).some((id) => KEPT_BACK.has(id))));
   if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
