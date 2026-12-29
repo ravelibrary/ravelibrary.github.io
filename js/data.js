@@ -67,51 +67,27 @@ const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) 
 // The front page's numbers. They also say where the track lists are and which list of sets they go with (js/songs.js).
 const getFront = () => get('data/home.json').then((f) => { if (f.layout === LAYOUT) lib.songs = f.songs || null; return f; });
 // Nights the site keeps back: their recordings are sold by the people who ran them, so they are not played here. That is
-// Dizstruxshon, its sister nights and anything recorded at the Doncaster Warehouse. Everybody gets a library without them and a
-// page saying where to buy them (data/shop.json). Only a phone or computer unlocked with the owner's link still shows them.
-// The first one named leads: its spine comes first on the front page.
-const KEPT_BACK = new Set(['dizstruxshon', 'dekadance', 'retrospekt', 'doncaster-warehouse']), KEPT_TITLE = /d[iy]z+[- ]?s?tru|\bdekadance\b|\bfrixs?hon\b|\bfull ?eff?ex\b/i, KEY = '40b82bb8ddb69540a02d1304d6c73101c272846269c6e8b5499c5d32d7fc0e1c';
-export const unlocked = (() => { try { return localStorage.getItem('rl-mine') === KEY; } catch { return false; } })();
-export async function unlock(key) {
-  try {
-    const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key.trim()));
-    if ([...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, '0')).join('') !== KEY) return false;
-    localStorage.setItem('rl-mine', KEY); return true;
-  } catch { return false; }
-}
-export const lockAgain = () => localStorage.removeItem('rl-mine');
-const kept = (s) => !unlocked && !!s && (s.events.some((id) => KEPT_BACK.has(id)) || KEPT_TITLE.test(s.title) || (s.city === 'Doncaster' && /warehouse/i.test(s.venue)));
+// Dizstruxshon, its sister nights and anything recorded at the Doncaster Warehouse. The list is made without them, and says so
+// (front.sold), and there is a page saying where to buy them (data/shop.json). A phone that still holds a list from before
+// has them hidden by the rule here, which is the one in data/keptback.json. The first one named leads: its spine comes first.
+const KEPT_BACK = new Set(['dizstruxshon', 'dekadance', 'retrospekt', 'doncaster-warehouse']), KEPT_TITLE = /d[iy]z+[- ]?s?tru|\bfull ?eff?ex\b|^\W*frixs?hon\b|@ ?frixs?hon\b|\bback 2 frixs?hon\b/i;
+try { localStorage.removeItem('rl-mine'); } catch { /* nothing was kept */ }
+let stripped = false; // the list in hand was made without them
+const kept = (s) => !stripped && !!s && (s.events.some((id) => KEPT_BACK.has(id)) || KEPT_TITLE.test(s.title) || KEPT_TITLE.test(s.arena) || (s.city === 'Doncaster' && /warehouse/i.test(s.venue)));
 function openTo(front) {
-  if (unlocked || !front || front.trimmed) return front;
-  // Some sets belong to two of these events, so until the whole list is in only the biggest is taken off the count. setTapes()
-  // puts the exact number in.
-  const total = { ...front.total }, lead = [...KEPT_BACK][0], big = front.events.filter((e) => KEPT_BACK.has(e.id)).sort((a, b) => b.all - a.all)[0];
+  if (!front || front.trimmed) return front;
+  // An older list still counts them. Some sets belong to two of these events, so until the whole list is in only the biggest
+  // is taken off the count. setTapes() puts the exact number in.
+  const ids = front.sold ? new Set(front.sold) : KEPT_BACK, lead = [...ids][0], total = { ...front.total }, big = front.sold ? null : front.events.filter((e) => ids.has(e.id)).sort((a, b) => b.all - a.all)[0];
   if (big) for (const k in total) total[k] -= (k.startsWith('all') ? big.all : big.sure) || 0;
-  return { ...front, trimmed: true, total, events: front.events.map((e) => (KEPT_BACK.has(e.id) ? { ...e, shop: true, lead: e.id === lead, all: 0, sure: 0, years: [0, 0] } : e)), groups: front.groups.map((g) => ({ ...g, name: g.name.replace('Dizstruxshon, ', '') })) };
+  return { ...front, trimmed: true, total, events: front.events.map((e) => (ids.has(e.id) ? { ...e, shop: true, lead: e.id === lead, all: 0, sure: 0, years: [0, 0] } : e)), groups: front.groups };
 }
-// True for the id of a set that is kept back, so an old link to one can be sent to the shop page.
-export const keptBack = (id) => kept(lib.from?.byId.get(id));
-// Who played on the nights a shop item was recorded at, going by the library's own list. Names only: nothing here can be played.
-export function onTheNight(item) {
-  const from = lib.from, shop = lib.shop;
-  if (!from || !shop || !item.n?.length || !item.e?.length) return null;
-  if (shop.nights?.from !== from) {
-    const want = new Set(shop.items.flatMap((x) => x.n || [])), map = new Map();
-    for (const s of from.sets) if (s.conf > 0 && want.has(s.date)) { const l = map.get(s.date); if (l) l.push(s); else map.set(s.date, [s]); }
-    shop.nights = { from, map };
-  }
-  const sets = item.n.flatMap((d) => shop.nights.map.get(d) || []).filter((s) => item.e.some((id) => s.events.includes(id)));
-  return { sets: sets.length, djs: countBy(sets, (s) => s.djs).map((x) => x[0]), mcs: countBy(sets, (s) => s.mcs).map((x) => x[0]) };
-}
-// The nights of the events that are kept back, for the page that says where to buy them: dates, places and names, nothing to play.
-export function keptNights() {
-  const from = lib.from; if (!from) return [];
-  if (from.keptNights) return from.keptNights;
-  const nights = new Map(), top = (sets, pick) => countBy(sets, pick).map((x) => x[0]);
-  for (const s of from.sets) if (s.conf > 0 && s.date.length === 10 && s.events.some((id) => KEPT_BACK.has(id))) { const l = nights.get(s.date); if (l) l.push(s); else nights.set(s.date, [s]); }
-  const place = (s) => (s.venue && s.city && !s.venue.includes(s.city) ? `${s.venue}, ${s.city}` : s.venue || s.city);
-  return (from.keptNights = [...nights.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, sets]) => ({ date, sets: sets.length, edition: top(sets, (s) => s.edition)[0] || '', place: top(sets.filter((s) => s.venue), place)[0] || top(sets, (s) => s.city)[0] || '', djs: top(sets, (s) => s.djs).filter((d) => d !== 'DJ Unknown'), mcs: top(sets, (s) => s.mcs) })));
-}
+// True for the code of a set that is kept back, so an old link to one can be sent to the shop page.
+export const keptBack = (id) => kept(lib.from?.byId.get(id)) || !!(lib.shop && lib.shop.gone.has(id));
+// Who played on the nights a shop item was recorded at, and the nights the shop sells, as the build found them on the tapes
+// (data/shopnights.json). Names and dates only: nothing here can be played.
+export const onTheNight = (item) => (lib.shop && lib.shop.who[item.s]) || null;
+export const keptNights = () => (lib.shop && lib.shop.nights) || [];
 // A set by its place in the list, which is how the track lists know it.
 export const setAtPlace = (n) => { const s = lib.from?.sets[n]; return kept(s) ? undefined : s; };
 
@@ -130,7 +106,8 @@ function setFront(front) {
 function setTapes(from) {
   setFront(lib.front?.v === from.v ? lib.front : from.front);
   made = {};
-  lib.from = from; lib.sets = unlocked ? from.sets : from.sets.filter((s) => !kept(s));
+  stripped = !!from.front?.sold;
+  lib.from = from; lib.sets = stripped ? from.sets : from.sets.filter((s) => !kept(s));
   lib.byId = { get: (id) => { const s = from.byId.get(id); return kept(s) ? undefined : s; }, has: (id) => !!lib.byId.get(id) };
   const evs = from.eventIds.map((id) => lib.eventById.get(id));
   for (let n = 0; n < from.n; n++) {
@@ -139,7 +116,7 @@ function setTapes(from) {
     for (const i of typeof v === 'number' ? (v ? [v] : []) : v) evs[i - 1]?.sets.push(s);
   }
   // Some nights were shared with one that is kept back, so those events have fewer sets to show than the front page's numbers say.
-  if (from.full && !unlocked) {
+  if (from.full && !stripped) {
     for (const e of lib.events) if (!e.shop && e.all !== e.sets.length) { e.all = e.sets.length; e.sure = e.sets.reduce((n, s) => n + (s.conf > 0 ? 1 : 0), 0); }
     lib.front.total = { ...lib.front.total, all: lib.sets.length, sure: lib.sets.reduce((n, s) => n + (s.conf > 0 ? 1 : 0), 0) };
   }
@@ -201,10 +178,10 @@ async function fromSite(front, { progress, soon, tries = 3 } = {}) {
 let flyers = [];
 Object.defineProperty(lib, 'flyers', { get: () => flyers.filter((f) => f.f && lib.eventById.has(f.e) && !lib.eventById.get(f.e).shop) });
 async function extras() {
-  const [a, b, c, d] = await Promise.all(['flyers', 'wanted', 'crates', 'shop'].map((f) => get(`data/${f}.json`).catch(() => null)));
-  lib.shop = d?.items ? d : false; // false: looked for and not there
+  const [a, b, c, d, n] = await Promise.all(['flyers', 'wanted', 'crates', 'shop', 'shopnights'].map((f) => get(`data/${f}.json`).catch(() => null)));
+  lib.shop = d?.items ? { ...d, nights: n?.nights || [], who: n?.who || {}, gone: new Set(n?.gone?.match(/.{8}/g) || []) } : false; // false: looked for and not there
   if (a) flyers = a;
-  if (c) lib.crates = c.filter((x) => unlocked || !(KEPT_TITLE.test(x.t) || (x.e || []).some((id) => KEPT_BACK.has(id))));
+  if (c) lib.crates = c.filter((x) => !(KEPT_TITLE.test(x.t) || (x.e || []).some((id) => KEPT_BACK.has(id))));
   if (b) lib.wanted = b.map((x) => ({ djs: [], mcs: [], clips: [], event: '', night: '', date: '', note: '', ...x }));
 }
 
