@@ -1,0 +1,19 @@
+{
+ "note": "Recordings that are not played in the app, because the people who ran the nights sell them (data/shop.json says where). A set is left out of everything the app is given if it is from one of these events, has one of these words in its title or the name of its arena, was recorded at one of these places, is from a night the shop sells, has one of these words in its address or in the address of another copy of it, or belongs to no event and carries one of these tags. The first event named leads: its spine comes first on the front page. 'ok' is for what the owners have said may be played after all: a night as YYYY-MM-DD, or a set's code. js/data.js holds the same events, words and places for a phone that still has an older list.",
+ "events": [
+  "dizstruxshon",
+  "dekadance",
+  "retrospekt",
+  "doncaster-warehouse"
+ ],
+ "title": "d[iy]z+[- ]?s?tru|\\bfull ?eff?ex\\b|^\\W*frixs?hon\\b|@ ?frixs?hon\\b|\\bback 2 frixs?hon\\b",
+ "links": "d[iy]z+[- ]?s?tru|\\bdon(?:caster|ny)[- ]?warehouse\\b|\\bretro[- ]?spekt\\b",
+ "tags": "d[iy]z+[- ]?s?tr|\\bdekadance\\b|\\bretro[- ]?spekt\\b|\\bfrixs?hon\\b|\\bfull ?eff?ex\\b|\\bdon(?:caster|ny) ?warehouse\\b",
+ "places": [
+  [
+   "warehouse",
+   "Doncaster"
+  ]
+ ],
+ "ok": []
+}
