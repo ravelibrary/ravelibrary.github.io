@@ -5946,9 +5946,29 @@
   "mavzilla-williams": 4,
   "nxkfmkd4": 4,
   "uni-kone": 4,
-  "viperxxl": 4
+  "viperxxl": 4,
+  "d3r": 4,
+  "dj-solution-ls": 4,
+  "djpincho": 4,
+  "fabricetorricella": 4,
+  "freakscorporation": 4,
+  "g02": 4,
+  "lajos-csarank-pb": 4,
+  "raszia": 4,
+  "subsist": 4,
+  "workhousesessions": 4
  },
  "runs": [
+  {
+   "started": "2026-12-29T00:32:49.207Z",
+   "requests": 324,
+   "added": {
+    "tracks": 26,
+    "hearthis": 49
+   },
+   "notes": [],
+   "finished": "2026-12-29T01:05:23.928Z"
+  },
   {
    "started": "2026-12-28T23:32:32.538Z",
    "requests": 292,
@@ -6080,18 +6100,6 @@
     "HearThis stopped early: request budget or time used up"
    ],
    "finished": "2026-12-28T02:55:32.547Z"
-  },
-  {
-   "started": "2026-12-28T01:48:09.323Z",
-   "requests": 360,
-   "added": {
-    "tracks": 104,
-    "hearthis": 528
-   },
-   "notes": [
-    "HearThis stopped early: request budget or time used up"
-   ],
-   "finished": "2026-12-28T02:48:18.168Z"
   }
  ],
  "v": 2
