@@ -17,7 +17,7 @@ const staysOn = (s) => !['youtube', 'odysee', 'web'].includes(s.platform) && !(s
 export const playsHere = (s) => s.platform === 'podcast' || (staysOn(s) && s.platform === 'archive' && !!(s.embed || s.key.includes('/')));
 
 export function pack(all, more) {
-  const { generated, events, groups } = more;
+  const { generated, events, groups, sold } = more;
   let sets = all.filter((s) => !/[\r\n]/.test(s.key)); // every detail is one line of a column
 
   // Which events go in the first part of the list. All of an event's sets go together, so its pages are never half full.
@@ -71,8 +71,9 @@ export function pack(all, more) {
       if (s.year) { c.y0 = Math.min(c.y0 || s.year, s.year); c.y1 = Math.max(c.y1, s.year); }
     }
   }
+  // sold names the events that are not played here and whose sets were left out before this list was made.
   const front = {
-    layout: LAYOUT, groups, total, years,
+    layout: LAYOUT, groups, total, years, ...(sold?.length && { sold }),
     events: events.map(({ id, name, group, city, colors, core, partOf, auto }) => { const c = count.get(id); return { id, name, group, ...(city && { city }), colors, ...(core && { core }), ...(partOf && { partOf }), ...(auto && { auto }), ...(early.has(id) && { first: 1 }), all: c.all, sure: c.sure, years: c.y0 ? [c.y0, c.y1] : [null, null] }; }),
   };
 
