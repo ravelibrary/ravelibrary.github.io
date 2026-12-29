@@ -1,7 +1,7 @@
 // What was played in a set, and which sets a tune was played in. The lists are kept in small files (scripts/lib/songs.mjs makes them),
 // so a phone fetches only the few it needs.
 
-import { lib } from './data.js';
+import { lib, setAtPlace } from './data.js';
 import { SHELF } from './tapes.js';
 import { drawer, foldTune, spread, telling } from './words.js';
 
@@ -32,7 +32,7 @@ export async function findSongs(q) {
 export async function songSets(by, name) {
   const hit = (await findSongs(`${by} ${name}`)).find((x) => x.by === by && x.name === name) || (await findSongs(name)).find((x) => x.by === by && x.name === name);
   if (!hit) return [];
-  const out = []; for (let i = 0; i < hit.at.length; i += 2) { const s = lib.sets[hit.at[i]]; if (s) out.push([s, hit.at[i + 1]]); }
+  const out = []; for (let i = 0; i < hit.at.length; i += 2) { const s = setAtPlace(hit.at[i]); if (s) out.push([s, hit.at[i + 1]]); }
   return out;
 }
 // What was played in this set, in order.
