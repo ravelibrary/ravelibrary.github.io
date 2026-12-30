@@ -4109,7 +4109,28 @@
   "PLhzfZOCn-_65tZEKVvC5jum2JHKZH6pKH": "2026-12-29",
   "PL02g9iig9K5aNoKImixXYjvdjgXkqapGS": "2026-12-29",
   "PL-qCBEfbpJ65caiNFFqGxu0HEtwI6IA88": "2026-12-29",
-  "PLMeEjTdQuFIs": "2026-12-29"
+  "PLMeEjTdQuFIs": "2026-12-29",
+  "PLz9iCuWHW_e9I4twABaywvTMuYkU2Xzw6": "2026-12-30",
+  "PL51JYP7Quj7lNu6eJ2-qsiIG7MUV7EqEz": "2026-12-30",
+  "PLVv0d7Ckdn4q-jZV-yI38W590UbWPP6mB": "2026-12-30",
+  "PL-2odgnHFTIHlTXRhp7T5THwnr62WeKbc": "2026-12-30",
+  "PLVBDjjPnffXCW7pVQs3oAKVptVNvmVVAf": "2026-12-30",
+  "PLP1QuVYeOAinebHgsQbYEOnp5YpbnItT-": "2026-12-30",
+  "PL6lszHCMtceOLkCteoxkyt7L0WSw0HnZl": "2026-12-30",
+  "PLHjdZU27utC9lYEn02GVGCC0KX0cQDabL": "2026-12-30",
+  "PL2kelj2I2VSKzG1xKNrrzVyHcS_gtyRPX": "2026-12-30",
+  "PLVFc6ovvwtnJpQZP-r7oSCi0105kgVL2A": "2026-12-30",
+  "PL4o_F2xdsxBxV67qbt4DMo5QxZ-NYXNcI": "2026-12-30",
+  "PLrVWVhNSdBv134rCPFWhCLSjogBwVm3JI": "2026-12-30",
+  "PL5jsGDAnQFQygAVNVu7zpzwJzcC-JfhVf": "2026-12-30",
+  "PLwMygZALswQD2XB6MMCQy6xa3Ps25aq5X": "2026-12-30",
+  "PLhZSA4sAVTGjNhBwl6TgVP0lPSi0Rt_ks": "2026-12-30",
+  "PL46BC7F88B1BDA17C": "2026-12-30",
+  "PLadsl6OsJDqE": "2026-12-30",
+  "PLL4DGk7gIsZJTqQ2riNRFbTopRggxgW4_": "2026-12-30",
+  "PLiEjrP28zsm4AGVYSz_GWjcrRmvni3Q7R": "2026-12-30",
+  "PLBH5sj_yQ2_HZahHZkGn6sB9Z7-wsWigB": "2026-12-30",
+  "PLfXEKchroeqqEr8RVxeT9PZK2PljdtY-s": "2026-12-30"
  },
  "plTerms": {
   "old skool rave sets": "2026-12-26",
@@ -4214,7 +4235,9 @@
   "godskitchen": "2026-12-29",
   "sundissential": "2026-12-29",
   "tidy weekender": "2026-12-29",
-  "storm coalville": "2026-12-29"
+  "storm coalville": "2026-12-29",
+  "storm rave brighton 1991": "2026-12-30",
+  "sasha storm wakefield 1991": "2026-12-30"
  },
  "rules": {
   "UCF6I5giEELGER_qQ9mPEcag": 4,
@@ -5928,7 +5951,7 @@
   "UC18X6EScUdP0HYw6uWhLLBw": 4
  },
  "tunes": "2026-12-26",
- "fresh": 18000,
+ "fresh": 20500,
  "pointed": {
   "I1h8KmAU_yo": "2026-12-26",
   "OKuPpmVtQtE": "2026-12-26",
@@ -7416,8 +7439,26 @@
   "VL62DEkKmak": "2026-12-26",
   "zSIzEWDKzWk": "2026-12-26"
  },
- "asked": 29,
+ "asked": 33,
  "runs": [
+  {
+   "started": "2026-12-30T01:57:14.216Z",
+   "requests": 171,
+   "added": {
+    "talk": 0,
+    "tracks": 430,
+    "ytlinks": 0,
+    "ytplaylists": 36,
+    "ytchannels": 0,
+    "youtube": 63
+   },
+   "notes": [
+    "YouTube playlists stopped early: www.googleapis.com keeps answering 403",
+    "YouTube channels stopped early: www.googleapis.com keeps answering 403",
+    "YouTube stopped early: www.googleapis.com keeps answering 403"
+   ],
+   "finished": "2026-12-30T02:01:22.076Z"
+  },
   {
    "started": "2026-12-29T18:13:26.506Z",
    "requests": 1042,
