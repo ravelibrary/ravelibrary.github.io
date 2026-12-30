@@ -652,7 +652,7 @@ function helpPage(parts, params) {
       <p class="quiet">Spotted a mistake? Open the set and tap Report a problem.</p></section>
     <section><h2>Thanks to</h2><p>The people who taped these nights, kept the tapes for thirty years and uploaded them, above all <a href="https://www.mixcloud.com/Dizzyuk/" target="_blank" rel="noopener">Rave Archive UK</a> and the uploaders named on each set. Flyers and logos belong to the promoters and artists who made them. Some recordings were tracked down through <a href="https://www.mixesdb.com" target="_blank" rel="noopener">MixesDB</a>, where fans write down what was played, <a href="https://www.ukraves.co.uk" target="_blank" rel="noopener">UK Raves</a>, a diary of past nights, and the <a href="https://podcastindex.org" target="_blank" rel="noopener">Podcast Index</a>, an open list of every podcast.</p>
       <p class="quiet">${lib.generated ? `Library last updated ${new Date(lib.generated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. ` : ''}<button class="link" data-action="refresh">Check for updates</button></p>
-      <p class="quiet">The app adds one to a public total when somebody opens it or plays a set. It doesn’t know or keep who you are. <a href="#/visitors">See the numbers</a>.</p></section>`;
+      <p class="quiet">The app adds one to a public total when somebody opens it, plays a set or goes through to the shop. It doesn’t know or keep who you are. <a href="#/visitors">See the numbers</a>.</p></section>`;
   if (params.suggest) requestAnimationFrame(() => view.querySelector('#suggest')?.scrollIntoView());
 }
 
@@ -699,7 +699,7 @@ function shareApp() {
 }
 
 // ---------- Visitor count ----------
-// Plain totals and nothing else: new visitors, visits, people arriving from Facebook, and sets played.
+// Plain totals and nothing else: new visitors, visits, people arriving from Facebook, sets played, and taps through to the shop.
 // Abacus is a free public counter. It is sent the name of the total to add one to, and no other details.
 
 const COUNTER = 'https://abacus.jasoncameron.dev';
@@ -724,15 +724,26 @@ function countVisit() {
   } catch { /* private browsing with storage switched off: not counted */ }
 }
 
+// Taps through to Doncaster Warehouse: every one, and the first from each device.
+function countShop(ev) {
+  if (ev.type === 'auxclick' && ev.button !== 1) return;
+  if (!ev.target.closest?.('a[href^="https://www.doncasterwarehouse.co.uk/"]')) return;
+  addOne('shop');
+  try { if (!localStorage.getItem('rl-shop')) { localStorage.setItem('rl-shop', dayKey()); addOne('shop-people'); } } catch { /* storage switched off */ }
+}
+document.addEventListener('click', countShop, true);
+document.addEventListener('auxclick', countShop, true);
+
 async function visitorsPage() {
   document.title = 'Visitors | Rave Library';
   view.innerHTML = `${pageHead('Visitors', 'How many people have opened the Rave Library since counting began on 26 December 2026.', '#/help')}<div id="counts"><p class="quiet">Fetching the numbers</p></div>`;
   const box = view.querySelector('#counts');
   try {
-    const [visitors, facebook, plays, apps, ...days] = await Promise.all([readCount('visitors'), readCount('from-facebook'), readCount('plays'), readCount('apps'), ...Array.from({ length: 7 }, (_, i) => readCount('day-' + dayKey(i)))]);
+    const [visitors, facebook, plays, apps, shopPeople, shopTaps, ...days] = await Promise.all([readCount('visitors'), readCount('from-facebook'), readCount('plays'), readCount('apps'), readCount('shop-people'), readCount('shop'), ...Array.from({ length: 7 }, (_, i) => readCount('day-' + dayKey(i)))]);
     if (!box.isConnected) return;
     const row = (k, v) => `<div><dt>${k}</dt><dd>${num(v)}</dd></div>`;
     box.innerHTML = `<dl class="facts">${row('People', visitors)}${row('From Facebook', facebook)}${row('Sets played', plays)}${row('Got the app', apps)}</dl>
+      <section><h2>Through to Doncaster Warehouse</h2><p class="quiet">Counted since 30 December.</p><dl class="facts">${row('People', shopPeople)}${row('Shop links tapped', shopTaps)}</dl></section>
       <section><h2>Last 7 days</h2><dl class="facts">${days.map((n, i) => row(i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtNight(dayKey(i)), n)).join('')}</dl></section>
       <p class="quiet">Someone who opens it on two devices, or in two browsers, counts as two people. The daily figures count each device once a day. The app has been counted since 27 December.</p>`;
   } catch { if (box.isConnected) box.innerHTML = empty('The counter is not answering', 'Try again in a few minutes. Nothing has been lost.'); }
