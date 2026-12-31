@@ -7028,7 +7028,7 @@
   "roland-casper-live-intellect-chicago-side-a-1995": 4,
   "aldimeola-mclaughlin-pacodelucia1983-09-30.aud.flac16": 4,
   "basement-jaxx-live-at-hultsfred-festival-1999": 4,
-  "sasha-live-forum-de-beyrouth-beirut-lebanon-06.12.2003-part-1-2": 3,
+  "sasha-live-forum-de-beyrouth-beirut-lebanon-06.12.2003-part-1-2": 4,
   "Creation-Is-Crucifixion_Live--Mission-Records-01-July-2001": 4,
   "docwatson2002-07-28.aud.flac16": 4,
   "chris-liebing-live-sweatboxer-2003": 4,
@@ -8727,7 +8727,7 @@
   "Kimberly_Gordon_Sings_The_Impossible_Dream_The_Quest": 4,
   "mq-s1e16-fallout4-mankindredefined": 4,
   "mq-s1e6-fallout4-gettingclue": 4,
-  "SNES_Longplay_135_Disneys_Magical_Quest2_The_Great_Circus_Mystery": 3,
+  "SNES_Longplay_135_Disneys_Magical_Quest2_The_Great_Circus_Mystery": 4,
   "07-road-to-the-sea_202510": 4,
   "my-movie_20221104": 4,
   "kimi-ga-ita-monogatari-dream-field-mix-love-natsu-no-tegami-obsession-yasashii-yoake": 4,
@@ -8823,7 +8823,7 @@
   "acinematicvisionensuedliketheholiestdream1": 4,
   "23116x05lavisionremotaconenriqueramosecm": 4,
   "youtube-c7GaTdANoCE": 4,
-  "Das_Modul_Kleine_Maus_Live_Power_Vision_1996": 3,
+  "Das_Modul_Kleine_Maus_Live_Power_Vision_1996": 4,
   "purple-gang-mayday-1992": 4,
   "dhafqwminehixoamorcrbptig5akl4tipsrmxgot": 4,
   "youtube-HaZiE4rc0_o": 4,
@@ -9430,7 +9430,7 @@
   "ema-ftm-7804-franky-jones-bonzai-retro-2013-hasselt-23-11-13": 4,
   "youtube-26YruLoCECg": 4,
   "ema-ftm-6216-franky-jones-20-years-bonzai-17-11-12-hasselt": 4,
-  "D2Live15North1996": 3,
+  "D2Live15North1996": 4,
   "ajc03924_southofnonorth_2001-05-06": 4,
   "adam-beyer-time-warp-compilation-3": 4,
   "NatureOne2oo2SvenVath": 4,
@@ -17538,7 +17538,23 @@
   "mmw2001-05-24.aud.flac16": 4,
   "mmw2002-12-07.aud.flac16": 4,
   "rws2c2001-05-03.aud.flac16": 4,
-  "1998.12.12-morning-musume-first-live-at-shibuya-kokaido": 4
+  "1998.12.12-morning-musume-first-live-at-shibuya-kokaido": 4,
+  "groove-armada-live-at-transmusicales-festival-2000": 4,
+  "lp-015": 4,
+  "misfits_live-at-the-on-broadway_1981": 4,
+  "spingola": 4,
+  "makiladoras-live-in-krommenie-2005": 4,
+  "bluethundervideo-2010-01-16-bw-gardenstatevancity": 4,
+  "207-michael-brown": 4,
+  "smurf-o-vision-2nd-screen-experience-apps": 4,
+  "5w50bg84dpsw6uzqucft7amkds7iavo38btls15q": 4,
+  "screen-recording-11-11-2025-15-17-17-1": 4,
+  "michael-jackson-live-in-bucharest-the-dangerous": 4,
+  "8jppu4ombh3jrqfkhsgifx2xawekqwfthtzh8iyh": 4,
+  "CSPAN2_20251205_051500_Sen._Chris_Coons_D-DE_Discusses_Artificial_Intelligence_Innovation": 4,
+  "lesclaypool2002-11-18.unknown-mics.flac2496": 4,
+  "michael-jackson-history-tour-live-1996": 4,
+  "michael-jackson-history-world-tour-live-in-munic": 4
  },
  "people": {
   "onthisravingday@gmail.com": 1862,
@@ -17742,7 +17758,7 @@
   "jazzcafe@wklitz.com": 12,
   "caridadortega1994@gmail.com": 2,
   "vrp33732@eoopy.com": 10,
-  "astrauscast@gmail.com": 14,
+  "astrauscast@gmail.com": 16,
   "scottyemerle@gmail.com": 12,
   "joel@demolitionkitchen.com": 34,
   "fieldofspam@gmail.com": 4,
@@ -18018,7 +18034,8 @@
   "maqzzi@gmail.com": 4,
   "merrick3@gmail.com": 4,
   "rohanmestry003@gmail.com": 2,
-  "chaffem@gmail.com": 92
+  "chaffem@gmail.com": 92,
+  "hmgirona@gmail.com": 6
  },
  "asked": {
   "chee5ooZyeiv7Uid@proton.me": "2026-12-26",
@@ -18496,9 +18513,20 @@
   "maqzzi@gmail.com": "2026-12-29",
   "merrick3@gmail.com": "2026-12-30",
   "chaffem@gmail.com": "2026-12-31",
-  "rohanmestry003@gmail.com": "2026-12-31"
+  "rohanmestry003@gmail.com": "2026-12-31",
+  "hmgirona@gmail.com": "2026-12-31"
  },
  "runs": [
+  {
+   "started": "2026-12-31T17:21:58.689Z",
+   "requests": 1191,
+   "added": {
+    "flyers": 163,
+    "archive": 167
+   },
+   "notes": [],
+   "finished": "2026-12-31T17:54:38.187Z"
+  },
   {
    "started": "2026-12-31T01:47:04.216Z",
    "requests": 1212,
@@ -18618,19 +18646,6 @@
     "Internet Archive track lists hit a snag: 400 for https://archive.org/advancedsearch.php?q=identifier%3A(%22660_The_Center_Mind__Universe__vCIRNAqQYeE__1080p_Cinema_restored_v2%22%20OR%20%22676e1d286c533f8fad5214df1a46ff12%22%20OR%20%22680710f-revolution-guitar%22%20OR%20%22680904g-revolution-take-2%22%20OR%20%2269674-photographing-the-solar-eclipse-vwr%22%20OR%20%226d055aa8-06f8-46ee-88e9-7ffa8742b5f1%22%20OR%20%226eeg84tatdsnblq3jvs3agnxfap098hhcpi0to4s%22%20OR%20%226gxmun6vy7zrbhycdvucyj0mse3kvz6dieibdvve%22%20OR%20%226kjnix7zztpysftgvy484fuzjsew1gqiklcf7dha%22%20OR%20%226nbxswvviohjptdbz9t43igaggbz95ijmr2glrwd%22%20OR%20%226r8vfh3adxekphxfkviwgf5npegjukqcrxwjowav%22%20OR%20%226s5rygascsirnsllyxo5wjbdkys9jiowhqp49umd%22%20OR%20%226uu-6u-4%22%20OR%20%226wuwwaugp6dqkwtnfc2kh0qbaoqphhpvn9ot4o2z%22%20OR%20%227-vijeta-to-vision-telangana-t-news-08-mar-2014-7-pm%22%20OR%20%2270-2007-07-23-hell-riders-et-die-hard-4%22%20OR%20%2272-bon-jovi-bed-of-roses%22%20OR%20%2273iduasonceicbd6xnelggxs12yluv4j2utatpbc%22%20OR%20%22740_20250815%22%20OR%20%22751_20250815%22%20OR%20%22755344140-1-16%22%20OR%20%22756001718-1-16%22%20OR%20%2275b8b4e8-9433-47c6-ba44-d784e11070bc%22%20OR%20%2276aac92e-47d1-4b19-9317-4d28bbb37f23%22%20OR%20%2278_american-vision_george-boulanger-boulanger_gbia3002460a%22%20OR%20%2278_beyond-the-moon_johnnie-guarnieri-paul-dresser-cozy-cole-bob-haggart-tony-mottola_gbia0012720%22%20OR%20%2278_gale-warning_regent-classic-orchestra-ronald-hanmer_gbia3025950a%22%20OR%20%2278_gipsys-warning_mr-sam-hempsall-goard_gbia3006075a%22%20OR%20%2278_great-quest-part-1_the-new-concert-orchestra-trevor-duncan_gbia3033880a%22%20OR%20%2278_great-quest-part-2_the-new-concert-orchestra-trevor-duncan_gbia3033880b%22%20OR%20%2278_i-have-a-desire_vep-ellis-the-three-macs-hall_gbia0387193a%22%20OR%20%2278_la-forza-del-destino-solenne-in-quest-ora-swear-in-this-hour_hermann-jadlowker_gbia0317547a%22%20OR%20%2278_o-vision-entrancing_glynne-walter-royal-choral-society-and-orchestra%22%20OR%20%2278_on-patrol-in-no-mans-land_lieut-noble-sissle-lieut-jim-europes-369th-u-s-inf_gbia0298573b%22%20OR%20%2278_prolecna-zelja-a-spring-desire_vojin-popovic-radio-beograd-dance-orchestra-stevan-m_gbia3044016b%22%20OR%20%2278_qual-voluha-trascorrere-te-sol-quest-anima_elisabeth-rethberg-beniamino-gigli-ezio-_gbia0566217b%22%20OR%20%2278_questassisachiovestovidica_055_18%22%20OR%20%2278_reincarnation-paul-maress-frias-society%22%20OR%20%2278_roast-of-the-town-part-2_will-jordan-kermit-schafer_gbia0466905b%22%20OR%20%2278_spellbound-concerto_miklos-rozsa-david-o-selznick-alfred-hitchcock_gbia0187190b%22)&fl[]=identifier&fl[]=description&rows=60&output=json"
    ],
    "finished": "2026-12-26T20:11:00.429Z"
-  },
-  {
-   "started": "2026-12-26T19:15:58.197Z",
-   "requests": 1285,
-   "added": {
-    "tracks": 4,
-    "flyers": 166,
-    "archive": 2170
-   },
-   "notes": [
-    "Internet Archive track lists hit a snag: 400 for https://archive.org/advancedsearch.php?q=identifier%3A(%222022-01-08-cicero-witness-with-a-warning%22%20OR%20%222022-01-21-early-stream-today-origin-smp%22%20OR%20%222022-02-09-23-33-28%22%20OR%20%222022-03-04_h3podcast_My_Biggest_Fear_Came_True_After_Dark_67%22%20OR%20%222022-04-16_PapaGut_Aba-Preach-Roast-Hasan-Piker%22%20OR%20%222022-06-26-the-perception-of-self%22%20OR%20%222022-08-23_PapaGut_Def_Noodles_Comedy_Roast_Was_Abysmal%22%20OR%20%222022-09-29_LastNightOnDestiny_Destiny_Drops_A_Nuke_CONTENT_WARNING%22%20OR%20%2220220112_badlinu_you-get-to-roast-me-join%22%20OR%20%2220220606_20220606_1424%22%20OR%20%2220220824-summercamp-fiber-fever-ankit%22%20OR%20%2220220924-134126%22%20OR%20%2220220926-metroid-fusion-first-playthrough-the-finale-1601504616%22%20OR%20%2220221218-delilah-died-this-server-gives-me-trust-issues-origin-nfl-zam-b-smp%22%20OR%20%2220221221_aimsey_lets-start-an-origin-project-shall-we-ad-gamestop%22%20OR%20%222023-02-17_h3podcast_We_re_Having_A_Third_Baby_Greenscreen_Tournament_After_Dark%22%20OR%20%222023-02-22-18-00-00%22%20OR%20%222023-05-08_thetomwardshow_RHUDE_FOUNDER_RHUIGI_TALKS_ABOUT_HIS_LARGER_VISION%22%20OR%20%222023-05-15-steph-microcosmic-orbit%22%20OR%20%222023-07-21_h3podcast_Colleen_Ballinger_Finally_Responded_Fousey_Got_Banned_After%22%20OR%20%222023-08-04-21-58-16%22%20OR%20%222023-08-04_h3podcast_Sour_Candy_Tier_List_Kai_Cenat_Starts_A_Riot_In_NYC_After_D%22%20OR%20%2220230120_20230120_1824%22%20OR%20%2220230224-the-punch-out-extended-universe-1747241478%22%20OR%20%2220230507.foundations-of-amateur-radio%22%20OR%20%2220230507.foundations-of-amateur-radio.morse%22%20OR%20%2220230607_20230607_2058%22%20OR%20%2220230717_20230717_0250%22%20OR%20%2220230918-1851-keys-rock-tribe-bernd-nadir-mickrip-0cean-marcello-exhale-05-54-07-59%22%20OR%20%2220230918_20230918_1640%22%20OR%20%2220231001.foundations-of-amateur-radio%22%20OR%20%2220231001.foundations-of-amateur-radio.morse%22%20OR%20%2220231002-1925-keys-rock-tribe-exhale-bernd-05-56-09-31%22%20OR%20%2220231109_20231109_1729%22%20OR%20%2220231115_20231115_2021%22%20OR%20%222024-02-09_h3podcast_Earthquake_Hits_The_Studio_LIVE_The_Most_Shocking_Leak_We_v%22%20OR%20%222024-02-16_h3podcast_Ethan_s_Righteous_Crusade_Against_The_Wicked_Lolipops_After%22%20OR%20%222024-02-23_h3podcast_Content_Court_Adin_Ross_After_Dark_138%22%20OR%20%222024-03-17_TheInstituteforSocialEcology_Return_to_the_Source_Part_1%22%20OR%20%222024-03-29_h3podcast_Cameron_Is_Leaving_The_Show_After_Dark_143%22)&fl[]=identifier&fl[]=description&rows=60&output=json"
-   ],
-   "finished": "2026-12-26T19:41:21.378Z"
   }
  ],
  "again": {
