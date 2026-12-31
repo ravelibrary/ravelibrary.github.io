@@ -5087,7 +5087,31 @@
   "PLJcq_3yDY--IqvyZzsExB1dXhTkxCQZOb": "2026-12-30",
   "PLpAiiSxt2QM9uzCnr6uxQ2EZW9-_GWhij": "2026-12-30",
   "PLT58nOK2K02zCKumCrCUU9Tr6laPHItYg": "2026-12-30",
-  "PL2PEu4aT5cNj-kQ-idltwf5On5N00ky91": "2026-12-30"
+  "PL2PEu4aT5cNj-kQ-idltwf5On5N00ky91": "2026-12-30",
+  "PL4YtJskMlEUSfSJNu628QzHAzGCjayQtP": "2026-12-31",
+  "PLlJE0DQlU35bm9liI8aYrxxx_Ith9qnUl": "2026-12-31",
+  "PLQoFawUqlBoIWBBZOp7U-GXL6a_ih2MvR": "2026-12-31",
+  "PLW5nW-RuH-fyWlZjmcZnuXD808pHWVXpI": "2026-12-31",
+  "PL39E1D62AF26E499D": "2026-12-31",
+  "PL7455B8AD120A724F": "2026-12-31",
+  "PLi1fJggRf1Ey5GCyJphJ416qxas-g_bO4": "2026-12-31",
+  "PLIUi_3Ts7v7hAhMtpePVFJv8ZCBYf7i35": "2026-12-31",
+  "PLkB1Y3TNmBFkFDDXoOiL_DVGHB4TbNJkZ": "2026-12-31",
+  "PLi1fJggRf1ExLJ3a0SFK_r2uli2lx3dpQ": "2026-12-31",
+  "PLORbxujyFl-4": "2026-12-31",
+  "PL6JT7VQoGqCVh1fMlXZpL-BcXwq44r8zp": "2026-12-31",
+  "PLi1fJggRf1Ey7OVsbdNeQCT0h1QpZe9-4": "2026-12-31",
+  "PLGtBEP9w0UbycsTLr2E7aemJZy-9meV2X": "2026-12-31",
+  "PLi1fJggRf1EwxKRE4AEJz-jc06CeFz4fz": "2026-12-31",
+  "PLi1fJggRf1EyuyVCJhUyrC3Tc5wS5rKXc": "2026-12-31",
+  "PLi1fJggRf1EwKAL3JBfhb5i_5peuj9ws_": "2026-12-31",
+  "PLjIAj2Zi39kMOfYHK4-92tGWDwBE9CTA-": "2026-12-31",
+  "PL3snrvMy2mS1BMKOke77DUPQwiynpUOs1": "2026-12-31",
+  "PLi1fJggRf1ExuVrVormt9X9VL3s1ECmPw": "2026-12-31",
+  "PLi1fJggRf1ExBFr5rjhfZa6KLi9dJzC39": "2026-12-31",
+  "PLEIADQGwIBB3-U5veWF1CQcUciR5WnZis": "2026-12-31",
+  "PLRpvibfKGjuUrm8dhr8twRH80vqa0tZfE": "2026-12-31",
+  "PL9S3KyYMP8t0pymBjNwmNZC4BDB3qvKTZ": "2026-12-31"
  },
  "plTerms": {
   "old skool rave sets": "2026-12-26",
@@ -5219,7 +5243,8 @@
   "accelerated culture": "2026-12-30",
   "dance paradise rave": "2026-12-30",
   "raveology": "2026-12-30",
-  "warning cambridge drum bass": "2026-12-30"
+  "warning cambridge drum bass": "2026-12-30",
+  "renegade hardware live": "2026-12-31"
  },
  "rules": {
   "UCF6I5giEELGER_qQ9mPEcag": 4,
@@ -7286,7 +7311,7 @@
   "UC2lMwzTp9_ReFsNfdNFJM3w": 4
  },
  "tunes": "2026-12-26",
- "fresh": 25500,
+ "fresh": 28000,
  "pointed": {
   "I1h8KmAU_yo": "2026-12-26",
   "OKuPpmVtQtE": "2026-12-26",
@@ -8774,8 +8799,26 @@
   "VL62DEkKmak": "2026-12-26",
   "zSIzEWDKzWk": "2026-12-26"
  },
- "asked": 41,
+ "asked": 42,
  "runs": [
+  {
+   "started": "2026-12-31T01:47:20.594Z",
+   "requests": 103,
+   "added": {
+    "talk": 0,
+    "tracks": 356,
+    "ytlinks": 0,
+    "ytplaylists": 40,
+    "ytchannels": 0,
+    "youtube": 0
+   },
+   "notes": [
+    "YouTube playlists stopped early: www.googleapis.com keeps answering 403",
+    "YouTube channels stopped early: www.googleapis.com keeps answering 403",
+    "YouTube stopped early: www.googleapis.com keeps answering 403"
+   ],
+   "finished": "2026-12-31T01:52:28.159Z"
+  },
   {
    "started": "2026-12-30T17:54:36.965Z",
    "requests": 1117,
@@ -8955,26 +8998,6 @@
    },
    "notes": [],
    "finished": "2026-12-27T08:45:09.521Z"
-  },
-  {
-   "started": "2026-12-27T00:56:56.468Z",
-   "requests": 32,
-   "added": {
-    "tracks": 34,
-    "talk": 7,
-    "ytlinks": 0,
-    "ytplaylists": 0,
-    "ytchannels": 0,
-    "youtube": 63
-   },
-   "notes": [
-    "YouTube comments stopped early: www.googleapis.com keeps answering 403",
-    "YouTube check stopped early: www.googleapis.com keeps answering 403",
-    "YouTube playlists stopped early: www.googleapis.com keeps answering 403",
-    "YouTube channels stopped early: www.googleapis.com keeps answering 403",
-    "YouTube stopped early: www.googleapis.com keeps answering 403"
-   ],
-   "finished": "2026-12-27T00:57:45.793Z"
   }
  ],
  "talk": {
