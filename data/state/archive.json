@@ -17498,7 +17498,47 @@
   "lduayscwmkl8ab8l7fpwncinoea4a5h4ni47rrqy": 4,
   "twitter-1744646500259389780": 4,
   "twitter-1785008140557091149": 4,
-  "microsoft-productivity-future-vision": 4
+  "microsoft-productivity-future-vision": 4,
+  "swoosh-dj-set-2-ug-2003": 4,
+  "snd-live-at-metro-chicago-2005": 4,
+  "Beefeater_Live--New-Method-19-July-1986": 4,
+  "2001.06.26-morning-musume-live-revolution-21-haru-osakajo-hall-saishubi-concert": 4,
+  "youtube-4HvqowGSjRU": 4,
+  "g4tv.com-video53609": 4,
+  "youtube-Q_8DjRjY9Yg": 4,
+  "joker-akechi-sing-youre-nothing-without-me-cover-quest-eps-2": 4,
+  "Ohmnoise_-_Live_Diverse_Universe_Performance_Festival": 4,
+  "A63_20160219172855373": 4,
+  "archiveteam_videobot_twitter_com_957661835943170048": 4,
+  "ApocalypseWorld5April2010": 4,
+  "dimension-x-soundscape-live-at-the-gas-club-april-1996": 4,
+  "cold-steel-apocalypse-proof-dvd-side-b": 4,
+  "CSPAN2_20250731_115600_Mark_Cuban_Discusses_Artificial_Intelligence_at_National_Governors...": 4,
+  "SoundsoftheApocalypseSoundsOfTheApocalypse_262007-7-21-TheDaytheSunWentOut": 4,
+  "SoundsoftheApocalypseSoundsoftheApocalypse_582007-3-1-PossessedbyDemons": 4,
+  "SoundsoftheApocalypseSoundsoftheApocalypse_892008-12-27-Godeater_0": 4,
+  "SoundsoftheApocalypseSoundsoftheApocalypse_822008-8-16-ThreeMileIsland_0": 4,
+  "DNALOUNGE-2012-12-22": 4,
+  "bliptv-20131014-010330-Beergeeknation-LostAbbeyMayanApocalypseJudgmentDayBeerGeekNationCraft753": 4,
+  "cde2002-03-26.aud.flac16": 4,
+  "bh1999-05-23.aud.flac16": 4,
+  "mmw2002-11-20.aud.flac16": 4,
+  "phish1998-11-19.aud.flac16": 4,
+  "mmw2002-11-23.aud.flac16": 4,
+  "mmw1998-10-10.aud.flac16": 4,
+  "mmw2005-05-13.aud.flac16": 4,
+  "mmw1998-10-16.aud.flac16": 4,
+  "mmw1998-12-07.aud.flac16": 4,
+  "mmw2000-02-04.aud.flac16": 4,
+  "mmw2004-11-19.aud.flac16": 4,
+  "mcspr2001-03-06.aud.flac16": 4,
+  "mmw2000-12-15.aud.flac16": 4,
+  "mmw2002-04-19.aud.flac16": 4,
+  "phish2000-06-30.aud.flac16": 4,
+  "mmw2001-05-24.aud.flac16": 4,
+  "mmw2002-12-07.aud.flac16": 4,
+  "rws2c2001-05-03.aud.flac16": 4,
+  "1998.12.12-morning-musume-first-live-at-shibuya-kokaido": 4
  },
  "people": {
   "onthisravingday@gmail.com": 1862,
@@ -17976,7 +18016,9 @@
   "associate-yvonne-wang@archive.org": 8,
   "jonathanbowman9121@gmail.com": 6,
   "maqzzi@gmail.com": 4,
-  "merrick3@gmail.com": 4
+  "merrick3@gmail.com": 4,
+  "rohanmestry003@gmail.com": 2,
+  "chaffem@gmail.com": 92
  },
  "asked": {
   "chee5ooZyeiv7Uid@proton.me": "2026-12-26",
@@ -18452,9 +18494,21 @@
   "associate-yvonne-wang@archive.org": "2026-12-29",
   "jonathanbowman9121@gmail.com": "2026-12-29",
   "maqzzi@gmail.com": "2026-12-29",
-  "merrick3@gmail.com": "2026-12-30"
+  "merrick3@gmail.com": "2026-12-30",
+  "chaffem@gmail.com": "2026-12-31",
+  "rohanmestry003@gmail.com": "2026-12-31"
  },
  "runs": [
+  {
+   "started": "2026-12-31T01:47:04.216Z",
+   "requests": 1212,
+   "added": {
+    "flyers": 163,
+    "archive": 378
+   },
+   "notes": [],
+   "finished": "2026-12-31T02:10:34.469Z"
+  },
   {
    "started": "2026-12-30T17:09:35.180Z",
    "requests": 1200,
@@ -18577,16 +18631,6 @@
     "Internet Archive track lists hit a snag: 400 for https://archive.org/advancedsearch.php?q=identifier%3A(%222022-01-08-cicero-witness-with-a-warning%22%20OR%20%222022-01-21-early-stream-today-origin-smp%22%20OR%20%222022-02-09-23-33-28%22%20OR%20%222022-03-04_h3podcast_My_Biggest_Fear_Came_True_After_Dark_67%22%20OR%20%222022-04-16_PapaGut_Aba-Preach-Roast-Hasan-Piker%22%20OR%20%222022-06-26-the-perception-of-self%22%20OR%20%222022-08-23_PapaGut_Def_Noodles_Comedy_Roast_Was_Abysmal%22%20OR%20%222022-09-29_LastNightOnDestiny_Destiny_Drops_A_Nuke_CONTENT_WARNING%22%20OR%20%2220220112_badlinu_you-get-to-roast-me-join%22%20OR%20%2220220606_20220606_1424%22%20OR%20%2220220824-summercamp-fiber-fever-ankit%22%20OR%20%2220220924-134126%22%20OR%20%2220220926-metroid-fusion-first-playthrough-the-finale-1601504616%22%20OR%20%2220221218-delilah-died-this-server-gives-me-trust-issues-origin-nfl-zam-b-smp%22%20OR%20%2220221221_aimsey_lets-start-an-origin-project-shall-we-ad-gamestop%22%20OR%20%222023-02-17_h3podcast_We_re_Having_A_Third_Baby_Greenscreen_Tournament_After_Dark%22%20OR%20%222023-02-22-18-00-00%22%20OR%20%222023-05-08_thetomwardshow_RHUDE_FOUNDER_RHUIGI_TALKS_ABOUT_HIS_LARGER_VISION%22%20OR%20%222023-05-15-steph-microcosmic-orbit%22%20OR%20%222023-07-21_h3podcast_Colleen_Ballinger_Finally_Responded_Fousey_Got_Banned_After%22%20OR%20%222023-08-04-21-58-16%22%20OR%20%222023-08-04_h3podcast_Sour_Candy_Tier_List_Kai_Cenat_Starts_A_Riot_In_NYC_After_D%22%20OR%20%2220230120_20230120_1824%22%20OR%20%2220230224-the-punch-out-extended-universe-1747241478%22%20OR%20%2220230507.foundations-of-amateur-radio%22%20OR%20%2220230507.foundations-of-amateur-radio.morse%22%20OR%20%2220230607_20230607_2058%22%20OR%20%2220230717_20230717_0250%22%20OR%20%2220230918-1851-keys-rock-tribe-bernd-nadir-mickrip-0cean-marcello-exhale-05-54-07-59%22%20OR%20%2220230918_20230918_1640%22%20OR%20%2220231001.foundations-of-amateur-radio%22%20OR%20%2220231001.foundations-of-amateur-radio.morse%22%20OR%20%2220231002-1925-keys-rock-tribe-exhale-bernd-05-56-09-31%22%20OR%20%2220231109_20231109_1729%22%20OR%20%2220231115_20231115_2021%22%20OR%20%222024-02-09_h3podcast_Earthquake_Hits_The_Studio_LIVE_The_Most_Shocking_Leak_We_v%22%20OR%20%222024-02-16_h3podcast_Ethan_s_Righteous_Crusade_Against_The_Wicked_Lolipops_After%22%20OR%20%222024-02-23_h3podcast_Content_Court_Adin_Ross_After_Dark_138%22%20OR%20%222024-03-17_TheInstituteforSocialEcology_Return_to_the_Source_Part_1%22%20OR%20%222024-03-29_h3podcast_Cameron_Is_Leaving_The_Show_After_Dark_143%22)&fl[]=identifier&fl[]=description&rows=60&output=json"
    ],
    "finished": "2026-12-26T19:41:21.378Z"
-  },
-  {
-   "started": "2026-12-26T16:37:29.765Z",
-   "requests": 1394,
-   "added": {
-    "flyers": 166,
-    "archive": 1143
-   },
-   "notes": [],
-   "finished": "2026-12-26T16:55:45.521Z"
   }
  ],
  "again": {
