@@ -428,6 +428,15 @@
  },
  "runs": [
   {
+   "started": "2027-01-01T01:57:15.282Z",
+   "requests": 0,
+   "added": {
+    "mixesdb": 0
+   },
+   "notes": [],
+   "finished": "2027-01-01T02:18:52.905Z"
+  },
+  {
    "started": "2026-12-31T17:21:58.642Z",
    "requests": 0,
    "added": {
@@ -529,17 +538,6 @@
     "MixesDB stopped early: www.mixesdb.com keeps answering 403"
    ],
    "finished": "2026-12-26T19:31:18.838Z"
-  },
-  {
-   "started": "2026-12-26T09:34:53.401Z",
-   "requests": 430,
-   "added": {
-    "mixesdb": 0
-   },
-   "notes": [
-    "MixesDB stopped early: www.mixesdb.com keeps answering 403"
-   ],
-   "finished": "2026-12-26T10:09:41.993Z"
   }
  ],
  "refused": 2,
