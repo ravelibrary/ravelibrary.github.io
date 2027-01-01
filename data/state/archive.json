@@ -7334,7 +7334,7 @@
   "youtube-fnr3iZ384nc": 4,
   "youtube-5IeH6Hlws34": 4,
   "youtube-88LYCXbxkec": 4,
-  "prince-williams-shocking-warning-to-harry-its-all-planned-september-royal-myster": 3,
+  "prince-williams-shocking-warning-to-harry-its-all-planned-september-royal-myster": 4,
   "KeithLindieArchiveTape6": 4,
   "beef-chuck-roast-cabbage-soup-cozy-fall-vibes-gg-vcard-2919975414": 4,
   "youtube-IMATTLu_7ZU": 4,
@@ -17554,7 +17554,24 @@
   "CSPAN2_20251205_051500_Sen._Chris_Coons_D-DE_Discusses_Artificial_Intelligence_Innovation": 4,
   "lesclaypool2002-11-18.unknown-mics.flac2496": 4,
   "michael-jackson-history-tour-live-1996": 4,
-  "michael-jackson-history-world-tour-live-in-munic": 4
+  "michael-jackson-history-world-tour-live-in-munic": 4,
+  "CUTTHROATS86": 4,
+  "alien-project-2003-live-at-heineken-sundance-eilat-israel-live": 4,
+  "bad-brains-live-at-the-cbgbs-1982-full-concert": 4,
+  "periscope-1OyKAewNzzrKb": 4,
+  "roosterteeth-6631": 4,
+  "ShadesOfGreenEnergyJune302011BeeMooreheadAndAmamdaRobinson": 4,
+  "steelpulse1984-07-02.fm.flac16": 4,
+  "Audiodraft-custom-6495": 4,
+  "Warning_From_Space_MPEG": 4,
+  "agc-mirror-fc98f5ffa3b660cefc52accf": 4,
+  "alan-watt-cttm-liveon-rbn-360-sentients-scream-warning-at-con-of-greens-warming-july-092009": 4,
+  "youtube-ld7CXkgG34o": 4,
+  "wkcr-stretch-armstrong-detective-reef-february-14-1992": 4,
+  "wkcr-stretch-and-bobbito-november-25-1993-troubleneck-freestyle": 4,
+  "beherit-live-in-finland-1992-joensuu": 4,
+  "trapped-in-the-attic-by-an-obsessed-fan": 4,
+  "mayhem-live-in-jessheim-1990-full-footage": 4
  },
  "people": {
   "onthisravingday@gmail.com": 1862,
@@ -17775,7 +17792,7 @@
   "invershionman@gmail.com": 4,
   "filmwritr@gmail.com": 4,
   "emilianomadrigal208@gmail.com": 4,
-  "KerriHarper6216@hotmail.com": 2,
+  "KerriHarper6216@hotmail.com": 4,
   "BodhiTaper@gmail.com": 8,
   "info@universetoday.com": 298,
   "futuramerlin@futuramerlin.com": 2,
@@ -17910,7 +17927,7 @@
   "kaykayko3@gmail.com": 2,
   "timothee10.scheufler@gmail.com": 2,
   "acuster727@comcast.net": 27,
-  "mike030210@gmail.com": 16,
+  "mike030210@gmail.com": 18,
   "wooh322@gmail.com": 2,
   "robloxianiliektrains@gmail.com": 2,
   "archive.org@mbirth.uk": 442,
@@ -18035,7 +18052,8 @@
   "merrick3@gmail.com": 4,
   "rohanmestry003@gmail.com": 2,
   "chaffem@gmail.com": 92,
-  "hmgirona@gmail.com": 6
+  "hmgirona@gmail.com": 6,
+  "ripjaw7360@icloud.com": 2
  },
  "asked": {
   "chee5ooZyeiv7Uid@proton.me": "2026-12-26",
@@ -18514,9 +18532,20 @@
   "merrick3@gmail.com": "2026-12-30",
   "chaffem@gmail.com": "2026-12-31",
   "rohanmestry003@gmail.com": "2026-12-31",
-  "hmgirona@gmail.com": "2026-12-31"
+  "hmgirona@gmail.com": "2026-12-31",
+  "ripjaw7360@icloud.com": "2027-01-01"
  },
  "runs": [
+  {
+   "started": "2027-01-01T01:57:16.947Z",
+   "requests": 1190,
+   "added": {
+    "flyers": 163,
+    "archive": 118
+   },
+   "notes": [],
+   "finished": "2027-01-01T02:17:29.231Z"
+  },
   {
    "started": "2026-12-31T17:21:58.689Z",
    "requests": 1191,
@@ -18633,19 +18662,6 @@
    },
    "notes": [],
    "finished": "2026-12-26T20:42:20.221Z"
-  },
-  {
-   "started": "2026-12-26T19:45:45.105Z",
-   "requests": 1054,
-   "added": {
-    "tracks": 3,
-    "flyers": 166,
-    "archive": 2212
-   },
-   "notes": [
-    "Internet Archive track lists hit a snag: 400 for https://archive.org/advancedsearch.php?q=identifier%3A(%22660_The_Center_Mind__Universe__vCIRNAqQYeE__1080p_Cinema_restored_v2%22%20OR%20%22676e1d286c533f8fad5214df1a46ff12%22%20OR%20%22680710f-revolution-guitar%22%20OR%20%22680904g-revolution-take-2%22%20OR%20%2269674-photographing-the-solar-eclipse-vwr%22%20OR%20%226d055aa8-06f8-46ee-88e9-7ffa8742b5f1%22%20OR%20%226eeg84tatdsnblq3jvs3agnxfap098hhcpi0to4s%22%20OR%20%226gxmun6vy7zrbhycdvucyj0mse3kvz6dieibdvve%22%20OR%20%226kjnix7zztpysftgvy484fuzjsew1gqiklcf7dha%22%20OR%20%226nbxswvviohjptdbz9t43igaggbz95ijmr2glrwd%22%20OR%20%226r8vfh3adxekphxfkviwgf5npegjukqcrxwjowav%22%20OR%20%226s5rygascsirnsllyxo5wjbdkys9jiowhqp49umd%22%20OR%20%226uu-6u-4%22%20OR%20%226wuwwaugp6dqkwtnfc2kh0qbaoqphhpvn9ot4o2z%22%20OR%20%227-vijeta-to-vision-telangana-t-news-08-mar-2014-7-pm%22%20OR%20%2270-2007-07-23-hell-riders-et-die-hard-4%22%20OR%20%2272-bon-jovi-bed-of-roses%22%20OR%20%2273iduasonceicbd6xnelggxs12yluv4j2utatpbc%22%20OR%20%22740_20250815%22%20OR%20%22751_20250815%22%20OR%20%22755344140-1-16%22%20OR%20%22756001718-1-16%22%20OR%20%2275b8b4e8-9433-47c6-ba44-d784e11070bc%22%20OR%20%2276aac92e-47d1-4b19-9317-4d28bbb37f23%22%20OR%20%2278_american-vision_george-boulanger-boulanger_gbia3002460a%22%20OR%20%2278_beyond-the-moon_johnnie-guarnieri-paul-dresser-cozy-cole-bob-haggart-tony-mottola_gbia0012720%22%20OR%20%2278_gale-warning_regent-classic-orchestra-ronald-hanmer_gbia3025950a%22%20OR%20%2278_gipsys-warning_mr-sam-hempsall-goard_gbia3006075a%22%20OR%20%2278_great-quest-part-1_the-new-concert-orchestra-trevor-duncan_gbia3033880a%22%20OR%20%2278_great-quest-part-2_the-new-concert-orchestra-trevor-duncan_gbia3033880b%22%20OR%20%2278_i-have-a-desire_vep-ellis-the-three-macs-hall_gbia0387193a%22%20OR%20%2278_la-forza-del-destino-solenne-in-quest-ora-swear-in-this-hour_hermann-jadlowker_gbia0317547a%22%20OR%20%2278_o-vision-entrancing_glynne-walter-royal-choral-society-and-orchestra%22%20OR%20%2278_on-patrol-in-no-mans-land_lieut-noble-sissle-lieut-jim-europes-369th-u-s-inf_gbia0298573b%22%20OR%20%2278_prolecna-zelja-a-spring-desire_vojin-popovic-radio-beograd-dance-orchestra-stevan-m_gbia3044016b%22%20OR%20%2278_qual-voluha-trascorrere-te-sol-quest-anima_elisabeth-rethberg-beniamino-gigli-ezio-_gbia0566217b%22%20OR%20%2278_questassisachiovestovidica_055_18%22%20OR%20%2278_reincarnation-paul-maress-frias-society%22%20OR%20%2278_roast-of-the-town-part-2_will-jordan-kermit-schafer_gbia0466905b%22%20OR%20%2278_spellbound-concerto_miklos-rozsa-david-o-selznick-alfred-hitchcock_gbia0187190b%22)&fl[]=identifier&fl[]=description&rows=60&output=json"
-   ],
-   "finished": "2026-12-26T20:11:00.429Z"
   }
  ],
  "again": {
