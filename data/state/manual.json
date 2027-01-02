@@ -1,6 +1,17 @@
 {
  "runs": [
   {
+   "started": "2027-01-02T00:57:11.661Z",
+   "requests": 4,
+   "added": {
+    "board": 0,
+    "manual": 0,
+    "sites": 260
+   },
+   "notes": [],
+   "finished": "2027-01-02T00:57:29.434Z"
+  },
+  {
    "started": "2027-01-01T19:06:18.567Z",
    "requests": 1,
    "added": {
@@ -109,22 +120,12 @@
    },
    "notes": [],
    "finished": "2026-12-31T01:47:02.780Z"
-  },
-  {
-   "started": "2026-12-31T00:42:29.336Z",
-   "requests": 1,
-   "added": {
-    "board": 0,
-    "manual": 0
-   },
-   "notes": [],
-   "finished": "2026-12-31T00:42:29.688Z"
   }
  ],
  "seen": [
   "2TrINWBsKLkW"
  ],
- "sites": "2026-12-26",
+ "sites": "2027-01-02",
  "pointers": {
   "sets": [
    "I1h8KmAU_yo",
